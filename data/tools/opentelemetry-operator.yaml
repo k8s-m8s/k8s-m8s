@@ -10,6 +10,14 @@ notes: >-
   longer listed. A release the matrix marks N/A has no claim and is not
   recorded, nor are the cert-manager and Prometheus Operator columns.
 releases:
+  - version: "0.165.0"
+    stated:
+      min: "1.25"
+      max: "1.37"
+      wording: supported Kubernetes versions
+    source: https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/getting-started/compatibility.md#compatibility-matrix
+    source_commit: d19bce2110a667e863b9580be5718c041dcdfae4
+    verified: 2026-12-04
   - version: "0.164.0"
     stated:
       min: "1.25"
@@ -258,3 +266,4 @@ releases:
     source: https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/getting-started/compatibility.md#compatibility-matrix
     source_commit: fd81235cdea715e2036c299113f25f938bae520f
     verified: 2026-12-03
+    delisted: 2026-12-04
