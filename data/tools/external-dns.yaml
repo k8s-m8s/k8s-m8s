@@ -18,7 +18,7 @@ releases:
       - max: "1.20"
     source: https://github.com/kubernetes-sigs/external-dns#kubernetes-version-compatibility
     source_commit: a11743d12f9d47f43662939039bae33f8689fb15
-    verified: 2026-12-07
+    verified: 2026-12-08
   - version_range:
       min: "0.10"
       max: "0.17"
@@ -32,7 +32,7 @@ releases:
         max: latest
     source: https://github.com/kubernetes-sigs/external-dns#kubernetes-version-compatibility
     source_commit: a11743d12f9d47f43662939039bae33f8689fb15
-    verified: 2026-12-07
+    verified: 2026-12-08
   - version_range:
       max: "0.9"
     stated:
@@ -43,4 +43,4 @@ releases:
         max: latest
     source: https://github.com/kubernetes-sigs/external-dns#kubernetes-version-compatibility
     source_commit: a11743d12f9d47f43662939039bae33f8689fb15
-    verified: 2026-12-07
+    verified: 2026-12-08
