@@ -12,6 +12,14 @@ notes: >-
   table marks as a preview (a release candidate, with no support) is not
   recorded until upstream marks it as released.
 releases:
+  - version: "1.31"
+    stated:
+      min: "1.35"
+      max: "1.37"
+      wording: Supported Kubernetes versions
+    source: https://github.com/cloudnative-pg/cloudnative-pg/blob/main/docs/src/supported_releases.md
+    source_commit: f82af43c432e5fd6c504ccc9e668bac5503781b7
+    verified: 2026-12-09
   - version: "1.30"
     stated:
       min: "1.34"
