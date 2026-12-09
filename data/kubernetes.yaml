@@ -4,5 +4,5 @@
 # (the data behind the source page) at source_commit.
 window: ["1.37", "1.36", "1.35"]
 source: https://kubernetes.io/releases/
-source_commit: 491624b4e4a80cd4d9676252cc511be5e7d13549
-verified: 2026-12-08
+source_commit: 664d801a13519a3d808444b63aa0b4de99fa4aec
+verified: 2026-12-09
