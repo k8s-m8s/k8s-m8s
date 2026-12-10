@@ -21,7 +21,7 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
   - version: "1.8"
     stated:
       min: "1.33"
@@ -29,7 +29,7 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
   - version: "1.7"
     stated:
       min: "1.32"
@@ -37,7 +37,7 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
   - version: "1.6"
     stated:
       min: "1.31"
@@ -45,7 +45,7 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
   - version: "1.5"
     stated:
       min: "1.31"
@@ -53,7 +53,7 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
   - version: "1.4"
     stated:
       min: "1.31"
@@ -61,4 +61,4 @@ releases:
       wording: KubeVirt to Kubernetes version support matrix
     source: https://github.com/kubevirt/sig-release/blob/main/releases/k8s-support-matrix.md
     source_commit: a50235b56ef9012f12ad0b61607403e06a46c17d
-    verified: 2026-12-09
+    verified: 2026-12-10
