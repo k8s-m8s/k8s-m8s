@@ -5,4 +5,4 @@
 window: ["1.37", "1.36", "1.35"]
 source: https://kubernetes.io/releases/
 source_commit: 664d801a13519a3d808444b63aa0b4de99fa4aec
-verified: 2026-12-09
+verified: 2026-12-10
