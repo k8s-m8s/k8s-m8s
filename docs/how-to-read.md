@@ -35,7 +35,12 @@ The data is checked daily against each tool's own repository. When a project cha
 
 ## History
 
-Projects often drop older versions from their compatibility tables. When that happens the row is kept on the tool's page under "No longer listed upstream", with the last values that were published.
+Projects often drop older versions from their compatibility tables. When that happens the row is kept on the tool's page, with the last values that were published:
+
+- Under "Earlier patch releases", when the project replaced it with a newer patch release of the same minor version. Many projects list only the latest patch of each minor, so this happens with every patch release. The project still lists that minor, under its newer patch; the older row shows only what was stated for it.
+- Under "No longer listed upstream", when the project stopped listing that version altogether.
+
+History starts when k8s-m8s started tracking a tool. Where earlier rows were recovered from the project's own history, the note at the top of the tool's page says so.
 
 ## Corrections
 

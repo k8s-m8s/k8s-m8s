@@ -23,6 +23,7 @@ from common import (
     format_range,
     load_window,
     load_yaml,
+    minor_of,
     release_key,
     release_label,
     tool_files,
@@ -81,6 +82,36 @@ def delisted(releases):
         key=release_key,
         reverse=True,
     )
+
+
+def is_patch(release):
+    return "version" in release and len(release["version"].split(".")) >= 3
+
+
+def replaced(release, releases):
+    """A delisted patch release that a newer patch release of the same minor outlived: one still listed, or one
+    delisted later. Upstream still covers that minor, so the page shows it as an earlier patch release, not as a
+    claim upstream withdrew. It keeps its own last values; nothing is carried over from the newer patch."""
+    if not is_patch(release) or "delisted" not in release:
+        return False
+    minor, key, gone = minor_of(release["version"]), version_key(release["version"]), str(release["delisted"])
+    return any(
+        is_patch(other) and minor_of(other["version"]) == minor and version_key(other["version"]) > key
+        and ("delisted" not in other or str(other["delisted"]) > gone)
+        for other in releases
+    )
+
+
+def history_table(releases, date_title):
+    """The last values upstream published for each entry it no longer lists, and the date it stopped."""
+    lines = [f"| Version | Tested on | Stated range | Last listed at | {date_title} |", "|---|---|---|---|---|"]
+    for release in releases:
+        tested = ", ".join(sorted(release.get("tested", []), key=version_key)) or "none stated"
+        lines.append(
+            f"| {release_label(release)} | {tested} | {stated_cell(release)} | "
+            f"{source_cell(release)} | {date_cell(release['delisted'])} |"
+        )
+    return "\n".join(lines)
 
 
 def in_window(releases, window):
@@ -203,20 +234,24 @@ def tool_page(tool, window, site_checked=None):
         parts.append(provenance_table(active) + "\n")
 
     old = delisted(tool["releases"])
-    if old:
+    earlier = [r for r in old if replaced(r, tool["releases"])]
+    dropped = [r for r in old if not replaced(r, tool["releases"])]
+    if earlier:
+        parts.append("## Earlier patch releases\n")
+        parts.append(
+            "Upstream listed these patch releases until it replaced them with a newer patch release of the same "
+            "minor version. The values below are the last ones it published for them. Patch releases replaced "
+            "before k8s-m8s started tracking this tool are not listed, unless the note at the top of this page "
+            "says otherwise.\n"
+        )
+        parts.append(history_table(earlier, "Replaced on") + "\n")
+    if dropped:
         parts.append("## No longer listed upstream\n")
         parts.append(
             "Upstream has removed these rows from its compatibility statement. "
             "The values below are the last ones it published.\n"
         )
-        lines = ["| Version | Tested on | Stated range | Last listed at | Delisted |", "|---|---|---|---|---|"]
-        for release in old:
-            tested = ", ".join(sorted(release.get("tested", []), key=version_key)) or "none stated"
-            lines.append(
-                f"| {release_label(release)} | {tested} | {stated_cell(release)} | "
-                f"{source_cell(release)} | {date_cell(release['delisted'])} |"
-            )
-        parts.append("\n".join(lines) + "\n")
+        parts.append(history_table(dropped, "Delisted") + "\n")
 
     return "\n".join(parts)
 

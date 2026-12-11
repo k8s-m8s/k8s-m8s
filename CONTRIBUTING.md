@@ -25,8 +25,9 @@ Contributions based on inference, personal testing or third-party compilations c
 7. **One entry per tool version.** Validation rejects duplicates.
    - Use `version_range` (a band such as `min: "0.18"`) only when upstream itself states its claim for a band of versions. Never expand a band into versions or merge versions into a band. Bands must not overlap each other or a single-version entry.
    - The one exception is an upstream table keyed by Kubernetes version that gives a minimum tool version for each (Karpenter). It may be transposed into bands that stop at the highest tool version upstream names, record only the compatible combinations, and are labelled as transposed in `notes`.
-8. **Never delete history.** When upstream removes a row, add `delisted: <date>` to the entry and keep its last known values.
-9. **Facts, not prose.** Record version numbers and claims in the schema. Do not paste upstream tables, paragraphs or release notes. `wording` holds only the short phrase upstream uses for its claim.
+8. **Never delete history.** When upstream removes a row, add `delisted: <date>` to the entry and keep its last known values. This includes a patch release that upstream replaces with a newer patch of the same minor. The site lists such a patch under "Earlier patch releases", not as a claim upstream withdrew.
+9. **History starts when the tool is added.** Rows upstream removed before then are not required. They may be recovered from upstream's own history, each read from the last commit that listed it and delisted on the date of the commit that removed it. That is reading upstream, not the backfilling rule 3 forbids. If a tool's history is recovered, say so in `notes`.
+10. **Facts, not prose.** Record version numbers and claims in the schema. Do not paste upstream tables, paragraphs or release notes. `wording` holds only the short phrase upstream uses for its claim.
 
 ## Correcting or updating a tool
 
@@ -75,7 +76,7 @@ If the pull request is labelled `human-merge`, review it by hand:
 | `version` | The tool's release line (`"1.19"`), or a patch release only when upstream states its claim per patch release |
 | `version_range` | Used in place of `version` only when upstream states its claim for a band of tool versions, such as "0.18 and later" (`min: "0.18"`) |
 | `official_sources` | The project's own documentation sites or repositories, when the statement is not in its main repository. Every `source` must sit under `repo` or one of these, or validation fails |
-| `delisted` | Date a row was removed from the upstream source. Keep the entry; do not delete it |
+| `delisted` | Date a row was removed from the upstream source, including a patch release replaced by a newer patch of the same minor. Keep the entry; do not delete it |
 
 Anything not covered by these fields is shown as unknown.
 
