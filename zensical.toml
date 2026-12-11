@@ -39,6 +39,7 @@ nav = [
     { "Karpenter" = "tools/karpenter.md" },
     { "KEDA" = "tools/keda.md" },
     { "kube-prometheus" = "tools/kube-prometheus.md" },
+    { "Kubeflow Spark Operator" = "tools/spark-operator.md" },
     { "KubeVirt" = "tools/kubevirt.md" },
     { "Kueue" = "tools/kueue.md" },
     { "Kyverno" = "tools/kyverno.md" },
