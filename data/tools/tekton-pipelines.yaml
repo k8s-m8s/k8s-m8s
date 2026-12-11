@@ -1,0 +1,115 @@
+name: tekton-pipelines
+title: Tekton Pipelines
+category: gitops-delivery
+repo: https://github.com/tektoncd/pipeline
+upstream_license: Apache-2.0
+notes: >-
+  The README's "Required Kubernetes Version" section gives a minimum Kubernetes
+  version "starting from" each of several release lines (for example "Starting
+  from the v0.61.x release of Tekton: Kubernetes version 1.28 or later"), not
+  per version. Each line applies until the next one starts, so the lines
+  overlap. Following CONTRIBUTING.md rule 7, each is recorded as a band that
+  ends at the release line before the next line's starting release (labelled
+  here as cut at the next start); the last band is open-ended. Each is an
+  open-ended stated Kubernetes range. Upstream does not say which Kubernetes
+  versions were tested.
+releases:
+  - version_range:
+      min: "0.61"
+    stated:
+      min: "1.28"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.59"
+      max: "0.60"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.51"
+      max: "0.58"
+    stated:
+      min: "1.25"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.45"
+      max: "0.50"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.41"
+      max: "0.44"
+    stated:
+      min: "1.23"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.39"
+      max: "0.40"
+    stated:
+      min: "1.22"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.33"
+      max: "0.38"
+    stated:
+      min: "1.21"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.30"
+      max: "0.32"
+    stated:
+      min: "1.20"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.27"
+      max: "0.29"
+    stated:
+      min: "1.19"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
+  - version_range:
+      min: "0.24"
+      max: "0.26"
+    stated:
+      min: "1.18"
+      max: latest
+      wording: Required Kubernetes Version
+    source: https://github.com/tektoncd/pipeline/blob/main/README.md#required-kubernetes-version
+    source_commit: ead2f3749e312511fbd1dcbd7afee70d6360b456
+    verified: 2026-12-11
