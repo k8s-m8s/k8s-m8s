@@ -1,0 +1,70 @@
+name: eck
+title: Elastic Cloud on Kubernetes (ECK)
+category: backup-storage
+repo: https://github.com/elastic/cloud-on-k8s
+upstream_license: Elastic-2.0
+notes: >-
+  Each release branch's README has a "Supported versions" list whose first
+  item is a Kubernetes range (for example "Kubernetes 1.32-1.36"), recorded as
+  a stated range. Release lines from 3.0 on are recorded; a release branch is
+  read once its .0 release is tagged, and the README on the main branch (the
+  next, unreleased version) is not read. The list's OpenShift and Elastic Stack
+  versions are not recorded. Upstream does not say which Kubernetes versions
+  were tested.
+releases:
+  - version: "3.6"
+    stated:
+      min: "1.32"
+      max: "1.36"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.6/README.md
+    source_commit: 8223cd896899a40410c3144171b488941d4bf3eb
+    verified: 2026-12-11
+  - version: "3.5"
+    stated:
+      min: "1.32"
+      max: "1.36"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.5/README.md
+    source_commit: 2127a10c34bfdc3834728906c1082e1d048ab8a8
+    verified: 2026-12-11
+  - version: "3.4"
+    stated:
+      min: "1.31"
+      max: "1.36"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.4/README.md
+    source_commit: 5f8a75e629be78ea99d69bc5a0397bc3e4ee8b86
+    verified: 2026-12-11
+  - version: "3.3"
+    stated:
+      min: "1.31"
+      max: "1.35"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.3/README.md
+    source_commit: ee6ca7f5987f5118f578ce8dd0b4e02880484f3e
+    verified: 2026-12-11
+  - version: "3.2"
+    stated:
+      min: "1.30"
+      max: "1.34"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.2/README.md
+    source_commit: 3f99e338da2254e406c0bfc05e17c87ae9d542c4
+    verified: 2026-12-11
+  - version: "3.1"
+    stated:
+      min: "1.29"
+      max: "1.33"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.1/README.md
+    source_commit: ca5a4c5834226ce361f1a05f791eadb751460e9d
+    verified: 2026-12-11
+  - version: "3.0"
+    stated:
+      min: "1.28"
+      max: "1.32"
+      wording: Supported versions
+    source: https://github.com/elastic/cloud-on-k8s/blob/3.0/README.md
+    source_commit: 0585d559c965a381de6f02b648b8bc74ea2cd1f4
+    verified: 2026-12-11

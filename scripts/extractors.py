@@ -269,6 +269,25 @@ def strimzi():
     return releases
 
 
+@extractor("eck")
+def eck():
+    """The README's "Supported versions" list on each release branch: one Kubernetes range."""
+    repo, path = "elastic/cloud-on-k8s", "README.md"
+    releases = []
+    for version, sha in released_branches(repo, r"(\d+\.\d+)", "v{}.0", "3.0"):
+        _, phrase, after = read(repo, sha, path).partition("Supported versions:")
+        need(phrase, f"Supported versions list not found on {version}")
+        match = re.match(r"\s*\*\s+Kubernetes (1\.\d+)-(1\.\d+)\s*\n", after)
+        need(match, f"Kubernetes range not found first under Supported versions on {version}")
+        releases.append({
+            "version": version,
+            "stated": {"min": match.group(1), "max": match.group(2), "wording": "Supported versions"},
+            "source": f"https://github.com/{repo}/blob/{version}/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 @extractor("rook")
 def rook():
     repo = "rook/rook"
