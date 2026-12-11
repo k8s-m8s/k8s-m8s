@@ -18,7 +18,7 @@ import fetch_sources  # noqa: E402
 import findings as block  # noqa: E402
 import post_review  # noqa: E402
 import reviews  # noqa: E402
-from helpers import claim_findings, commit, git, make_repo, releases, tool_text  # noqa: E402
+from helpers import HEADER, REPO, claim_findings, commit, git, make_repo, releases, tool_text  # noqa: E402
 from review_context import build  # noqa: E402
 
 HEAD = "c" * 40
@@ -150,6 +150,10 @@ class ContextTest(unittest.TestCase):
         git(self.repo, "checkout", "-q", "-b", "automated/claim/demo")
         self.head = commit(self.repo, {"data/tools/demo.yaml": tool_text(new)}, "claim")
         self.items = claim_findings("demo", releases(), new)
+        self.tools = Path(self.tmp.name) / "main-tools"
+        self.tools.mkdir()
+        header = HEADER + "official_sources:\n  - https://demo.example.invalid/docs/\nnotes: Only the newest table is recorded.\n"
+        (self.tools / "demo.yaml").write_text(tool_text(releases(), header))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -158,21 +162,34 @@ class ContextTest(unittest.TestCase):
         return {"number": 7, "title": "demo: upstream claim change", "body": body if body is not None else block.render(self.items),
                 "head": {"sha": head or self.head}, "base": {"sha": self.base}}
 
-    def test_writes_the_three_files(self):
+    def build(self, pull, out=None, tools=None):
+        return build(pull, self.repo, self.head, out or Path(self.tmp.name) / "c", tools or self.tools)
+
+    def test_writes_the_four_files(self):
         out = Path(self.tmp.name) / "context"
-        self.assertEqual(build(self.pull(), self.repo, self.head, out), [])
+        self.assertEqual(self.build(self.pull(), out), [])
         self.assertEqual(json.loads((out / "findings.json").read_text())[0]["id"], "demo/1.3")
         self.assertIn('+    tested: ["1.33", "1.37"]', (out / "diff.patch").read_text())
         self.assertEqual(json.loads((out / "pr.json").read_text())["head"], self.head)
+        self.assertEqual(json.loads((out / "tool.json").read_text()), {
+            "name": "demo", "title": "Demo", "repo": REPO,
+            "official_sources": ["https://demo.example.invalid/docs/"], "notes": "Only the newest table is recorded."})
 
     def test_stops_if_the_head_moved(self):
-        self.assertTrue(build(self.pull(head="e" * 40), self.repo, self.head, Path(self.tmp.name) / "c"))
+        self.assertTrue(self.build(self.pull(head="e" * 40)))
 
     def test_stops_if_findings_and_diff_disagree(self):
         wrong = copy.deepcopy(self.items)
         wrong[0]["new"]["tested"] = ["1.38"]
-        self.assertTrue(build(self.pull(body=block.render(wrong)), self.repo, self.head, Path(self.tmp.name) / "c"))
-        self.assertTrue(build(self.pull(body="no block"), self.repo, self.head, Path(self.tmp.name) / "c"))
+        self.assertTrue(self.build(self.pull(body=block.render(wrong))))
+        self.assertTrue(self.build(self.pull(body="no block")))
+
+    def test_stops_if_main_has_no_file_for_the_tool(self):
+        empty = Path(self.tmp.name) / "empty"
+        empty.mkdir()
+        out = Path(self.tmp.name) / "context"
+        self.assertTrue(self.build(self.pull(), out, empty))
+        self.assertFalse(out.exists())
 
 
 class FetchSourcesTest(unittest.TestCase):
@@ -227,6 +244,21 @@ class FetchSourcesTest(unittest.TestCase):
         download.assert_called_once_with(f"https://raw.githubusercontent.com/o/r/{'e' * 40}/docs/a.md")
         get.assert_called_once_with(f"repos/o/r/commits/{'e' * 40}")
         self.assertEqual(result["removed_date"], "2026-11-30")
+
+    def test_a_removal_gets_the_diff_between_the_two_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before, after = Path(tmp) / "before.md", Path(tmp) / "after.md"
+            before.write_text("| 1.2 | 1.32+ |\n| 1.1 | 1.32+ |\n")
+            after.write_text("| 1.2 | 1.32+ |\n")
+            result = fetch_sources.write_removed_diff({"file": str(before), "removed_file": str(after)})
+            self.assertEqual(result, {"removed_diff": f"{after}.diff"})
+            diff = Path(result["removed_diff"]).read_text()
+        self.assertIn("-| 1.1 | 1.32+ |", diff)
+        self.assertNotIn("-| 1.2", diff)
+
+    def test_no_diff_without_both_copies(self):
+        self.assertEqual(fetch_sources.write_removed_diff({"file": "x", "removed_missing": "gone"}), {})
+        self.assertEqual(fetch_sources.write_removed_diff({"missing": "gone", "removed_missing": "gone"}), {})
 
     def test_a_removal_without_its_commit_is_missing(self):
         for commit in (None, "abc1234"):
