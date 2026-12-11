@@ -1,0 +1,61 @@
+name: zalando-postgres-operator
+title: Zalando Postgres Operator
+category: backup-storage
+repo: https://github.com/zalando/postgres-operator
+upstream_license: MIT
+notes: >-
+  The README's "Supported Postgres & K8s versions" table gives, for each
+  listed release, a minimum Kubernetes version, open-ended ("1.27+"). Upstream
+  lists specific patch releases, so each claim is recorded for that release
+  only; when upstream drops or replaces a row, the entry is kept as no longer
+  listed. The table's Postgres and Golang versions are not recorded. Upstream
+  does not say which Kubernetes versions were tested.
+releases:
+  - version: "2.0.3"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11
+  - version: "1.15.1"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11
+  - version: "1.14.0"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11
+  - version: "1.13.0"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11
+  - version: "1.12.0"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11
+  - version: "1.11.0"
+    stated:
+      min: "1.27"
+      max: latest
+      wording: Supported Postgres & K8s versions
+    source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
+    source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
+    verified: 2026-12-11

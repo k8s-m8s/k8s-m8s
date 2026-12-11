@@ -269,6 +269,32 @@ def strimzi():
     return releases
 
 
+@extractor("zalando-postgres-operator")
+def zalando_postgres_operator():
+    """The README's "Supported Postgres & K8s versions" table: one row per listed release."""
+    repo, path = "zalando/postgres-operator", "README.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## (Supported Postgres & K8s versions)\n(.*?)(?=^## )", text)
+    need(section, "Supported Postgres & K8s versions section not found")
+    rows = table_rows(section.group(2))
+    need(rows and rows[0][:3] == ["Release", "Postgres versions", "K8s versions"], "table header changed")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows[2:]:
+        version = re.fullmatch(r"v(\d+\.\d+\.\d+)", row[0])
+        minimum = re.fullmatch(r"(1\.\d+)\+", row[2]) if len(row) > 2 else None
+        need(version and minimum, f"unexpected row {row[:3]}")
+        releases.append({
+            "version": version.group(1),
+            "stated": {"min": minimum.group(1), "max": "latest", "wording": section.group(1)},
+            "source": f"https://github.com/{repo}#supported-postgres--k8s-versions",
+            "source_commit": commit,
+        })
+    need(releases, "no rows in the table")
+    return releases
+
+
 @extractor("eck")
 def eck():
     """The README's "Supported versions" list on each release branch: one Kubernetes range."""
