@@ -6,7 +6,7 @@ For every tool version, k8s-m8s records what the maintainers actually claimed, l
 
 - [Compatibility matrix](matrix.md): every tool against the latest three Kubernetes versions.
 - [How to read this](how-to-read.md): what tested, stated, unsupported and unknown mean.
-- Each tool has its own page, listed in the navigation, with every recorded version and a link to the upstream source at the commit it was read from.
+- Each tool has its own page, listed in the navigation, with every recorded version and a link to the upstream source at the recorded commit.
 
 The data behind these pages is one YAML file per tool, checked against a published [JSON Schema](schema/tool.schema.json) and verified daily against each tool's own repository. Each change is checked by an automated review against the upstream source at the recorded commit before it's published. Maintainers review anything the review or the checks flag.
 
