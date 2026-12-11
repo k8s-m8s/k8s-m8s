@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = ROOT / "data" / "tools"
 KUBERNETES_FILE = ROOT / "data" / "kubernetes.yaml"
 SCHEMA_FILE = ROOT / "schema" / "tool.schema.json"
+KUBERNETES_SCHEMA_FILE = ROOT / "schema" / "kubernetes.schema.json"
 
 
 class _Loader(yaml.SafeLoader):

@@ -86,7 +86,7 @@ Anything not covered by these fields is shown as unknown.
 
 - Version strings are always quoted in YAML (`"1.19"`, not `1.19`).
 - Dates are ISO 8601 (`2026-11-15`).
-- `docs/matrix.md` and `docs/tools/` are generated; never edit them by hand.
+- `docs/matrix.md`, `docs/tools/`, `docs/data/` and `docs/schema/` are generated; never edit them by hand.
 - Do not add project logos or trademarks.
 - Python: standard library plus PyYAML and jsonschema only. Keep scripts small.
 

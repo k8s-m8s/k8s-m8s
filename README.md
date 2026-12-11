@@ -24,6 +24,7 @@ Nothing is inferred. If upstream is silent, the answer is unknown.
 - `schema/` holds the JSON Schema the data is validated against.
 - `scripts/` validates the data, generates the Markdown pages under `docs/`, and re-checks the data against upstream.
 - `docs/` and `zensical.toml` are the site, built with [Zensical](https://zensical.org).
+- The site also publishes the data as JSON, starting at <https://docs.k8s-m8s.io/data/v1/index.json>. See [Data downloads](https://docs.k8s-m8s.io/downloads/).
 
 ## Using it locally
 
@@ -34,7 +35,7 @@ python scripts/generate.py
 python -m unittest discover tests
 ```
 
-`generate.py` writes `docs/matrix.md` and one page per tool in `docs/tools/`.
+`generate.py` writes `docs/matrix.md`, one page per tool in `docs/tools/`, the JSON downloads in `docs/data/v1/`, and the schemas in `docs/schema/`.
 
 To preview the site (needs Python 3.11 or newer):
 

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.k8s-m8s.io/schema/v1/index.schema.json",
+  "title": "k8s-m8s data index",
+  "description": "Every tool, with links to its data and page, when it was last checked, and its compatibility matrix for the current Kubernetes window.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "attribution", "license", "license_url", "last_checked", "kubernetes", "tools"],
+  "properties": {
+    "$schema": { "const": "https://docs.k8s-m8s.io/schema/v1/index.schema.json" },
+    "attribution": {
+      "description": "How to credit the data.",
+      "type": "string"
+    },
+    "license": { "const": "CC-BY-4.0" },
+    "license_url": { "type": "string", "pattern": "^https://" },
+    "last_checked": {
+      "description": "The date most tools were last compared with their upstream source: the latest daily check that completed.",
+      "$ref": "#/$defs/date"
+    },
+    "kubernetes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "data_url"],
+      "properties": {
+        "window": {
+          "description": "The Kubernetes minors the matrix covers, newest first.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/minor" }
+        },
+        "data_url": { "$ref": "#/$defs/url" }
+      }
+    },
+    "tools": {
+      "description": "Every tool, sorted by name.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/tool" }
+    }
+  },
+  "$defs": {
+    "minor": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "url": { "type": "string", "pattern": "^https://" },
+    "tool_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "title", "category", "data_url", "page_url", "last_checked", "matrix"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "category": {
+          "description": "One of the categories in tool.schema.json.",
+          "type": "string"
+        },
+        "data_url": {
+          "description": "The tool's data, which validates against tool.schema.json.",
+          "$ref": "#/$defs/url"
+        },
+        "page_url": { "$ref": "#/$defs/url" },
+        "last_checked": {
+          "description": "The date every current entry of this tool was last compared with its upstream source.",
+          "$ref": "#/$defs/date"
+        },
+        "matrix": {
+          "description": "Every current entry of the tool, newest first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/row" }
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "kubernetes"],
+      "oneOf": [
+        { "required": ["version"] },
+        { "required": ["version_range"] }
+      ],
+      "properties": {
+        "version": {
+          "description": "The entry's version, as in the tool's data.",
+          "$ref": "#/$defs/tool_version"
+        },
+        "version_range": {
+          "description": "The entry's band of versions, as in the tool's data.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "min": { "$ref": "#/$defs/tool_version" },
+            "max": { "$ref": "#/$defs/tool_version" }
+          }
+        },
+        "label": {
+          "description": "How the site names the entry.",
+          "type": "string"
+        },
+        "kubernetes": {
+          "description": "The level for each Kubernetes minor in the window.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/minor" },
+          "additionalProperties": { "$ref": "#/$defs/cell" }
+        }
+      }
+    },
+    "cell": {
+      "description": "Levels in order of precedence: tested, unsupported, stated, unknown. See https://docs.k8s-m8s.io/how-to-read/.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level"],
+      "properties": {
+        "level": { "enum": ["tested", "unsupported", "stated", "unknown"] },
+        "tested": {
+          "description": "The Kubernetes versions upstream states it tested on this minor, at the precision upstream gives.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" }
+        }
+      },
+      "if": { "properties": { "level": { "const": "tested" } } },
+      "then": { "required": ["tested"] },
+      "else": { "not": { "required": ["tested"] } }
+    }
+  }
+}
