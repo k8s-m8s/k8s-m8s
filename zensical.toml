@@ -34,6 +34,7 @@ nav = [
     { "External Secrets Operator" = "tools/external-secrets.md" },
     { "ExternalDNS" = "tools/external-dns.md" },
     { "Flux" = "tools/flux.md" },
+    { "HAProxy Kubernetes Ingress Controller" = "tools/haproxy-kubernetes-ingress.md" },
     { "Helm" = "tools/helm.md" },
     { "Istio" = "tools/istio.md" },
     { "Karmada" = "tools/karmada.md" },
