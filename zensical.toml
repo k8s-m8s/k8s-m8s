@@ -45,6 +45,7 @@ nav = [
     { "OpenTelemetry Operator" = "tools/opentelemetry-operator.md" },
     { "Prometheus Operator" = "tools/prometheus-operator.md" },
     { "Rook" = "tools/rook.md" },
+    { "Strimzi" = "tools/strimzi.md" },
     { "Velero" = "tools/velero.md" },
   ] },
 ]
