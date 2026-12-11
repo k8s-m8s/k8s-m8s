@@ -739,6 +739,46 @@ def haproxy_kubernetes_ingress():
     return releases
 
 
+@extractor("kong-ingress-controller")
+def kong_ingress_controller():
+    """The "General" Kubernetes compatibility table on the version compatibility page of Kong's
+    documentation repository: per Kubernetes minor, the controller release lines compatible with
+    it. A release line's minors must be contiguous. A line is read once its .0 release is tagged
+    in the controller's repository. The Gateway API, Kong Gateway and Istio tables are not read."""
+    repo, path = "Kong/developer.konghq.com", "app/kubernetes-ingress-controller/version-compatibility.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^### General\n(.*?)(?=^##)", text)
+    need(section, "General section under Kubernetes not found")
+    need("presents the general compatibility of {{site.kic_product_name}} with specific Kubernetes versions"
+         in section.group(1), "the sentence introducing the table changed")
+    table = re.search(r"(?s)\{% version_compatibility_table %\}(.*?)\{% endversion_compatibility_table %\}",
+                      section.group(1))
+    need(table, "compatibility table not found")
+    data = yaml.safe_load(table.group(1))
+    need(isinstance(data, dict) and data.get("compatible_product") == "Kubernetes", "the table is not for Kubernetes")
+    grid = data.get("compatible_versions")
+    need(isinstance(grid, dict) and all(isinstance(k, str) and re.fullmatch(r"1\.\d+", k) for k in grid)
+         and all(isinstance(v, str) and re.fullmatch(r"\d+\.\d+", v) for v in data.get("versions", []))
+         and all(isinstance(lines, list) for lines in grid.values()), "unexpected table contents")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for version in data["versions"]:
+        ticked = sorted((minor for minor, lines in grid.items() if version in lines), key=version_key)
+        if not ticked:
+            continue
+        need(contiguous(ticked), f"Kubernetes versions for {version} are not one range")
+        if not has_tag("Kong/kubernetes-ingress-controller", f"v{version}.0"):
+            continue  # not released yet
+        releases.append({
+            "version": version,
+            "stated": {"min": ticked[0], "max": ticked[-1], "wording": "general compatibility"},
+            "source": f"https://github.com/{repo}/blob/main/{path}",
+            "source_commit": commit,
+        })
+    return releases[::-1]
+
+
 # --- GitOps and delivery -----------------------------------------------------
 
 @extractor("helm")
