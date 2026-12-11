@@ -93,7 +93,7 @@ jobs:
           PR: ${{ matrix.pr }}
           HEAD_SHA: ${{ matrix.head }}
         run: |
-          python rules/scripts/review_context.py --pr "$PR" --head "$HEAD_SHA" --pr-dir pr --out context
+          python rules/scripts/review_context.py --pr "$PR" --head "$HEAD_SHA" --pr-dir pr --tools-dir rules/data/tools --out context
           python rules/scripts/fetch_sources.py --context context --tools-dir rules/data/tools --out upstream
           cp rules/docs/maintainers/claude-review.md claude-review.md
           rm -rf pr

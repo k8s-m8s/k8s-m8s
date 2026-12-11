@@ -15,15 +15,18 @@ source_commit and saved as upstream/<tool>/<commit>/<path>:
 A removal (a finding whose entry becomes delisted) is also fetched at its
 removed_commit, the upstream commit where the row is gone, and that commit's
 date is recorded, so the reviewer can confirm the row is no longer listed.
+The diff between the two copies is saved next to the second, so the reviewer
+can tell a row that was dropped from one that moved.
 
 Only raw.githubusercontent.com and api.github.com are contacted. Files over
 2 MB are skipped. upstream/index.json maps each finding id to its file, or
-to the reason it is missing (and, for a removal, to removed_file and
-removed_date, or removed_missing); the reviewer marks missing sources
-`ambiguous`.
+to the reason it is missing (and, for a removal, to removed_file,
+removed_date and removed_diff, or removed_missing); the reviewer marks
+missing sources `ambiguous`.
 """
 
 import argparse
+import difflib
 import json
 import re
 import sys
@@ -125,6 +128,17 @@ def fetch_removed(item, allowed, out):
     return {"removed_file": entry["file"], "removed_url": entry["url"], "removed_date": date}
 
 
+def write_removed_diff(entry):
+    """Save the unified diff from file to removed_file as <removed_file>.diff. Returns the index fields to add."""
+    if "file" not in entry or "removed_file" not in entry:
+        return {}
+    before, after = (Path(entry[key]).read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+                     for key in ("file", "removed_file"))
+    path = Path(entry["removed_file"] + ".diff")
+    path.write_text("".join(difflib.unified_diff(before, after, entry["file"], entry["removed_file"])), encoding="utf-8")
+    return {"removed_diff": path.as_posix()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--context", required=True)
@@ -143,6 +157,7 @@ def main():
         index[item["id"]] = fetch(item, allowed, args.out)
         if is_removal(item):
             index[item["id"]].update(fetch_removed(item, allowed, args.out))
+            index[item["id"]].update(write_removed_diff(index[item["id"]]))
         print(f"{item['id']}: {index[item['id']].get('file') or 'missing, ' + index[item['id']]['missing']}")
     Path(args.out).mkdir(parents=True, exist_ok=True)
     (Path(args.out) / "index.json").write_text(json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8")
