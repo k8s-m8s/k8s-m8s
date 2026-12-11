@@ -50,6 +50,7 @@ nav = [
     { "Longhorn" = "tools/longhorn.md" },
     { "Metrics Server" = "tools/metrics-server.md" },
     { "NGINX Gateway Fabric" = "tools/nginx-gateway-fabric.md" },
+    { "Node Feature Discovery" = "tools/node-feature-discovery.md" },
     { "OpenTelemetry Operator" = "tools/opentelemetry-operator.md" },
     { "Prometheus Operator" = "tools/prometheus-operator.md" },
     { "Rook" = "tools/rook.md" },
