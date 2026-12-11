@@ -1,0 +1,60 @@
+name: talos
+title: Talos Linux
+category: cluster-lifecycle
+repo: https://github.com/siderolabs/talos
+# The statement lives in Sidero Labs' documentation repository, the source of
+# docs.siderolabs.com, which the Talos README links to as its documentation.
+official_sources:
+  - https://github.com/siderolabs/docs
+upstream_license: MPL-2.0
+notes: >-
+  Each Talos version's support matrix (public/talos/vX.Y/getting-started/support-matrix.mdx
+  in the documentation repository) has a Kubernetes row listing Kubernetes
+  minors for that version and for the version before it. Only the column for
+  the folder's own version is read, and its list is recorded as a stated range
+  when it has no gaps. Versions from 1.10 on are recorded; a folder is read once
+  that version's .0 release is tagged in the Talos repository, because the
+  newest folder documents the next release. The recorded commit is from the
+  documentation repository. Upstream does not say which Kubernetes versions
+  were tested.
+releases:
+  - version: "1.14"
+    stated:
+      min: "1.33"
+      max: "1.37"
+      wording: Support Matrix
+    source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.14/getting-started/support-matrix.mdx
+    source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
+    verified: 2026-12-11
+  - version: "1.13"
+    stated:
+      min: "1.31"
+      max: "1.36"
+      wording: Support Matrix
+    source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.13/getting-started/support-matrix.mdx
+    source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
+    verified: 2026-12-11
+  - version: "1.12"
+    stated:
+      min: "1.30"
+      max: "1.35"
+      wording: Support Matrix
+    source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.12/getting-started/support-matrix.mdx
+    source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
+    verified: 2026-12-11
+  - version: "1.11"
+    stated:
+      min: "1.29"
+      max: "1.34"
+      wording: Support Matrix
+    source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.11/getting-started/support-matrix.mdx
+    source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
+    verified: 2026-12-11
+  - version: "1.10"
+    stated:
+      min: "1.28"
+      max: "1.33"
+      wording: Support Matrix
+    source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.10/getting-started/support-matrix.mdx
+    source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
+    verified: 2026-12-11
