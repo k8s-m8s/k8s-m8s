@@ -40,6 +40,7 @@ nav = [
     { "Karmada" = "tools/karmada.md" },
     { "Karpenter" = "tools/karpenter.md" },
     { "KEDA" = "tools/keda.md" },
+    { "Kong Ingress Controller" = "tools/kong-ingress-controller.md" },
     { "KServe" = "tools/kserve.md" },
     { "kube-prometheus" = "tools/kube-prometheus.md" },
     { "Kubeflow Spark Operator" = "tools/spark-operator.md" },

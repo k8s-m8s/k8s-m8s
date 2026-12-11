@@ -1,0 +1,73 @@
+name: kong-ingress-controller
+title: Kong Ingress Controller
+category: networking
+repo: https://github.com/Kong/kubernetes-ingress-controller
+upstream_license: Apache-2.0
+official_sources:
+  - https://github.com/Kong/developer.konghq.com
+notes: >-
+  The version compatibility page in Kong's documentation repository, which
+  the controller's README names as the home of its documentation, has a
+  "General" table that "presents the general compatibility" of each release
+  line with Kubernetes minors. Each release line's compatible minors are
+  recorded as one stated range; they must be contiguous. A release line is read
+  once its .0 release is tagged in the controller's repository. The page's
+  Gateway API, Kong Gateway and Istio tables are not recorded, and neither are
+  the "recommended" versions on the support page.
+releases:
+  - version: "3.5"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "3.4"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "3.3"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "3.2"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "3.1"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "3.0"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
+  - version: "2.12"
+    stated:
+      min: "1.27"
+      max: "1.35"
+      wording: general compatibility
+    source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
+    source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
+    verified: 2026-12-11
