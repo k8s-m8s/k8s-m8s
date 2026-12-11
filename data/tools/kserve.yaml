@@ -1,0 +1,70 @@
+name: kserve
+title: KServe
+category: workloads-runtimes
+repo: https://github.com/kserve/kserve
+# The statement lives in the repository of the KServe website
+# (kserve.github.io/website), which the KServe README links to for its
+# documentation.
+official_sources:
+  - https://github.com/kserve/website
+upstream_license: Apache-2.0
+notes: >-
+  The Standard-mode installation page (admin-guide/kubernetes-deployment.md)
+  in each versioned docs folder of the KServe website lists "minimum
+  requirements", the first of which is a Kubernetes version ("Version 1.32+"),
+  recorded as an open-ended stated range. Only the versioned folders the
+  website still carries are read, each once its .0 release is tagged in the
+  KServe repository; the unversioned folder documents the next release. The
+  Knative-mode pages state no Kubernetes version; the LLM installation page
+  repeats the same minimum and is not read separately. The recorded commit is
+  from the website repository. Upstream does not say which Kubernetes versions
+  were tested.
+releases:
+  - version: "0.21"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.21/admin-guide/kubernetes-deployment.md
+    source_commit: 91aa81e71de29841454afe140c22131efb76a363
+    verified: 2026-12-11
+  - version: "0.20"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.20/admin-guide/kubernetes-deployment.md
+    source_commit: efcc8770573cb7a979ec397656f5321b524d62b9
+    verified: 2026-12-11
+  - version: "0.19"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.19/admin-guide/kubernetes-deployment.md
+    source_commit: 192e04e10906abe1807dcc8955a204a35718084f
+    verified: 2026-12-11
+  - version: "0.18"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.18/admin-guide/kubernetes-deployment.md
+    source_commit: 975a97731c225f4195c40ab04ba16225554ef54b
+    verified: 2026-12-11
+  - version: "0.17"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.17/admin-guide/kubernetes-deployment.md
+    source_commit: a6b1acec50738dc75a43c817c7a624a837d46dff
+    verified: 2026-12-11
+  - version: "0.16"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: minimum requirements
+    source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.16/admin-guide/kubernetes-deployment.md
+    source_commit: 7f44f183b4a13d83013bf6ad0460b57cee600ade
+    verified: 2026-12-11

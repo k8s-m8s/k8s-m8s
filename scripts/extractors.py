@@ -1300,6 +1300,32 @@ def spark_operator():
     return releases
 
 
+@extractor("kserve")
+def kserve():
+    """The minimum Kubernetes version on the Standard-mode installation page of each versioned
+    docs folder of the KServe website. A folder is read once its .0 release is tagged in
+    kserve/kserve; the unversioned docs folder documents the next release and is not read."""
+    repo, docs = "kserve/website", "versioned_docs"
+    sha = commit_sha(repo)
+    releases = []
+    for folder in listdir(repo, sha, docs):
+        version = re.fullmatch(r"version-(\d+\.\d+)", folder)
+        if not version or not has_tag("kserve/kserve", f"v{version.group(1)}.0"):
+            continue
+        path = f"{docs}/{folder}/admin-guide/kubernetes-deployment.md"
+        _, phrase, after = read(repo, sha, path).partition("KServe has the following minimum requirements:")
+        need(phrase, f"minimum requirements sentence not found for {version.group(1)}")
+        match = re.match(r"\s*- \*\*Kubernetes\*\*: Version (1\.\d+)\+\n", after)
+        need(match, f"Kubernetes requirement not found first under minimum requirements for {version.group(1)}")
+        releases.append({
+            "version": version.group(1),
+            "stated": {"min": match.group(1), "max": "latest", "wording": "minimum requirements"},
+            "source": f"https://github.com/{repo}/blob/main/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 @extractor("kueue")
 def kueue():
     """The installation page's prerequisite sentence in each versioned docs folder. The
