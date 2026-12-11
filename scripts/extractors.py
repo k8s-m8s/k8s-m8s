@@ -867,6 +867,33 @@ def metrics_server():
     return releases
 
 
+@extractor("prometheus-operator")
+def prometheus_operator():
+    """The two sentences under "Kubernetes" on the compatibility page: a minimum Kubernetes
+    version for releases from v0.84.0 on, and one for releases before it. The feature-gate
+    alternative and the client-go note are not recorded (see the tool's notes)."""
+    repo, path = "prometheus-operator/prometheus-operator", "Documentation/getting-started/compatibility.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## Kubernetes\n(.*?)(?=^## )", text)
+    need(section, "Kubernetes section not found")
+    current = re.search(r"prometheus-operator >= v0\.84\.0 (requires Kubernetes) >= v(1\.\d+)\.0 \(or v1\.\d+\.0 with",
+                        section.group(1))
+    earlier = re.search(r"Releases before v0\.84\.0 (require Kubernetes) >= v(1\.\d+)\.0\.", section.group(1))
+    need(current and earlier, "the sentences giving the minimum Kubernetes versions changed")
+    source = f"https://github.com/{repo}/blob/main/{path}#kubernetes"
+    commit = file_commit(repo, sha, path)
+    return [
+        {
+            "version_range": band,
+            "stated": {"min": match.group(2), "max": "latest", "wording": match.group(1)},
+            "source": source,
+            "source_commit": commit,
+        }
+        for band, match in (({"min": "0.84"}, current), ({"max": "0.83"}, earlier))
+    ]
+
+
 @extractor("kube-prometheus")
 def kube_prometheus():
     """The README's compatibility grid, per release branch. A tick is recorded as stated;
