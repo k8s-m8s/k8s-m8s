@@ -998,6 +998,32 @@ def cluster_autoscaler():
     ]
 
 
+@extractor("vertical-pod-autoscaler")
+def vertical_pod_autoscaler():
+    """The installation guide's Compatibility table: a Kubernetes range for each VPA release line."""
+    repo, path = "kubernetes/autoscaler", "vertical-pod-autoscaler/docs/installation.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## (Compatibility)\n(.*?)(?=^## )", text)
+    need(section, "Compatibility section not found")
+    rows = table_rows(section.group(2))
+    need(rows and rows[0] == ["VPA version", "Kubernetes version"], "Compatibility table header changed")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows[2:]:
+        version = re.fullmatch(r"(\d+\.\d+)\.x", row[0])
+        kubernetes = re.fullmatch(r"(1\.\d+)\s*[–-]\s*(1\.\d+)", row[1]) if len(row) == 2 else None
+        need(version and kubernetes, f"unexpected Compatibility row {row}")
+        releases.append({
+            "version": version.group(1),
+            "stated": {"min": kubernetes.group(1), "max": kubernetes.group(2), "wording": section.group(1)},
+            "source": f"https://github.com/{repo}/blob/master/{path}#compatibility",
+            "source_commit": commit,
+        })
+    need(releases, "no rows in the Compatibility table")
+    return releases
+
+
 @extractor("karpenter")
 def karpenter():
     """Transposes upstream's table (minimum Karpenter version per Kubernetes minor)."""

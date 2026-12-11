@@ -48,6 +48,7 @@ nav = [
     { "Rook" = "tools/rook.md" },
     { "Strimzi" = "tools/strimzi.md" },
     { "Velero" = "tools/velero.md" },
+    { "Vertical Pod Autoscaler" = "tools/vertical-pod-autoscaler.md" },
   ] },
 ]
 # END generated nav
