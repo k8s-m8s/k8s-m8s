@@ -16,6 +16,7 @@ from jsonschema import Draft202012Validator
 
 from common import (
     KUBERNETES_FILE,
+    KUBERNETES_SCHEMA_FILE,
     SCHEMA_FILE,
     is_unsupported,
     load_yaml,
@@ -27,13 +28,17 @@ from common import (
 
 
 def check_kubernetes(strict):
-    errors = []
     data = load_yaml(KUBERNETES_FILE)
+    with open(KUBERNETES_SCHEMA_FILE, encoding="utf-8") as handle:
+        schema = json.load(handle)
+    Draft202012Validator.check_schema(schema)
+    errors = [f"{'/'.join(str(p) for p in err.absolute_path) or '(root)'}: {err.message}"
+              for err in sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: list(e.absolute_path))]
     window = data.get("window") if isinstance(data, dict) else None
     if not isinstance(window, list) or len(window) != 3:
-        return ["window must list exactly three Kubernetes minors"]
+        return errors + ["window must list exactly three Kubernetes minors"]
     if not all(isinstance(v, str) for v in window):
-        return ["window versions must be quoted strings"]
+        return errors + ["window versions must be quoted strings"]
     ordered = sorted(window, key=version_key, reverse=True)
     if len(set(window)) != 3:
         errors.append("window versions must be unique")

@@ -1,12 +1,31 @@
-"""Unit tests for generate.py's pages: the "Upstream last checked" callouts and the tool tables."""
+"""Unit tests for generate.py: the "Upstream last checked" callouts, the tool tables and the JSON downloads."""
 
+import filecmp
+import json
+import shutil
+import subprocess
 import sys
+import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from generate import last_checked, matrix_callout, provenance_table, site_checked, tool_page  # noqa: E402
+from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, tool_files  # noqa: E402
+from generate import (  # noqa: E402
+    SITE_URL,
+    index_data,
+    last_checked,
+    matrix_callout,
+    provenance_table,
+    publish_schemas,
+    site_checked,
+    tool_page,
+    write_data,
+)
 
 WINDOW = ["1.37", "1.36", "1.35"]
 
@@ -159,6 +178,129 @@ class MatrixCalloutTest(unittest.TestCase):
         self.assertIn("For the other 4,", callout)
         self.assertNotIn("Old0", callout)
         self.assertEqual(callout.count("\n"), 2)  # still a title and one paragraph
+
+
+def validator(name):
+    schema = json.loads((ROOT / "schema" / name).read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema)
+
+
+class JsonDownloadsTest(unittest.TestCase):
+    """The data as JSON under docs/data/v1/, from the repository's real data."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tools = [load_yaml(path) for path in tool_files()]
+        cls.window = load_window()
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.out = cls.tmp / "data"
+        write_data(cls.tools, cls.window, load_yaml(KUBERNETES_FILE), cls.out)
+        cls.index = json.loads((cls.out / "v1" / "index.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def assertValid(self, schema, path):
+        errors = [e.message for e in validator(schema).iter_errors(json.loads(path.read_text(encoding="utf-8")))]
+        self.assertEqual(errors, [], path.name)
+
+    def test_every_file_validates_against_its_schema(self):
+        tool_jsons = sorted((self.out / "v1" / "tools").glob("*.json"))
+        self.assertEqual(len(tool_jsons), len(self.tools))
+        for path in tool_jsons:
+            self.assertValid("tool.schema.json", path)
+        self.assertValid("index.schema.json", self.out / "v1" / "index.json")
+        self.assertValid("kubernetes.schema.json", self.out / "v1" / "kubernetes.json")
+
+    def test_each_tool_file_is_its_yaml_one_to_one(self):
+        for tool in self.tools:
+            path = self.out / "v1" / "tools" / f"{tool['name']}.json"
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), tool)
+
+    def test_the_index_lists_every_tool_with_links_that_exist(self):
+        self.assertEqual([t["name"] for t in self.index["tools"]], sorted(p.stem for p in tool_files()))
+        prefix = f"{SITE_URL}data/"
+        for url in [t["data_url"] for t in self.index["tools"]] + [self.index["kubernetes"]["data_url"]]:
+            self.assertTrue(url.startswith(prefix), url)
+            self.assertTrue((self.out / url.removeprefix(prefix)).is_file(), url)
+        for tool in self.index["tools"]:
+            self.assertEqual(tool["page_url"], f"{SITE_URL}tools/{tool['name']}/")
+        self.assertEqual(self.index["license"], "CC-BY-4.0")
+        self.assertEqual(self.index["kubernetes"]["window"], self.window)
+
+    def test_the_matrix_is_the_sites_matrix(self):
+        tool = next(t for t in self.tools if t["name"] == "velero")
+        rows = next(t for t in self.index["tools"] if t["name"] == "velero")["matrix"]
+        current = [r for r in tool["releases"] if "delisted" not in r]
+        self.assertEqual(len(rows), len(current))
+        for row in rows:
+            release = next(r for r in current if r.get("version") == row["version"])
+            for minor in self.window:
+                level, detail = cell(release, minor, self.window)
+                expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
+                self.assertEqual(row["kubernetes"][minor], expected)
+
+    def test_a_band_entry_keeps_its_version_range(self):
+        bands = [r for t in self.index["tools"] for r in t["matrix"] if "version_range" in r]
+        self.assertTrue(bands)
+        self.assertTrue(all("version" not in r for r in bands))
+
+    def test_the_index_reads_its_dates_from_the_data(self):
+        self.assertEqual(self.index["last_checked"], site_checked(self.tools))
+        self.assertEqual(self.index, index_data(self.tools, self.window))
+
+    def test_two_builds_are_identical(self):
+        again = self.tmp / "again"
+        write_data(self.tools, self.window, load_yaml(KUBERNETES_FILE), again)
+        comparison = filecmp.dircmp(self.out, again)
+        files = sorted(p.relative_to(self.out) for p in self.out.rglob("*") if p.is_file())
+        match, mismatch, errors = filecmp.cmpfiles(self.out, again, [str(f) for f in files], shallow=False)
+        self.assertEqual((mismatch, errors), ([], []))
+        self.assertEqual(len(match), len(files))
+        self.assertEqual(comparison.left_only + comparison.right_only, [])
+
+    def test_a_rebuild_removes_files_of_tools_that_are_gone(self):
+        out = self.tmp / "stale"
+        write_data(self.tools, self.window, load_yaml(KUBERNETES_FILE), out)
+        write_data(self.tools[1:], self.window, load_yaml(KUBERNETES_FILE), out)
+        self.assertFalse((out / "v1" / "tools" / f"{self.tools[0]['name']}.json").exists())
+
+
+class SchemaPublishingTest(unittest.TestCase):
+    def test_each_schema_is_published_at_its_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "schema"
+            publish_schemas(out)
+            for schema in sorted((ROOT / "schema").glob("*.schema.json")):
+                schema_id = json.loads(schema.read_text(encoding="utf-8"))["$id"]
+                published = Path(tmp) / schema_id.removeprefix(SITE_URL)
+                self.assertTrue(published.is_file(), schema_id)
+                self.assertEqual(published.read_bytes(), schema.read_bytes())
+            self.assertFalse((out / "tool.schema.json").exists())  # the unversioned URL is no longer published
+
+    def test_public_schemas_are_versioned(self):
+        for name in ("tool.schema.json", "index.schema.json", "kubernetes.schema.json"):
+            schema_id = json.loads((ROOT / "schema" / name).read_text(encoding="utf-8"))["$id"]
+            self.assertEqual(schema_id, f"{SITE_URL}schema/v1/{name}")
+
+    def test_the_site_url_comes_from_the_site_configuration(self):
+        config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
+        self.assertEqual(SITE_URL, config["project"]["site_url"])
+        self.assertTrue(SITE_URL.startswith("https://") and SITE_URL.endswith("/"))
+
+
+class GeneratedFilesTest(unittest.TestCase):
+    def test_generated_json_is_not_committed(self):
+        if shutil.which("git") is None or not (ROOT / ".git").exists():
+            self.skipTest("not a git checkout")
+        tracked = subprocess.run(["git", "ls-files", "docs/data", "docs/schema"], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(tracked, "")
+        ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn("docs/data/", ignored)
+        self.assertIn("docs/schema/", ignored)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 docs/matrix.md
 docs/tools/
 docs/schema/
+docs/data/
 
 # Site build output and Zensical's build cache
 site/

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.k8s-m8s.io/schema/tool.schema.json",
+  "$id": "https://docs.k8s-m8s.io/schema/v1/tool.schema.json",
   "title": "k8s-m8s tool compatibility file",
   "type": "object",
   "additionalProperties": false,
