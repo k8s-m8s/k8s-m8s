@@ -18,7 +18,10 @@ it did when the parser was written. That is a prompt for a human to re-read
 the source, not something to work around.
 """
 
+import base64
 import datetime
+import http.client
+import io
 import json
 import os
 import re
@@ -53,28 +56,81 @@ def api(path, accept="application/vnd.github+json"):
     """GET a GitHub API path. Returns parsed JSON, or text for raw/sha media types."""
     key = (path, accept)
     if key not in _cache:
-        request = urllib.request.Request(API + path, headers={"Accept": accept, "User-Agent": "k8s-m8s-verify"})
+        headers = {"Accept": accept, "User-Agent": "k8s-m8s-verify"}
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         if token:
-            request.add_header("Authorization", f"Bearer {token}")
-        body = _fetch(request)
+            headers["Authorization"] = f"Bearer {token}"
+        body = _fetch(API + path, headers)
         _cache[key] = json.loads(body) if accept.endswith("+json") else body
     return _cache[key]
 
 
-def _fetch(request):
-    """Read a response body, retrying once on a network error or a server error."""
+def _fetch(url, headers):
+    """Read a response body, retrying once on a network error, a cut-off body or a server error."""
     for attempt in (1, 2):
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return response.read().decode("utf-8")
+            return _get(url, headers)
         except urllib.error.HTTPError as err:
             if err.code < 500 or attempt == 2:
                 raise
-        except urllib.error.URLError:
+        except (OSError, http.client.HTTPException):
             if attempt == 2:
                 raise
         time.sleep(5)
+
+
+# One HTTPS connection per host, kept open between requests. urllib sends
+# `Connection: close` on every request, and some proxies lose the end of a
+# response when the server closes the connection after it.
+_connections = {}
+_REDIRECTS = (301, 302, 303, 307, 308)
+
+
+def _connection(host):
+    if host not in _connections:
+        proxy = urllib.request.getproxies().get("https")
+        if proxy and not urllib.request.proxy_bypass(host):
+            parts = urllib.parse.urlsplit(proxy)
+            conn = http.client.HTTPSConnection(parts.hostname, parts.port or 80, timeout=60)
+            tunnel_headers = {}
+            if parts.username is not None:
+                credentials = f"{urllib.parse.unquote(parts.username)}:{urllib.parse.unquote(parts.password or '')}"
+                tunnel_headers["Proxy-Authorization"] = "Basic " + base64.b64encode(credentials.encode()).decode()
+            conn.set_tunnel(host, 443, headers=tunnel_headers)
+        else:
+            conn = http.client.HTTPSConnection(host, timeout=60)
+        _connections[host] = conn
+    return _connections[host]
+
+
+def _drop(host):
+    conn = _connections.pop(host, None)
+    if conn is not None:
+        conn.close()
+
+
+def _get(url, headers, redirects=5):
+    """One GET, following redirects; raises urllib.error.HTTPError on an error status."""
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname
+    conn = _connection(host)
+    try:
+        conn.request("GET", parts.path + (f"?{parts.query}" if parts.query else ""), headers=headers)
+        response = conn.getresponse()
+        body = response.read()
+    except BaseException:
+        _drop(host)  # the next attempt opens a fresh connection
+        raise
+    if response.will_close:
+        _drop(host)
+    if response.status in _REDIRECTS and redirects and response.getheader("Location"):
+        target = urllib.parse.urljoin(url, response.getheader("Location"))
+        if urllib.parse.urlsplit(target).hostname != host:
+            headers = {name: value for name, value in headers.items() if name != "Authorization"}
+        return _get(target, headers, redirects - 1)
+    if not 200 <= response.status < 300:
+        raise urllib.error.HTTPError(url, response.status, response.reason, response.headers, io.BytesIO(body))
+    return body.decode("utf-8")
 
 
 def paged(path):
