@@ -55,6 +55,16 @@ class ToolPageTest(unittest.TestCase):
         self.assertNotIn("Verified", table)
         self.assertNotIn("2026-12-01", table)
 
+    def test_a_band_of_one_release_line_is_named_as_that_line(self):
+        entry = tool()["releases"][0]
+        bands = [{**{k: v for k, v in entry.items() if k != "version"}, "version_range": band}
+                 for band in ({"min": "2.4", "max": "2.4"}, {"min": "2.2.0", "max": "2.3.1"}, {"min": "2.5"})]
+        table = provenance_table(bands)
+        self.assertIn("| 2.4 |", table)
+        self.assertNotIn("2.4 to 2.4", table)
+        self.assertIn("| 2.2.0 to 2.3.1 |", table)
+        self.assertIn("| 2.5 and later |", table)
+
 
 def patches(*rows):
     """A tool whose entries are patch releases: (version, delisted date or None)."""

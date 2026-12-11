@@ -68,6 +68,15 @@ def format_cell(level, detail):
     return badge(level)
 
 
+def version_cell(release):
+    """How a page names an entry: its release_label, except that a band of one release line (min equals max)
+    reads as that line, not "2.4 to 2.4". release_label stays the entry's key for verify and check_diff."""
+    band = release.get("version_range", {})
+    if "min" in band and band["min"] == band.get("max"):
+        return band["min"]
+    return release_label(release)
+
+
 def current(releases):
     return sorted(
         (r for r in releases if "delisted" not in r),
@@ -108,7 +117,7 @@ def history_table(releases, date_title):
     for release in releases:
         tested = ", ".join(sorted(release.get("tested", []), key=version_key)) or "none stated"
         lines.append(
-            f"| {release_label(release)} | {tested} | {stated_cell(release)} | "
+            f"| {version_cell(release)} | {tested} | {stated_cell(release)} | "
             f"{source_cell(release)} | {date_cell(release['delisted'])} |"
         )
     return "\n".join(lines)
@@ -126,7 +135,7 @@ def matrix_table(title, releases, window):
     ]
     for release in releases:
         cells = [format_cell(*cell(release, minor, window)) for minor in window]
-        lines.append(f"| {release_label(release)} | " + " | ".join(cells) + " |")
+        lines.append(f"| {version_cell(release)} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -137,7 +146,7 @@ def format_unsupported(release):
 
 def provenance_table(releases):
     """What upstream states per release. Columns no release uses are left out."""
-    columns = [("Version", release_label)]
+    columns = [("Version", version_cell)]
     if any(r.get("tested") for r in releases):
         columns.append(("Tested on", lambda r: ", ".join(sorted(r.get("tested", []), key=version_key)) or "none stated"))
     if any(r.get("stated") for r in releases):
