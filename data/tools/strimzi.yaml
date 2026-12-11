@@ -1,0 +1,46 @@
+name: strimzi
+title: Strimzi
+category: backup-storage
+repo: https://github.com/strimzi/strimzi-kafka-operator
+upstream_license: Apache-2.0
+notes: >-
+  Each release branch's documentation sets one Kubernetes version attribute
+  (for example "1.32 and later"), which the deployment and upgrade docs use in
+  "You can deploy Strimzi on Kubernetes ..." and "requires Kubernetes ...". It
+  is read from that branch's documentation/shared/attributes.adoc and recorded
+  as an open-ended stated range. Release lines from 1.0 on are recorded; a
+  release branch is read once its .0 release is tagged. Upstream does not say
+  which Kubernetes versions were tested.
+releases:
+  - version: "1.3"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: Kubernetes versions
+    source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.3.x/documentation/shared/attributes.adoc
+    source_commit: 517a2a204441ec98b7b41c8f2d8551cb327d3bfc
+    verified: 2026-12-11
+  - version: "1.2"
+    stated:
+      min: "1.30"
+      max: latest
+      wording: Kubernetes versions
+    source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.2.x/documentation/shared/attributes.adoc
+    source_commit: 750dda4f2aa7243ec1b34efa225ed75f55e5a830
+    verified: 2026-12-11
+  - version: "1.1"
+    stated:
+      min: "1.30"
+      max: latest
+      wording: Kubernetes versions
+    source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.1.x/documentation/shared/attributes.adoc
+    source_commit: 7bf899fbd91ae71685bca2e60487ce7463be34f2
+    verified: 2026-12-11
+  - version: "1.0"
+    stated:
+      min: "1.30"
+      max: latest
+      wording: Kubernetes versions
+    source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.0.x/documentation/shared/attributes.adoc
+    source_commit: 6d21795e13055e4e87f7df18879c78ff1143cc04
+    verified: 2026-12-11

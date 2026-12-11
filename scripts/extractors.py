@@ -249,6 +249,26 @@ def velero():
     return releases
 
 
+@extractor("strimzi")
+def strimzi():
+    """The documentation's Kubernetes version attribute on each release branch, which the
+    deployment docs use in "You can deploy Strimzi ... on Kubernetes {KubernetesVersion}"."""
+    repo, path = "strimzi/strimzi-kafka-operator", "documentation/shared/attributes.adoc"
+    releases = []
+    for version, sha in released_branches(repo, r"release-(\d+\.\d+)\.x", "{}.0", "1.0"):
+        text = read(repo, sha, path)
+        need("// Kubernetes versions" in text, f"Kubernetes versions comment not found on release-{version}.x")
+        match = re.search(r"^:KubernetesVersion: (1\.\d+) and later$", text, re.MULTILINE)
+        need(match, f"KubernetesVersion attribute not found on release-{version}.x")
+        releases.append({
+            "version": version,
+            "stated": {"min": match.group(1), "max": "latest", "wording": "Kubernetes versions"},
+            "source": f"https://github.com/{repo}/blob/release-{version}.x/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 @extractor("rook")
 def rook():
     repo = "rook/rook"
