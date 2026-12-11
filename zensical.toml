@@ -19,6 +19,7 @@ nav = [
   { "How to read this" = "how-to-read.md" },
   { "Tools" = [
     { "Argo CD" = "tools/argo-cd.md" },
+    { "Argo Workflows" = "tools/argo-workflows.md" },
     { "Calico" = "tools/calico.md" },
     { "cert-manager" = "tools/cert-manager.md" },
     { "Cilium" = "tools/cilium.md" },
