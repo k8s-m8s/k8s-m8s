@@ -47,7 +47,7 @@ Contributions based on inference, personal testing or third-party compilations c
 
 ## Adding a tool
 
-1. Find the upstream compatibility statement. If there is none, the tool cannot be added yet.
+1. Find the upstream compatibility statement. If none can be found, the tool cannot be added yet; add it to `docs/not-listed.md` with the reason.
 2. Note the upstream repository's license in `upstream_license`.
 3. If the statement lives in the project's documentation and not in its main repository, add that location to `official_sources`. Only the project's own sites and repositories belong there, and the pull request must show that it is the project's (for example, it is linked from the main repository's README).
 4. Read the statement from the upstream repository at its head commit and write `data/tools/<name>.yaml`. The file name must match `name`. Copy an existing file as a starting point.

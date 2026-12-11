@@ -26,6 +26,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 - A row such as "0.18 and later" or "1.13 to 1.14" is a band of versions. It is used when the project states one claim for a whole band and not for each version.
 - On tool pages, "Stated range" is the range of Kubernetes versions the project says is supported or expected to work, and "Stated unsupported" is the range it explicitly says is not. "up to 1.20" means the project gave no lower bound; "latest" means it left the range open-ended.
 - Each tool page starts with a short note on how that project publishes its statement, including anything that could not be recorded.
+- A tool is in the matrix only if an upstream statement naming its versions and Kubernetes versions has been found. [Tools not listed](not-listed.md) names some widely used tools without one, and what was found for each.
 
 ## Where the data comes from
 
