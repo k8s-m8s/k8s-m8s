@@ -1,0 +1,34 @@
+name: prometheus-operator
+title: Prometheus Operator
+category: observability-policy-scaling
+repo: https://github.com/prometheus-operator/prometheus-operator
+upstream_license: Apache-2.0
+notes: >-
+  The compatibility page states a minimum Kubernetes version for two bands of
+  releases, not per version: v0.84.0 and later require Kubernetes v1.25.0 or
+  later, and releases before v0.84.0 (recorded as 0.83 and earlier) require
+  v1.16.0 or later. Each is recorded as an open-ended stated range. Not
+  recorded: the alternative of v1.23.0 with the CustomResourceValidationExpressions
+  feature gate, the note that further compatibility follows client-go and is
+  best effort, and the README's older "at least Kubernetes version 1.16.0",
+  which predates the v0.84.0 change. Upstream does not say which Kubernetes
+  versions were tested.
+releases:
+  - version_range:
+      min: "0.84"
+    stated:
+      min: "1.25"
+      max: latest
+      wording: requires Kubernetes
+    source: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/getting-started/compatibility.md#kubernetes
+    source_commit: 92f0c17aabfab08fba9dc9d1be61c9cc0b18d575
+    verified: 2026-12-11
+  - version_range:
+      max: "0.83"
+    stated:
+      min: "1.16"
+      max: latest
+      wording: require Kubernetes
+    source: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/getting-started/compatibility.md#kubernetes
+    source_commit: 92f0c17aabfab08fba9dc9d1be61c9cc0b18d575
+    verified: 2026-12-11
