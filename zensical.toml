@@ -20,6 +20,7 @@ nav = [
   { "Tools" = [
     { "Argo CD" = "tools/argo-cd.md" },
     { "Argo Workflows" = "tools/argo-workflows.md" },
+    { "AWS Load Balancer Controller" = "tools/aws-load-balancer-controller.md" },
     { "Calico" = "tools/calico.md" },
     { "cert-manager" = "tools/cert-manager.md" },
     { "Cilium" = "tools/cilium.md" },

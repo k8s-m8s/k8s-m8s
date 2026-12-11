@@ -644,6 +644,46 @@ def calico():
     return releases
 
 
+@extractor("aws-load-balancer-controller")
+def aws_load_balancer_controller():
+    """The installation guide's "Supported Kubernetes versions" lines. A closed line
+    ("v2.0.0~v2.1.3") is recorded as that band of releases. Lines that start at "vX.Y.0+" overlap
+    the later ones, so each is cut at the release line before the next such line starts
+    (CONTRIBUTING.md rule 7); the last is open-ended."""
+    repo, path = "kubernetes-sigs/aws-load-balancer-controller", "docs/deploy/installation.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## (Supported Kubernetes versions)\n(.*?)(?=^#)", text)
+    need(section, "Supported Kubernetes versions section not found")
+    bullets = [line for line in section.group(2).splitlines() if line.startswith("* ")]
+    lines = [re.fullmatch(r"\* AWS Load Balancer Controller v(\d+\.\d+\.\d+)(?:~v(\d+\.\d+\.\d+)|\+) "
+                          r"requires Kubernetes (1\.\d+)(?:-(1\.\d+)|\+)", line) for line in bullets]
+    need(lines and all(lines), "a line under Supported Kubernetes versions changed")
+    open_starts = [version_key(m.group(1)) for m in lines if not m.group(2)]
+    need(open_starts == sorted(set(open_starts)) and all(key[2] == 0 for key in open_starts),
+         "the vX.Y.0+ lines are not in increasing order")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for match in lines:
+        low, high, k_min, k_max = match.groups()
+        if high:
+            band = {"min": low, "max": high}
+        else:
+            major, minor, _ = version_key(low)
+            band = {"min": f"{major}.{minor}"}
+            later = [key for key in open_starts if key > version_key(low)]
+            if later:
+                need(later[0][0] == major and later[0][1] > minor, f"cannot end the band before v{'.'.join(map(str, later[0]))}")
+                band["max"] = f"{major}.{later[0][1] - 1}"
+        releases.append({
+            "version_range": band,
+            "stated": {"min": k_min, "max": k_max or "latest", "wording": section.group(1)},
+            "source": f"https://github.com/{repo}/blob/main/{path}#supported-kubernetes-versions",
+            "source_commit": commit,
+        })
+    return releases[::-1]
+
+
 # --- GitOps and delivery -----------------------------------------------------
 
 @extractor("helm")
