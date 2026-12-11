@@ -48,6 +48,7 @@ nav = [
     { "Prometheus Operator" = "tools/prometheus-operator.md" },
     { "Rook" = "tools/rook.md" },
     { "Strimzi" = "tools/strimzi.md" },
+    { "Tekton Pipelines" = "tools/tekton-pipelines.md" },
     { "Velero" = "tools/velero.md" },
     { "Vertical Pod Autoscaler" = "tools/vertical-pod-autoscaler.md" },
   ] },

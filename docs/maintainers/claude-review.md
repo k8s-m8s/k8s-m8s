@@ -23,6 +23,7 @@ All inputs are in the current directory. Read them with Read, Glob and Grep only
 - `stated`: a range upstream says is **supported or expected to work**, without saying it was tested. `min` and `max` are Kubernetes minors; `max: latest` means upstream left the range open-ended; no `min` means upstream gave no lower bound. `wording` is upstream's own short phrase for the claim.
 - `unsupported`: Kubernetes minors or ranges upstream **explicitly** says are not supported or do not work.
 - `version` is the tool's release line or release; `version_range` is a band of tool versions, used only when upstream states one claim for the band.
+- When upstream gives claims "starting from" successive tool versions (the tool's `notes` say the bands are cut at the next start), each band ends at the release line before the next line's starting version, and the last band is open-ended. A band that ends there matches upstream; it is not an inference.
 - `delisted` is the date a row was removed from the upstream statement. The entry keeps the last values upstream published for it.
 - Anything upstream does not say is unknown, and is not recorded.
 - The statement is the part of the source that gives Kubernetes versions for tool versions, as the `notes` describe it (for example one table in a README). Other parts of the same page, such as a table of another product's versions, are not part of it.

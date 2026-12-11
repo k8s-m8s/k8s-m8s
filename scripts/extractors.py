@@ -951,6 +951,41 @@ def prometheus_operator():
     ]
 
 
+@extractor("tekton-pipelines")
+def tekton_pipelines():
+    """The README's "Required Kubernetes Version" lines. Each line gives a minimum Kubernetes
+    version "starting from" a release line, so each overlaps the lines after it; each is
+    recorded as a band that ends at the release line before the next line starts (CONTRIBUTING.md
+    rule 7). The last band is open-ended."""
+    repo, path = "tektoncd/pipeline", "README.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^### (Required Kubernetes Version)\n(.*?)(?=^#)", text)
+    need(section, "Required Kubernetes Version section not found")
+    bullets = [line for line in section.group(2).splitlines() if line.startswith("- ")]
+    lines = [re.fullmatch(r"- Starting from the v(\d+)\.(\d+)\.x release of Tekton: "
+                          r"\*\*Kubernetes version (1\.\d+) or later\*\*", line) for line in bullets]
+    need(lines and all(lines), "a line under Required Kubernetes Version changed")
+    starts = [(int(m.group(1)), int(m.group(2))) for m in lines]
+    need(starts == sorted(set(starts)), "the starting release lines are not in increasing order")
+    source = f"https://github.com/{repo}/blob/main/{path}#required-kubernetes-version"
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for index, match in enumerate(lines):
+        band = {"min": f"{starts[index][0]}.{starts[index][1]}"}
+        if index + 1 < len(starts):
+            major, minor = starts[index + 1]
+            need(major == starts[index][0] and minor > 0, f"cannot end the band before v{major}.{minor}.x")
+            band["max"] = f"{major}.{minor - 1}"
+        releases.append({
+            "version_range": band,
+            "stated": {"min": match.group(3), "max": "latest", "wording": section.group(1)},
+            "source": source,
+            "source_commit": commit,
+        })
+    return releases[::-1]
+
+
 @extractor("kube-prometheus")
 def kube_prometheus():
     """The README's compatibility grid, per release branch. A tick is recorded as stated;
