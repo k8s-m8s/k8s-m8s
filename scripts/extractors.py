@@ -1265,6 +1265,41 @@ def kubevirt():
     return releases
 
 
+@extractor("spark-operator")
+def spark_operator():
+    """The README's Version Matrix. Upstream says the Kubernetes column lists the versions the
+    end-to-end tests ran against from v2.1.x on (recorded as tested), and that the v2.0.x row
+    shows the minimum version documented at the time (recorded as stated)."""
+    repo, path = "kubeflow/spark-operator", "README.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## Version Matrix\n(.*?)(?=^## )", text)
+    need(section, "Version Matrix section not found")
+    need("For `v2.1.x` and later, the Kubernetes Version column lists the versions that the end-to-end tests "
+         "ran against for that release." in section.group(1), "the sentence about tested versions changed")
+    need("`v2.0.x` predates the end-to-end test matrix, so its row shows the minimum version documented at the "
+         "time." in section.group(1), "the sentence about the v2.0.x row changed")
+    rows = table_rows(section.group(1))
+    need(rows and rows[0][:3] == ["Operator Version", "API Version", "Kubernetes Version"], "table header changed")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows[2:]:
+        version = re.fullmatch(r"`v(\d+\.\d+)\.x`", row[0])
+        need(version and len(row) > 2, f"unexpected row {row[:3]}")
+        version = version.group(1)
+        tested = re.fullmatch(r"(1\.\d+) - (1\.\d+)", row[2])
+        minimum = re.fullmatch(r"(1\.\d+)\+", row[2])
+        entry = {"version": version}
+        if version_key(version) >= version_key("2.1"):
+            need(tested, f"unexpected Kubernetes versions {row[2]!r} for {version}")
+            entry["tested"] = minor_range(tested.group(1), tested.group(2))
+        else:
+            need(version == "2.0" and minimum, f"unexpected Kubernetes versions {row[2]!r} for {version}")
+            entry["stated"] = {"min": minimum.group(1), "max": "latest", "wording": "Kubernetes Version"}
+        releases.append({**entry, "source": f"https://github.com/{repo}#version-matrix", "source_commit": commit})
+    return releases
+
+
 @extractor("kueue")
 def kueue():
     """The installation page's prerequisite sentence in each versioned docs folder. The
