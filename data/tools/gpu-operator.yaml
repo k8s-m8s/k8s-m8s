@@ -1,0 +1,37 @@
+name: gpu-operator
+title: NVIDIA GPU Operator
+category: workloads-runtimes
+repo: https://github.com/NVIDIA/gpu-operator
+upstream_license: Apache-2.0
+official_sources:
+  - https://github.com/NVIDIA/cloud-native-docs
+notes: >-
+  The platform support page in NVIDIA's documentation repository, which the
+  operator's docs/README.md calls its documentation repository, says the
+  operator "has been validated" with the operating systems and Kubernetes
+  versions in its table. The Kubernetes column gives one range, the same on
+  every operating system row; it is recorded as a stated range with the
+  wording "validated", because upstream does not say "tested". The main
+  branch documents the release its repo.toml names, and release-X.Y branches
+  document X.Y; a release is read once its .0 tag exists. Releases from 26.3
+  on are read: on 25.10 the Kubernetes column carries a footnote that 1.35
+  support was added in 25.10.1, which one entry per release line cannot
+  record. The OpenShift, other distribution and cloud provider columns and
+  tables are not recorded.
+releases:
+  - version: "26.7"
+    stated:
+      min: "1.33"
+      max: "1.37"
+      wording: validated
+    source: https://github.com/NVIDIA/cloud-native-docs/blob/main/gpu-operator/platform-support.rst
+    source_commit: 523947fb716e671bb52089d737253c4e01002db2
+    verified: 2026-12-11
+  - version: "26.3"
+    stated:
+      min: "1.32"
+      max: "1.36"
+      wording: validated
+    source: https://github.com/NVIDIA/cloud-native-docs/blob/release-26.3/gpu-operator/platform-support.rst
+    source_commit: 9e88c6ceb66025986b85ce44ba953fc7a6398755
+    verified: 2026-12-11
