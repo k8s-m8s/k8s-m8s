@@ -1,0 +1,55 @@
+name: node-feature-discovery
+title: Node Feature Discovery
+category: workloads-runtimes
+repo: https://github.com/kubernetes-sigs/node-feature-discovery
+upstream_license: Apache-2.0
+notes: >-
+  The "Kubernetes compatibility" section of the versions page
+  (docs/reference/versions.md) on each release branch says the release is
+  compatible with Kubernetes "v1.24 and later". It is recorded as an
+  open-ended stated range. Release branches from release-0.16 on are read,
+  because earlier branches have no such section; a release branch is read once
+  its .0 release is tagged, and master is not read. The page's supported
+  versions and deprecation policy for Node Feature Discovery itself are not
+  recorded. Upstream does not say which Kubernetes versions were tested.
+releases:
+  - version: "0.20"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Kubernetes compatibility
+    source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.20/docs/reference/versions.md
+    source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
+    verified: 2026-12-11
+  - version: "0.19"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Kubernetes compatibility
+    source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.19/docs/reference/versions.md
+    source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
+    verified: 2026-12-11
+  - version: "0.18"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Kubernetes compatibility
+    source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.18/docs/reference/versions.md
+    source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
+    verified: 2026-12-11
+  - version: "0.17"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Kubernetes compatibility
+    source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.17/docs/reference/versions.md
+    source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
+    verified: 2026-12-11
+  - version: "0.16"
+    stated:
+      min: "1.24"
+      max: latest
+      wording: Kubernetes compatibility
+    source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.16/docs/reference/versions.md
+    source_commit: 7a97673f898fba964313b3eb500db6ac558ed28b
+    verified: 2026-12-11

@@ -1294,6 +1294,28 @@ def kubevirt():
     return releases
 
 
+@extractor("node-feature-discovery")
+def node_feature_discovery():
+    """The "Kubernetes compatibility" sentence on the versions page of each release branch,
+    from release-0.16 (the first with the section). A branch is read once its .0 release is
+    tagged; master documents the next release and is not read."""
+    repo, path = "kubernetes-sigs/node-feature-discovery", "docs/reference/versions.md"
+    wording = "Kubernetes compatibility"
+    releases = []
+    for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "0.16"):
+        _, phrase, after = read(repo, sha, path).partition(f"## {wording}\n")
+        need(phrase, f"{wording} section not found on release-{version}")
+        match = re.match(r"\s*Node Feature Discovery is compatible with Kubernetes v(1\.\d+) and later\.(?:\n|$)", after)
+        need(match, f"Kubernetes compatibility sentence changed on release-{version}")
+        releases.append({
+            "version": version,
+            "stated": {"min": match.group(1), "max": "latest", "wording": wording},
+            "source": f"https://github.com/{repo}/blob/release-{version}/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 @extractor("spark-operator")
 def spark_operator():
     """The README's Version Matrix. Upstream says the Kubernetes column lists the versions the
