@@ -1199,6 +1199,39 @@ def kubevirt():
     return releases
 
 
+@extractor("talos")
+def talos():
+    """The Kubernetes row of each Talos version's support matrix, in the documentation
+    repository, read from that version's own column. A folder is read once the version's
+    .0 release is tagged in siderolabs/talos (the newest folder documents the next release)."""
+    repo, docs = "siderolabs/docs", "public/talos"
+    sha = commit_sha(repo)
+    releases = []
+    for folder in listdir(repo, sha, docs):
+        version = re.fullmatch(r"v(\d+\.\d+)", folder)
+        if not version or version_key(version.group(1)) < version_key("1.10"):
+            continue
+        version = version.group(1)
+        if not has_tag("siderolabs/talos", f"v{version}.0"):
+            continue
+        path = f"{docs}/{folder}/getting-started/support-matrix.mdx"
+        rows = {row[0]: row[1:] for row in table_rows(read(repo, sha, path)) if row}
+        need(rows.get("Talos Version", [None])[0] == version, f"the first column of the {version} support matrix is not {version}")
+        kubernetes = rows.get("Kubernetes")
+        need(kubernetes, f"no Kubernetes row in the {version} support matrix")
+        listed = [item.strip() for item in kubernetes[0].split(",")]
+        need(all(re.fullmatch(r"1\.\d+", item) for item in listed), f"unexpected Kubernetes versions for {version}")
+        listed = sorted(listed, key=version_key)
+        need(contiguous(listed), f"Kubernetes versions for {version} are not one range")
+        releases.append({
+            "version": version,
+            "stated": {"min": listed[0], "max": listed[-1], "wording": "Support Matrix"},
+            "source": f"https://github.com/{repo}/blob/main/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 # --- Kubernetes window -------------------------------------------------------
 
 def kubernetes_window():
