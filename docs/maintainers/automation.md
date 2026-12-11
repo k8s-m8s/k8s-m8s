@@ -37,9 +37,9 @@ Claude checks changes; it doesn't detect them. Detection has to be reproducible,
 |---|---|---|
 | `validate.yml` (Validate data) | `pull_request`, push to `main`, manual | Validation, tests, site build. No secrets, read-only. The only workflow that runs pull request code. |
 | `codeql.yml` (CodeQL) | `pull_request` unless every change is under `data/`, push to `main`, weekly, manual | Code scanning of the Python scripts and the workflows. No secrets; it can read the code and upload results. Builds and runs nothing (build-mode none). |
-| `detect.yml` (Detect upstream changes) | daily 05:43 UTC, manual | Reads every upstream statement (`verify.py --claims-only`). Opens one claim pull request per tool, a window pull request, and `needs-human` issues; closes them when they no longer apply. From the same reading it refreshes `verified` and moved `source_commit` values on entries that still match (`--bookkeeping-out`, what `verify.py --write` would write), as one `automated/bookkeeping` pull request, leaving out tools with a change or problem waiting. |
+| `detect.yml` (Detect upstream changes) | dispatched daily at 05:43 UTC by the [dispatch scheduler](#the-dispatch-scheduler), a GitHub schedule at the same time (a late fallback), manual | Reads every upstream statement (`verify.py --claims-only`). Opens one claim pull request per tool, a window pull request, and `needs-human` issues; closes them when they no longer apply. From the same reading it refreshes `verified` and moved `source_commit` values on entries that still match (`--bookkeeping-out`, what `verify.py --write` would write), as one `automated/bookkeeping` pull request, leaving out tools with a change or problem waiting. |
 | `review.yml` (Review claim changes) | after `validate.yml` on `automated/claim/**`, daily 07:13 UTC, manual | Claude checks each claim change against the upstream file at the recorded commit; `k8s-m8s-reviewer[bot]` posts the verdict. |
-| `automerge.yml` (Merge automated pull requests) | reviewer comments, after `validate.yml` or `review.yml`, every 30 minutes, manual | Checks the merge gates and merges, labels or comments. |
+| `automerge.yml` (Merge automated pull requests) | reviewer comments, after `validate.yml` or `review.yml`, dispatched at 08:15, 14:15 and 20:15 UTC by the dispatch scheduler, every 30 minutes (a GitHub schedule), manual | Checks the merge gates and merges, labels or comments. |
 | `pages.yml` (Deploy site) | push to `main`, manual | Builds and deploys the site. "Upstream last checked" comes from the data, so each day's bookkeeping merge deploys that day's date. |
 
 Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-human`. `publish_findings.py` creates any that are missing.
@@ -50,6 +50,7 @@ Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-hu
 |---|---|---|---|
 | `k8s-m8s-automation[bot]` | GitHub App, installed only on this repository, **no Workflows permission** | The publish steps of `detect.yml`, and the act step of `automerge.yml` | Push `automated/*` branches, open pull requests and issues, label, comment, close, merge. The only bypass actor on `main` and `automated/**`. |
 | `k8s-m8s-reviewer[bot]` | GitHub App, installed only on this repository | The post step of `review.yml` | Read the repository and comment on pull requests. |
+| `k8s-m8s-dispatch[bot]` | GitHub App, installed only on this repository, **Actions: write only** | The [dispatch scheduler](#the-dispatch-scheduler), outside GitHub | Start `detect.yml` and `automerge.yml` on `main` with `workflow_dispatch`. The same permission also lets it cancel and re-run runs, enable and disable workflows, and delete run logs, artifacts and caches. It can't read or change code, data, pull requests, issues, secrets or variables. |
 | Claude | `anthropics/claude-code-action`, authenticated with a Claude Code OAuth token | The review step of `review.yml` | Read files in the job workspace. Returns its verdict as structured output. No GitHub writes. |
 | Maintainers | People | Everything else | Everything except bypassing the `main` and `automated` rulesets. |
 
@@ -57,6 +58,8 @@ Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-hu
 |---|---|---|---|
 | `automation` | `AUTOMATION_APP_PRIVATE_KEY` | `AUTOMATION_APP_CLIENT_ID` (the App's client ID) | `main` only |
 | `review` | `CLAUDE_CODE_OAUTH_TOKEN`, `REVIEWER_APP_PRIVATE_KEY` | `REVIEWER_APP_CLIENT_ID` (the App's client ID) | `main` only |
+
+One credential lives outside GitHub: the dispatch App's private key, held by the [dispatch scheduler](#the-dispatch-scheduler).
 
 | Repository variable | Value |
 |---|---|
@@ -69,9 +72,10 @@ Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-hu
 
 The automation also depends on these settings, which live in GitHub rather than in the repository's files. `tests/test_workflows.py` can't check them, so rerun the rehearsal (under [Routine operations](#routine-operations)) after changing any of them.
 
-**GitHub Apps.** Both are installed on this repository only, with webhooks off.
+**GitHub Apps.** All three are installed on this repository only, with webhooks off.
 - `k8s-m8s-automation`: Contents, Pull requests and Issues read and write; Actions, Checks and Metadata read. It has no Workflows permission, so it can't change files under `.github/workflows/`.
 - `k8s-m8s-reviewer`: Pull requests read and write, and Metadata read. Nothing else.
+- `k8s-m8s-dispatch`: Actions read and write, and Metadata read. Nothing else. Its key is the only one kept outside GitHub.
 
 **Environments.** `automation` and `review` hold the secrets and variables listed under [Identities and secrets](#identities-and-secrets). Both allow deployments from `main` only, with no required reviewers, so scheduled runs don't wait. GitHub creates an environment the first time a workflow names it, without that branch restriction. So an environment must exist before any workflow that uses it is merged.
 
@@ -85,6 +89,14 @@ The automation also depends on these settings, which live in GitHub rather than 
 **Code scanning.** CodeQL default setup is off; `codeql.yml` is the configuration (advanced setup). Default setup has no path filters, so it can't skip pull requests that only change data. GitHub rejects a workflow's CodeQL results while default setup is on, so leave it off.
 
 **Claude token.** `CLAUDE_CODE_OAUTH_TOKEN` in the `review` environment is a long-lived Claude Code OAuth token, created with `claude setup-token`. It expires; see [Routine operations](#routine-operations).
+
+### The dispatch scheduler
+
+Since late November 2026, GitHub has started this repository's scheduled runs hours late, and occasionally not at all, while runs started with `workflow_dispatch` start at once. So a scheduler outside GitHub starts the scheduled work, as `k8s-m8s-dispatch[bot]`: `detect.yml` daily at 05:43 UTC, and `automerge.yml` at 08:15, 14:15 and 20:15 UTC. By 08:15, claim pull requests opened by the morning's check have passed gate 8 (open for 2 hours).
+
+- **The GitHub schedules stay** as a fallback. If the scheduler stops, detect and automerge still run, late. A second detect run on the same day is harmless: runs share the `detect` concurrency group, and a later reading only records what upstream says by then.
+- **Dispatched runs start from `main`'s workflow files**, as scheduled ones do. A dispatch on any other ref would get no secrets, because the `automation` and `review` environments allow deployments from `main` only.
+- **Checking it.** `gh run list --workflow detect.yml --event workflow_dispatch` should show a run by `k8s-m8s-dispatch[bot]` shortly after 05:43 each day.
 
 ### The actions allowlist
 
@@ -173,7 +185,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 
 ## Routine operations
 
-**Pause all automation.** Set `AUTOMERGE_ENABLED` to `false`, which stops every automated merge. Then disable `review.yml` (and, if needed, `detect.yml`) in the Actions tab.
+**Pause all automation.** Set `AUTOMERGE_ENABLED` to `false`, which stops every automated merge. Then disable `review.yml` (and, if needed, `detect.yml`) in the Actions tab. A disabled workflow can't be dispatched either, so the dispatch scheduler's runs then fail harmlessly.
 
 **Revert a bad merge.** Revert the squash commit through a pull request. If upstream still says the same thing, the next daily run opens the claim pull request again, and it goes through the review again.
 
@@ -183,7 +195,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 
 **Renew tokens.**
 - `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` again before the expiry it showed, and replace the secret in the `review` environment.
-- App private keys don't expire. Rotate a key by generating a new one in the App's settings, replacing the environment secret, then deleting the old key.
+- App private keys don't expire. Rotate a key by generating a new one in the App's settings, replacing the environment secret, then deleting the old key. For the dispatch App, replace the key held by the dispatch scheduler.
 
 **Rehearse end to end.** Run `detect.yml` manually with the `fixture` input set to a tool name (for example `velero`). With `fixture_kind` `claim`, it opens a `[test fixture]` claim pull request that adds a `tested` patch version upstream does not state (`<newest minor>.99`). With `removal`, it marks the newest entry delisted, naming as the commit where the row is gone a commit that still lists it. Either way the review must mark it `mismatch`, and `automerge.yml` must say "Not merging" (or "Would not merge" in dry run) and add `human-merge`. Gate 9 refuses a fixture even if the review were wrong. Close the pull request afterwards. The next `detect.yml` run deletes its branch, as it does for any automated branch whose pull request was closed by hand.
 
@@ -205,5 +217,7 @@ Why some parts work the way they do:
 - **Findings have one id per entry,** `<tool>/<version>`.
 - **The review reads the tool's notes.** They say which part of the source the data records and how upstream publishes it. For example, a table may show only the latest patch release of each minor, so an older patch row disappears when a newer one arrives, or a second table may give other products' versions and not be recorded. Without them, the review can't tell a superseded row from one that moved. The notes state what the data should hold, not how the parser reads it, so the review stays independent of the parser and can still catch one that reads the wrong table. They come from `main`, and gate 4 keeps a claim pull request from changing them.
 - **A removal names the commit where the row is gone.** `removed_commit` is the commit at which upstream's statement was read without the row (for a row read from upstream's history, the commit that replaced it). It is evidence for the review, never written to the data. When no commit read that day shows the removal (for example, the whole source file is gone), it is empty and gate 4 leaves the change to a maintainer.
+- **The daily check is started from outside GitHub.** GitHub's `schedule` started this repository's runs hours late from late November 2026, while `workflow_dispatch` runs start at once. A GitHub-only fix doesn't help: a second schedule or a watchdog workflow is delayed the same way, and dispatching from an event such as a push to `main` would be circular, because on a quiet day the only push to `main` is the daily check's own bookkeeping merge.
+- **The dispatch scheduler has its own App.** Its key lives outside GitHub, so it carries only Actions: write. Giving that permission to the automation App instead would put a key that can push branches, merge and bypass the rulesets outside GitHub.
 - **Window changes have no Claude review.** The question is mechanical (is the minor released, and is the window the latest three), so it is checked twice by scripts, against the release schedule data and against Kubernetes' own release record.
 - **`CODEOWNERS` names the `@k8s-m8s/maintainers` team** rather than a personal account.
