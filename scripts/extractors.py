@@ -870,6 +870,40 @@ def external_secrets():
     return releases
 
 
+@extractor("vault-secrets-operator")
+def vault_secrets_operator():
+    """The "Test with K8s ..." line under "Build:" in each release's changelog section. Only
+    releases whose section has the line, and whose tag exists, are recorded."""
+    repo, path = "hashicorp/vault-secrets-operator", "CHANGELOG.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    sections = re.split(r"^## ", text, flags=re.MULTILINE)[1:]
+    need(sections, "no release sections in the changelog")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for section in sections:
+        heading, _, body = section.partition("\n")
+        version = re.fullmatch(r"(\d+\.\d+\.\d+) \([A-Z][a-z]+ \d+[a-z]{2}, \d{4}\)", heading.strip())
+        lines = [line for line in body.splitlines() if re.search(r"test with k8s", line, re.I)]
+        if not lines:
+            continue
+        need(version and len(lines) == 1, f"unexpected Kubernetes test line in section {heading.strip()!r}")
+        build = re.search(r"^Build:\n((?:\* .*\n)+)", body + "\n", re.MULTILINE)
+        tested = re.fullmatch(r"\* Test with K8s ((?:1\.\d+\.\d+, )*1\.\d+\.\d+)", lines[0].strip())
+        need(build and lines[0] in build.group(1) and tested,
+             f"the Kubernetes test line under Build: changed for {version.group(1)}")
+        if not has_tag(repo, f"v{version.group(1)}"):
+            continue  # not released yet
+        releases.append({
+            "version": version.group(1),
+            "tested": sorted(tested.group(1).split(", "), key=version_key),
+            "source": f"https://github.com/{repo}/blob/main/{path}",
+            "source_commit": commit,
+        })
+    need(releases, "no release lists the Kubernetes versions it was tested with")
+    return releases
+
+
 # --- observability, policy and scaling ---------------------------------------
 
 @extractor("keda")
