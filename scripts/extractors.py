@@ -784,24 +784,6 @@ def argo_cd():
     return releases
 
 
-@extractor("argo-workflows")
-def argo_workflows():
-    """The sentence naming the Kubernetes patch versions each release branch was tested under."""
-    repo, path = "argoproj/argo-workflows", "docs/tested-kubernetes-versions.md"
-    releases = []
-    for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "3.6"):
-        match = re.search(r"^This version is tested under Kubernetes v(1\.\d+\.\d+) and v(1\.\d+\.\d+)\.\s*$",
-                          read(repo, sha, path), re.MULTILINE)
-        need(match, f"tested versions sentence not found on release-{version}")
-        releases.append({
-            "version": version,
-            "tested": list(match.groups()),
-            "source": f"https://github.com/{repo}/blob/release-{version}/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        })
-    return releases
-
-
 @extractor("flux")
 def flux():
     repo = "fluxcd/flux2"
@@ -1212,6 +1194,24 @@ def karpenter():
 
 
 # --- workloads and runtimes --------------------------------------------------
+
+@extractor("argo-workflows")
+def argo_workflows():
+    """The sentence naming the Kubernetes patch versions each release branch was tested under."""
+    repo, path = "argoproj/argo-workflows", "docs/tested-kubernetes-versions.md"
+    releases = []
+    for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "3.6"):
+        match = re.search(r"^This version is tested under Kubernetes v(1\.\d+\.\d+) and v(1\.\d+\.\d+)\.\s*$",
+                          read(repo, sha, path), re.MULTILINE)
+        need(match, f"tested versions sentence not found on release-{version}")
+        releases.append({
+            "version": version,
+            "tested": list(match.groups()),
+            "source": f"https://github.com/{repo}/blob/release-{version}/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
 
 @extractor("cluster-api")
 def cluster_api():
