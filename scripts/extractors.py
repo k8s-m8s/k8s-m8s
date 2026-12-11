@@ -1431,6 +1431,44 @@ def talos():
     return releases
 
 
+@extractor("karmada")
+def karmada():
+    """The README's grid of "compatibility test results": a tick is recorded as tested. Blank,
+    "+" and "-" cells and the HEAD row are not recorded."""
+    repo, path = "karmada-io/karmada", "README.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    section = re.search(r"(?ms)^## Kubernetes compatibility\n(.*?)(?=^## )", text)
+    need(section, "Kubernetes compatibility section not found")
+    need("The following table shows compatibility test results for each Karmada version" in section.group(1),
+         "the sentence introducing the table changed")
+    need("* `✓` Karmada and the Kubernetes version are exactly compatible." in section.group(1), "the key changed")
+    rows = table_rows(section.group(1))
+    need(rows, "table not found")
+    columns = []
+    for cell in rows[0][1:]:
+        minor = re.fullmatch(r"Kubernetes (1\.\d+)", cell)
+        need(minor, f"unexpected column {cell!r}")
+        columns.append(minor.group(1))
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows[2:]:
+        if row[0] == "Karmada HEAD (master)":
+            continue  # development branch, no release
+        version = re.fullmatch(r"Karmada v(\d+\.\d+)", row[0])
+        need(version and len(row) == len(columns) + 1 and all(c in ("✓", "+", "-", "") for c in row[1:]),
+             f"unexpected row {row[:2]}")
+        tested = sorted((m for m, c in zip(columns, row[1:]) if c == "✓"), key=version_key)
+        if tested:
+            releases.append({
+                "version": version.group(1),
+                "tested": tested,
+                "source": f"https://github.com/{repo}#kubernetes-compatibility",
+                "source_commit": commit,
+            })
+    return releases
+
+
 # --- Kubernetes window -------------------------------------------------------
 
 def kubernetes_window():
