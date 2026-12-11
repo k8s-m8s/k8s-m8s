@@ -356,6 +356,7 @@ def write_nav(tools):
         '  { "Home" = "index.md" },',
         '  { "Compatibility matrix" = "matrix.md" },',
         '  { "How to read this" = "how-to-read.md" },',
+        '  { "Not listed" = "not-listed.md" },',
         '  { "Tools" = [',
         *pages,
         "  ] },",

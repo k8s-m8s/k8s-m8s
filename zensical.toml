@@ -17,6 +17,7 @@ nav = [
   { "Home" = "index.md" },
   { "Compatibility matrix" = "matrix.md" },
   { "How to read this" = "how-to-read.md" },
+  { "Not listed" = "not-listed.md" },
   { "Tools" = [
     { "Argo CD" = "tools/argo-cd.md" },
     { "Argo Workflows" = "tools/argo-workflows.md" },
