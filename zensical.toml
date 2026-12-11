@@ -36,6 +36,7 @@ nav = [
     { "Flux" = "tools/flux.md" },
     { "Helm" = "tools/helm.md" },
     { "Istio" = "tools/istio.md" },
+    { "Karmada" = "tools/karmada.md" },
     { "Karpenter" = "tools/karpenter.md" },
     { "KEDA" = "tools/keda.md" },
     { "KServe" = "tools/kserve.md" },
