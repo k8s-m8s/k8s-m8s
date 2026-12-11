@@ -1326,6 +1326,54 @@ def kserve():
     return releases
 
 
+@extractor("volcano")
+def volcano():
+    """The README's Kubernetes compatibility grid, and the archive page for releases the README
+    no longer lists. A tick ("exactly compatible") is recorded as stated; "+" and "-" (partial
+    compatibility) and the HEAD row are not recorded."""
+    repo, sha = "volcano-sh/volcano", commit_sha("volcano-sh/volcano")
+    wording = "exactly compatible"
+    sources = [
+        ("README.md", "## Kubernetes compatibility", f"https://github.com/{repo}#kubernetes-compatibility"),
+        ("docs/user-guide/version-compatibility-archive.md", "## Complete Compatibility Matrix",
+         f"https://github.com/{repo}/blob/master/docs/user-guide/version-compatibility-archive.md"),
+    ]
+    releases = {}
+    for path, heading, source in sources:
+        text = read(repo, sha, path)
+        _, phrase, after = text.partition(heading)
+        need(phrase, f"{heading!r} not found in {path}")
+        need(f"* `✓` Volcano and the Kubernetes version are {wording}." in after, f"the key for ticks changed in {path}")
+        rows = table_rows(after)
+        need(rows, f"no grid in {path}")
+        columns = []
+        for cell in rows[0][1:]:
+            minor = re.fullmatch(r"Kubernetes (1\.\d+)", cell)
+            need(minor, f"unexpected column {cell!r} in {path}")
+            columns.append(minor.group(1))
+        commit = None
+        for row in rows[2:]:
+            if row[0] == "Volcano HEAD (master)":
+                continue  # development branch, no release
+            version = re.fullmatch(r"Volcano v(\d+\.\d+)", row[0])
+            need(version and len(row) == len(columns) + 1 and all(c in ("✓", "+", "-", "") for c in row[1:]),
+                 f"unexpected row {row[:2]} in {path}")
+            if version.group(1) in releases:
+                continue  # the README's row takes precedence over the archive's
+            ticked = sorted((m for m, c in zip(columns, row[1:]) if c == "✓"), key=version_key)
+            if not ticked:
+                continue
+            need(contiguous(ticked), f"ticked versions for {row[0]} are not one range")
+            commit = commit or file_commit(repo, sha, path)
+            releases[version.group(1)] = {
+                "version": version.group(1),
+                "stated": {"min": ticked[0], "max": ticked[-1], "wording": wording},
+                "source": source,
+                "source_commit": commit,
+            }
+    return list(releases.values())
+
+
 @extractor("kueue")
 def kueue():
     """The installation page's prerequisite sentence in each versioned docs folder. The
