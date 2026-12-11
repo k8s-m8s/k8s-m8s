@@ -1,0 +1,55 @@
+name: aws-load-balancer-controller
+title: AWS Load Balancer Controller
+category: networking
+repo: https://github.com/kubernetes-sigs/aws-load-balancer-controller
+upstream_license: Apache-2.0
+notes: >-
+  The installation guide's "Supported Kubernetes versions" section gives one
+  Kubernetes requirement per band of releases, not per version. The closed
+  lines ("v2.0.0~v2.1.3 requires Kubernetes 1.15-1.21", "v2.2.0~v2.3.1 requires
+  Kubernetes 1.16-1.21") are recorded as those bands, with patch versions as
+  upstream gives them. The open lines "v2.4.0+ requires Kubernetes 1.19+" and
+  "v2.5.0+ requires Kubernetes 1.22+" overlap; following CONTRIBUTING.md rule 7,
+  the first is cut at the next start and recorded as the 2.4 release line, and
+  the last band is open-ended. Kubernetes ranges with "+" are recorded as
+  open-ended. Upstream does not say which Kubernetes versions were tested.
+releases:
+  - version_range:
+      min: "2.5"
+    stated:
+      min: "1.22"
+      max: latest
+      wording: Supported Kubernetes versions
+    source: https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#supported-kubernetes-versions
+    source_commit: 56db14f2a327b5053f96e094f5c4d6f33acd3f49
+    verified: 2026-12-11
+  - version_range:
+      min: "2.4"
+      max: "2.4"
+    stated:
+      min: "1.19"
+      max: latest
+      wording: Supported Kubernetes versions
+    source: https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#supported-kubernetes-versions
+    source_commit: 56db14f2a327b5053f96e094f5c4d6f33acd3f49
+    verified: 2026-12-11
+  - version_range:
+      min: "2.2.0"
+      max: "2.3.1"
+    stated:
+      min: "1.16"
+      max: "1.21"
+      wording: Supported Kubernetes versions
+    source: https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#supported-kubernetes-versions
+    source_commit: 56db14f2a327b5053f96e094f5c4d6f33acd3f49
+    verified: 2026-12-11
+  - version_range:
+      min: "2.0.0"
+      max: "2.1.3"
+    stated:
+      min: "1.15"
+      max: "1.21"
+      wording: Supported Kubernetes versions
+    source: https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#supported-kubernetes-versions
+    source_commit: 56db14f2a327b5053f96e094f5c4d6f33acd3f49
+    verified: 2026-12-11
