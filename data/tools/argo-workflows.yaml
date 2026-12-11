@@ -1,0 +1,34 @@
+name: argo-workflows
+title: Argo Workflows
+category: workloads-runtimes
+repo: https://github.com/argoproj/argo-workflows
+upstream_license: Apache-2.0
+notes: >-
+  Each release branch's docs/tested-kubernetes-versions.md says "This version
+  is tested under Kubernetes" followed by two patch versions, which are recorded
+  exactly as named. Kubernetes versions between the two are not recorded,
+  because upstream does not name them. Release lines from 3.6 on are recorded
+  (3.5 and earlier have no such page); a release branch is read once its .0
+  release is tagged. The page on the main branch is a placeholder for
+  unreleased versions and is not read.
+releases:
+  - version: "4.1"
+    tested: ["1.34.9", "1.36.2"]
+    source: https://github.com/argoproj/argo-workflows/blob/release-4.1/docs/tested-kubernetes-versions.md
+    source_commit: a8eb8d9c85e8d4a2d486c10a6d48620b613732a2
+    verified: 2026-12-11
+  - version: "4.0"
+    tested: ["1.31.9", "1.33.1"]
+    source: https://github.com/argoproj/argo-workflows/blob/release-4.0/docs/tested-kubernetes-versions.md
+    source_commit: 1e975aff68043745272a3b9bf582952c527e3998
+    verified: 2026-12-11
+  - version: "3.7"
+    tested: ["1.31.9", "1.33.1"]
+    source: https://github.com/argoproj/argo-workflows/blob/release-3.7/docs/tested-kubernetes-versions.md
+    source_commit: ae2254283456e907b0cd59838885f9b85a862ebc
+    verified: 2026-12-11
+  - version: "3.6"
+    tested: ["1.28.13", "1.31.0"]
+    source: https://github.com/argoproj/argo-workflows/blob/release-3.6/docs/tested-kubernetes-versions.md
+    source_commit: aff1c05cb5cd0b7774e5c1ba67399dfb663d9170
+    verified: 2026-12-11
