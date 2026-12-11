@@ -1239,6 +1239,30 @@ def kubevirt():
     return releases
 
 
+@extractor("kueue")
+def kueue():
+    """The installation page's prerequisite sentence in each versioned docs folder. The
+    unversioned folder documents the next release and is not read."""
+    repo, docs = "kubernetes-sigs/kueue", "site/content/en"
+    sha = commit_sha(repo)
+    releases = []
+    for folder in listdir(repo, sha, docs):
+        version = re.fullmatch(r"v(\d+\.\d+)", folder)
+        if not version or not has_tag(repo, f"{folder}.0"):
+            continue
+        path = f"{docs}/{folder}/docs/getting-started/installation.md"
+        match = re.search(r"A Kubernetes cluster is running; Version (1\.\d+) or newer version is recommended as "
+                          r"only such versions are (officially supported and tested)\.", read(repo, sha, path))
+        need(match, f"Kubernetes prerequisite sentence not found for {version.group(1)}")
+        releases.append({
+            "version": version.group(1),
+            "stated": {"min": match.group(1), "max": "latest", "wording": match.group(2)},
+            "source": f"https://github.com/{repo}/blob/main/{path}",
+            "source_commit": file_commit(repo, sha, path),
+        })
+    return releases
+
+
 @extractor("talos")
 def talos():
     """The Kubernetes row of each Talos version's support matrix, in the documentation

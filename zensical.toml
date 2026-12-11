@@ -40,6 +40,7 @@ nav = [
     { "KEDA" = "tools/keda.md" },
     { "kube-prometheus" = "tools/kube-prometheus.md" },
     { "KubeVirt" = "tools/kubevirt.md" },
+    { "Kueue" = "tools/kueue.md" },
     { "Kyverno" = "tools/kyverno.md" },
     { "Linkerd" = "tools/linkerd.md" },
     { "Longhorn" = "tools/longhorn.md" },

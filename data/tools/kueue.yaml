@@ -1,0 +1,31 @@
+name: kueue
+title: Kueue
+category: workloads-runtimes
+repo: https://github.com/kubernetes-sigs/kueue
+upstream_license: Apache-2.0
+notes: >-
+  The installation page in each versioned folder of the documentation site
+  (site/content/en/vX.Y) says that a given Kubernetes version "or newer version
+  is recommended as only such versions are officially supported and tested".
+  It names no tested versions, only an open-ended range, so it is recorded as
+  an open-ended stated range (CONTRIBUTING.md rule 4). Only the versioned
+  folders the site still carries are read, each once its .0 release is tagged;
+  the unversioned folder documents the next release and is not read. Upstream
+  does not name specific tested Kubernetes versions.
+releases:
+  - version: "0.21"
+    stated:
+      min: "1.35"
+      max: latest
+      wording: officially supported and tested
+    source: https://github.com/kubernetes-sigs/kueue/blob/main/site/content/en/v0.21/docs/getting-started/installation.md
+    source_commit: a931503c447dca9fb371c616d5299fc2d651b607
+    verified: 2026-12-11
+  - version: "0.20"
+    stated:
+      min: "1.34"
+      max: latest
+      wording: officially supported and tested
+    source: https://github.com/kubernetes-sigs/kueue/blob/main/site/content/en/v0.20/docs/getting-started/installation.md
+    source_commit: eec1844a9f75dda7a3ed3acc16f17fe3824c9b38
+    verified: 2026-12-11
