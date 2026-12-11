@@ -38,6 +38,7 @@ nav = [
     { "Istio" = "tools/istio.md" },
     { "Karpenter" = "tools/karpenter.md" },
     { "KEDA" = "tools/keda.md" },
+    { "KServe" = "tools/kserve.md" },
     { "kube-prometheus" = "tools/kube-prometheus.md" },
     { "Kubeflow Spark Operator" = "tools/spark-operator.md" },
     { "KubeVirt" = "tools/kubevirt.md" },
