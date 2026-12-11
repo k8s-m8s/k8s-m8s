@@ -56,6 +56,61 @@ class ToolPageTest(unittest.TestCase):
         self.assertNotIn("2026-12-01", table)
 
 
+def patches(*rows):
+    """A tool whose entries are patch releases: (version, delisted date or None)."""
+    entries = [{"version": v, "stated": {"min": "1.32", "max": "latest", "wording": "supports"},
+                "source": "https://github.com/example/demo#specs", "source_commit": "a" * 40, "verified": "2026-12-01",
+                **({"delisted": gone} if gone else {})} for v, gone in rows]
+    return {"name": "demo", "title": "Demo", "category": "networking", "repo": "https://github.com/example/demo",
+            "releases": entries}
+
+
+def section(page, title):
+    """The text of one ## section of a page, or '' if the page has none."""
+    if f"## {title}\n" not in page:
+        return ""
+    return page.split(f"## {title}\n", 1)[1].split("\n## ", 1)[0]
+
+
+class HistoryTest(unittest.TestCase):
+    def test_a_patch_replaced_by_a_newer_patch_of_the_same_minor_is_an_earlier_patch_release(self):
+        page = tool_page(patches(("2.9.2", None), ("2.9.1", "2026-12-10"), ("2.9.0", "2026-12-10"), ("2.8.1", None)), WINDOW)
+        earlier = section(page, "Earlier patch releases")
+        self.assertIn("| 2.9.1 |", earlier)
+        self.assertIn("| 2.9.0 |", earlier)
+        self.assertIn("Replaced on", earlier)
+        self.assertNotIn("No longer listed upstream", page)
+
+    def test_a_minor_dropped_whole_is_no_longer_listed(self):
+        page = tool_page(patches(("2.9.2", None), ("2.8.1", "2026-12-10"), ("2.8.0", "2026-12-10")), WINDOW)
+        self.assertNotIn("Earlier patch releases", page)
+        dropped = section(page, "No longer listed upstream")
+        self.assertIn("| 2.8.1 |", dropped)
+        self.assertIn("| 2.8.0 |", dropped)
+
+    def test_only_the_last_patch_of_a_dropped_minor_is_no_longer_listed(self):
+        page = tool_page(patches(("2.9.2", None), ("2.8.1", "2026-12-10"), ("2.8.0", "2026-11-20")), WINDOW)
+        self.assertIn("| 2.8.0 |", section(page, "Earlier patch releases"))
+        self.assertNotIn("| 2.8.1 |", section(page, "Earlier patch releases"))
+        self.assertIn("| 2.8.1 |", section(page, "No longer listed upstream"))
+
+    def test_a_release_line_replaced_by_the_next_is_no_longer_listed(self):
+        lines = patches(("1.20", None), ("1.19", "2026-11-08"))
+        self.assertIn("| 1.19 |", section(tool_page(lines, WINDOW), "No longer listed upstream"))
+        self.assertNotIn("Earlier patch releases", tool_page(lines, WINDOW))
+
+    def test_an_older_patch_is_not_replaced_by_a_newer_one_already_gone(self):
+        # 2.9.1 went first, so 2.9.0, delisted later, was not replaced by it
+        page = tool_page(patches(("2.10.0", None), ("2.9.1", "2026-11-20"), ("2.9.0", "2026-12-10")), WINDOW)
+        self.assertIn("| 2.9.0 |", section(page, "No longer listed upstream"))
+        self.assertNotIn("Earlier patch releases", page)
+
+    def test_no_history_sections_without_delisted_entries(self):
+        page = tool_page(patches(("2.9.2", None)), WINDOW)
+        self.assertNotIn("Earlier patch releases", page)
+        self.assertNotIn("No longer listed upstream", page)
+
+
 class SiteCheckedTest(unittest.TestCase):
     def test_the_site_date_is_the_one_most_tools_share(self):
         tools = [tool("a", ("2026-11-23",)), tool("b", ("2026-11-23",)), tool("c", ("2026-11-25",)), tool("d", ("2026-11-26",))]
