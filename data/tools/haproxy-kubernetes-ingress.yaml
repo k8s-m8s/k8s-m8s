@@ -1,0 +1,54 @@
+name: haproxy-kubernetes-ingress
+title: HAProxy Kubernetes Ingress Controller
+category: networking
+repo: https://github.com/haproxytech/kubernetes-ingress
+upstream_license: Apache-2.0
+notes: >-
+  The lifecycle table in the repository's documentation gives a Kubernetes
+  minimum and maximum ("*k8s min", "*k8s max") for each release line, and its
+  note says only Kubernetes versions "thoroughly tested" with that version are
+  listed. Each range is recorded as the tested minors from minimum to maximum
+  (upstream names no patch versions). A row is read once its .0 release is
+  tagged. The GA, EOL and HAProxy columns are not recorded, and the
+  lifecycle.yaml file the table is generated from is not read.
+releases:
+  - version: "3.4"
+    tested: ["1.35", "1.36", "1.37"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "3.2"
+    tested: ["1.32", "1.33", "1.34", "1.35", "1.36", "1.37"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "3.1"
+    tested: ["1.30", "1.31", "1.32", "1.33", "1.34"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "3.0"
+    tested: ["1.28", "1.29", "1.30"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "1.11"
+    tested: ["1.26", "1.27", "1.28"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "1.10"
+    tested: ["1.25", "1.26", "1.27"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "1.9"
+    tested: ["1.23", "1.24", "1.25"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11
+  - version: "1.8"
+    tested: ["1.21", "1.22", "1.23"]
+    source: https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/lifecycle.md
+    source_commit: 5018a34ee37ac6c44f5e90487c3ee5cc4aa8aab1
+    verified: 2026-12-11

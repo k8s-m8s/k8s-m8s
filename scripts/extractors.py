@@ -710,6 +710,35 @@ def aws_load_balancer_controller():
     return releases[::-1]
 
 
+@extractor("haproxy-kubernetes-ingress")
+def haproxy_kubernetes_ingress():
+    """The lifecycle table's "*k8s min" and "*k8s max" columns, which its note says list only
+    the Kubernetes versions thoroughly tested with each release line. A row is read once its
+    .0 release is tagged. The GA, EOL and HAProxy columns are not recorded."""
+    repo, path = "haproxytech/kubernetes-ingress", "documentation/lifecycle.md"
+    sha = commit_sha(repo)
+    text = read(repo, sha, path)
+    need("for specific version of controller, only k8s versions that are thoroughly tested with that version are listed"
+         in text, "the note on tested versions changed")
+    rows = table_rows(text)
+    need(rows and rows[0] == ["Version", "GA", "EOL", "HAProxy", "*k8s min", "*k8s max"], "table header changed")
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows[2:]:
+        version = re.fullmatch(r"\d+\.\d+", plain(row[0]))
+        need(version and len(row) == 6 and all(re.fullmatch(r"1\.\d+", cell) for cell in row[4:]),
+             f"unexpected row {row[:1] + row[4:]}")
+        if not has_tag(repo, f"v{version.group(0)}.0"):
+            continue  # announced, not released yet
+        releases.append({
+            "version": version.group(0),
+            "tested": minor_range(row[4], row[5]),
+            "source": f"https://github.com/{repo}/blob/master/{path}",
+            "source_commit": commit,
+        })
+    return releases
+
+
 # --- GitOps and delivery -----------------------------------------------------
 
 @extractor("helm")
