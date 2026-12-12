@@ -6,6 +6,34 @@ description: "How k8s-m8s checks its data against upstream daily: the workflows,
 
 How k8s-m8s keeps its data in step with upstream without routine maintainer work, and the rules that keep that safe. Every claim change is still checked against its upstream source before it is published. A script proposes the change, Claude checks it in CI with no GitHub write access, and deterministic scripts post the verdict and merge. Maintainers handle only what the automation refuses or can't read.
 
+## In short
+
+| Role | Workflow | When | What it does |
+|---|---|---|---|
+| Start on time | the [dispatch scheduler](#the-dispatch-scheduler), outside GitHub | 05:43 UTC: `detect.yml`<br>08:15, 14:15 and 20:15 UTC: `automerge.yml` | Starts those workflows with `workflow_dispatch`. Nothing else. |
+| Read | `detect.yml` | Daily at 05:43 UTC | The only workflow that reads every upstream source: each tool's compatibility statement and Kubernetes' release schedule. It compares them with the data and turns what it found into pull requests and issues. |
+| Check | `validate.yml` | Every pull request | Validates the data, runs the tests and builds the site. |
+| Second opinion | `review.yml` | Claim pull requests | Claude reads the upstream file and says whether upstream really states the change. |
+| Decide | `automerge.yml` | After validate and review, and at 08:15, 14:15 and 20:15 UTC | Checks the [merge gates](#merge-gates), then merges, or labels the pull request `human-merge`. |
+| Publish | `pages.yml` | Every push to `main` | Rebuilds and deploys the site. |
+
+The daily read is done once, and everything comes from it:
+
+```
+detect.yml reads every upstream source once
+  ├─ a tool's claim changed           → claim pull request       (automated/claim/<tool>)
+  ├─ Kubernetes released a new minor  → window pull request      (automated/window)
+  ├─ everything else still matches    → bookkeeping pull request (automated/bookkeeping): "checked today" dates
+  └─ something couldn't be read       → needs-human issue
+```
+
+The review and the merge gates make a few requests of their own, but only about the pull request in front of them: the review downloads that change's upstream file, and the window gate asks whether Kubernetes has published the release.
+
+A new Kubernetes minor joins the matrix like this:
+1. Once the minor's release date in Kubernetes' release schedule has come, the daily read sees that the window should move up by one minor, and opens the window pull request.
+2. The merge gates wait until Kubernetes has also published the release itself (`v<minor>.0`) on GitHub, a second source. Automerge runs several times a day, so it merges within hours of that.
+3. The site redeploys with the new column. Tools whose upstream statement already names the new minor get their own claim pull requests from the next daily read.
+
 ## Who checks what
 
 A claim change passes three separate checks before it can merge. Each one catches mistakes the others can't.
