@@ -6,7 +6,7 @@ For every tool version, k8s-m8s records what the maintainers actually claimed, l
 
 - [Compatibility matrix](matrix.md): every tool against the latest three Kubernetes versions.
 - [How to read this](how-to-read.md): what tested, stated, unsupported and unknown mean.
-- Each tool has its own page, listed in the navigation, with every recorded version and a link to the upstream source at the recorded commit.
+- Each tool has its own page, listed by category in the navigation, with every recorded version and a link to the upstream source at the recorded commit.
 - [Tools not listed](not-listed.md): widely used tools that are not in the matrix, and why.
 - [Data downloads](downloads.md): the same data as JSON, for scripts and dashboards.
 
