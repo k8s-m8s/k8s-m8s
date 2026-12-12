@@ -16,10 +16,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, tool_files  # noqa: E402
 from generate import (  # noqa: E402
+    CATEGORY_TITLES,
     SITE_URL,
+    categories,
     index_data,
     last_checked,
     matrix_callout,
+    matrix_page,
+    nav_lines,
     provenance_table,
     publish_schemas,
     site_checked,
@@ -289,6 +293,45 @@ class SchemaPublishingTest(unittest.TestCase):
         config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
         self.assertEqual(SITE_URL, config["project"]["site_url"])
         self.assertTrue(SITE_URL.startswith("https://") and SITE_URL.endswith("/"))
+
+
+class NavigationTest(unittest.TestCase):
+    def setUp(self):
+        self.tools = [
+            {**tool("zeta"), "category": "networking"},
+            {**tool("alpha"), "category": "networking"},
+            {**tool("beta"), "category": "cluster-lifecycle"},
+            {**tool("gamma"), "category": "backup-storage"},
+        ]
+
+    def tool_groups(self):
+        nav = tomllib.loads("\n".join(nav_lines(self.tools)))["nav"]
+        (tools_section,) = [entry["Tools"] for entry in nav if "Tools" in entry]
+        return [(title, [next(iter(page)) for page in pages])
+                for group in tools_section for title, pages in group.items()]
+
+    def test_tools_are_grouped_as_on_the_matrix_page(self):
+        expected = [(title, [t["title"] for t in group]) for title, group in categories(self.tools)]
+        self.assertEqual(self.tool_groups(), expected)
+        self.assertEqual(expected, [("Backup, storage and data", ["Gamma"]),
+                                    ("Networking and ingress", ["Alpha", "Zeta"]),
+                                    ("Cluster lifecycle", ["Beta"])])
+        page = matrix_page(self.tools, WINDOW)
+        headings = [line.removeprefix("## ") for line in page.splitlines() if line.startswith("## ")]
+        self.assertEqual(headings, [title for title, _ in expected])
+
+    def test_each_tool_page_is_listed_once(self):
+        nav = "\n".join(nav_lines(self.tools))
+        for t in self.tools:
+            self.assertEqual(nav.count(f'"tools/{t["name"]}.md"'), 1, t["name"])
+
+    def test_every_category_in_the_schema_has_a_title(self):
+        schema = json.loads((ROOT / "schema" / "tool.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(CATEGORY_TITLES), schema["properties"]["category"]["enum"])
+
+    def test_a_category_without_a_title_stops_generation(self):
+        with self.assertRaises(SystemExit):
+            categories([{**tool("alpha"), "category": "unheard-of"}])
 
 
 class GeneratedFilesTest(unittest.TestCase):

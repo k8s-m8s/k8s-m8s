@@ -277,14 +277,25 @@ def tool_page(tool, window, site_checked=None):
     return "\n".join(parts)
 
 
-def jump_list(by_category):
+def categories(tools):
+    """[(category title, tools sorted by title)] in CATEGORY_TITLES order, leaving out empty categories.
+
+    The one grouping the matrix page, its jump list and the site navigation share.
+    """
+    unknown = sorted({t["category"] for t in tools} - CATEGORY_TITLES.keys())
+    if unknown:
+        sys.exit(f"category without a title in CATEGORY_TITLES: {', '.join(unknown)}")
+    return [(title, sorted(group, key=lambda t: t["title"].lower()))
+            for category, title in CATEGORY_TITLES.items()
+            if (group := [t for t in tools if t["category"] == category])]
+
+
+def jump_list(tools):
     """One line per category linking to each tool's section, for finding a tool without scrolling."""
     lines = []
-    for category, title in CATEGORY_TITLES.items():
-        group = sorted(by_category.get(category, []), key=lambda t: t["title"].lower())
-        if group:
-            links = " · ".join(f"[{tool['title']}](#{tool['name']})" for tool in group)
-            lines.append(f"**{title}:** {links}")
+    for title, group in categories(tools):
+        links = " · ".join(f"[{tool['title']}](#{tool['name']})" for tool in group)
+        lines.append(f"**{title}:** {links}")
     return "\n\n".join(lines) + "\n"
 
 
@@ -335,16 +346,10 @@ def matrix_page(tools, window):
         "Only tool versions with an upstream statement covering these Kubernetes versions "
         "are listed here. Each tool's page has every recorded version.\n"
     )
-    by_category = {}
-    for tool in tools:
-        by_category.setdefault(tool["category"], []).append(tool)
-    parts.append(jump_list(by_category))
-    for category, title in CATEGORY_TITLES.items():
-        group = by_category.get(category)
-        if not group:
-            continue
+    parts.append(jump_list(tools))
+    for title, group in categories(tools):
         parts.append(f"## {title}\n")
-        for tool in sorted(group, key=lambda t: t["title"].lower()):
+        for tool in group:
             parts.append(f"### [{tool['title']}](tools/{tool['name']}.md) {{ #{tool['name']} }}\n")
             covered = in_window(current(tool["releases"]), window)
             if covered:
@@ -352,6 +357,27 @@ def matrix_page(tools, window):
             else:
                 parts.append("No recorded version has an upstream statement covering these Kubernetes versions.\n")
     return "\n".join(parts)
+
+
+def nav_lines(tools):
+    """The site navigation as TOML lines: the fixed pages, then the tool pages grouped as on the matrix page."""
+    groups = []
+    for title, group in categories(tools):
+        groups.append(f'    {{ "{title}" = [')
+        groups.extend(f'      {{ "{t["title"]}" = "tools/{t["name"]}.md" }},' for t in group)
+        groups.append("    ] },")
+    return [
+        "nav = [",
+        '  { "Home" = "index.md" },',
+        '  { "Compatibility matrix" = "matrix.md" },',
+        '  { "How to read this" = "how-to-read.md" },',
+        '  { "Not listed" = "not-listed.md" },',
+        '  { "Data downloads" = "downloads.md" },',
+        '  { "Tools" = [',
+        *groups,
+        "  ] },",
+        "]",
+    ]
 
 
 def write_nav(tools):
@@ -362,20 +388,7 @@ def write_nav(tools):
         sys.exit(f"{SITE_CONFIG.name}: expected one '{begin}' line and one '{end}' line")
     head, _, rest = text.partition(begin)
     _, _, tail = rest.partition(end)
-    pages = [f'    {{ "{t["title"]}" = "tools/{t["name"]}.md" }},' for t in sorted(tools, key=lambda t: t["title"].lower())]
-    nav = [
-        "nav = [",
-        '  { "Home" = "index.md" },',
-        '  { "Compatibility matrix" = "matrix.md" },',
-        '  { "How to read this" = "how-to-read.md" },',
-        '  { "Not listed" = "not-listed.md" },',
-        '  { "Data downloads" = "downloads.md" },',
-        '  { "Tools" = [',
-        *pages,
-        "  ] },",
-        "]",
-    ]
-    SITE_CONFIG.write_text(head + begin + "\n" + "\n".join(nav) + "\n" + end + tail, encoding="utf-8")
+    SITE_CONFIG.write_text(head + begin + "\n" + "\n".join(nav_lines(tools)) + "\n" + end + tail, encoding="utf-8")
 
 
 def json_text(value):
