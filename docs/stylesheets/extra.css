@@ -68,6 +68,28 @@
   white-space: nowrap;
 }
 
+/* The key to the claim levels at the top of the matrix page: one level per line, badge first. */
+.md-typeset ul.k8s-key {
+  list-style: none;
+  margin: 0.8em 0;
+  padding: 0;
+}
+
+/* A row per level, so a meaning that wraps stays beside its badge instead of running under it. */
+.md-typeset ul.k8s-key li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0 0 0.35em;
+  padding: 0;
+}
+
+.md-typeset ul.k8s-key .k8s-level {
+  flex-shrink: 0;
+  min-width: 8.5em;
+  text-align: center;
+}
+
 /* The list of tools by category at the top of the matrix page: the category in a column of its own,
    so wrapped lines stay under the tools, and each tool name on one line. */
 .md-typeset .k8s-jump {

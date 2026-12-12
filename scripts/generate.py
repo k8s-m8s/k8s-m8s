@@ -291,6 +291,22 @@ def categories(tools):
             if (group := [t for t in tools if t["category"] == category])]
 
 
+# Each level in a few words, for the key on the matrix page. Shortened from the table in docs/how-to-read.md:
+# keep the two in step.
+LEVEL_KEY = {
+    "tested": "they state they tested it",
+    "stated": "they state it is supported or expected to work, without saying they tested it",
+    "unsupported": "they state it does not work or is not supported",
+    "unknown": "they say nothing that covers it, which does not mean it is incompatible",
+}
+
+
+def level_key():
+    """The key to the claim levels: each badge with its meaning, as raw HTML with no blank line inside."""
+    items = "".join(f"<li>{badge(level)} {html.escape(meaning)}</li>" for level, meaning in LEVEL_KEY.items())
+    return f'<ul class="k8s-key">{items}</ul>\n'
+
+
 def jump_list(tools):
     """Each category with links to its tools' sections, for finding a tool without scrolling.
 
@@ -346,8 +362,10 @@ def matrix_page(tools, window):
     parts = [front_matter(description, hide_toc=True) + HEADER, "# Compatibility matrix\n"]
     parts.append(
         "Kubernetes " + ", ".join(window) + ". "
-        "See [how to read this](how-to-read.md) for what each level means.\n"
+        "Each cell shows what the tool's maintainers have stated about that combination:\n"
     )
+    parts.append(level_key())
+    parts.append("[How to read this](how-to-read.md) explains each level in full.\n")
     parts.append(matrix_callout(tools))
     parts.append(
         "Only tool versions with an upstream statement covering these Kubernetes versions "
