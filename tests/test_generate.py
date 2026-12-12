@@ -1,7 +1,9 @@
 """Unit tests for generate.py: the "Upstream last checked" callouts, the tool tables and the JSON downloads."""
 
 import filecmp
+import html
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -319,6 +321,17 @@ class NavigationTest(unittest.TestCase):
         page = matrix_page(self.tools, WINDOW)
         headings = [line.removeprefix("## ") for line in page.splitlines() if line.startswith("## ")]
         self.assertEqual(headings, [title for title, _ in expected])
+
+    def test_the_jump_list_links_each_tool_once_in_matrix_order(self):
+        self.tools.append({**tool("delta"), "title": "Delta <&> Co", "category": "security"})
+        page = matrix_page(self.tools, WINDOW)
+        block = page[page.index('<dl class="k8s-jump">'):page.index("</dl>")]
+        self.assertNotIn("\n\n", block)  # a blank line would end the HTML block
+        self.assertEqual(re.findall(r"<dt>([^<]+)</dt>", block),
+                         [html.escape(title) for title, _ in categories(self.tools)])
+        anchors = re.findall(r'<a href="#([^"]+)">', block)
+        self.assertEqual(anchors, [t["name"] for _, group in categories(self.tools) for t in group])
+        self.assertIn(">Delta &lt;&amp;&gt; Co</a>", block)
 
     def test_each_tool_page_is_listed_once(self):
         nav = "\n".join(nav_lines(self.tools))

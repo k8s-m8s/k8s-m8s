@@ -13,6 +13,7 @@ site shows. The JSON output has no build timestamps, sorted keys and a stable
 order, so a rebuild with no data change writes identical files.
 """
 
+import html
 import json
 import re
 import shutil
@@ -291,12 +292,18 @@ def categories(tools):
 
 
 def jump_list(tools):
-    """One line per category linking to each tool's section, for finding a tool without scrolling."""
-    lines = []
+    """Each category with links to its tools' sections, for finding a tool without scrolling.
+
+    A definition list styled by .k8s-jump in docs/stylesheets/extra.css: the category in a column of its own,
+    so wrapped lines stay under the tools, and each tool name on one line. Raw HTML, with no blank line inside,
+    so Markdown leaves it as it is.
+    """
+    lines = ['<dl class="k8s-jump">']
     for title, group in categories(tools):
-        links = " · ".join(f"[{tool['title']}](#{tool['name']})" for tool in group)
-        lines.append(f"**{title}:** {links}")
-    return "\n\n".join(lines) + "\n"
+        links = "".join(f'<a href="#{tool["name"]}">{html.escape(tool["title"])}</a>' for tool in group)
+        lines.append(f"<dt>{html.escape(title)}</dt><dd>{links}</dd>")
+    lines.append("</dl>")
+    return "\n".join(lines) + "\n"
 
 
 def site_checked(tools):
