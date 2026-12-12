@@ -68,7 +68,12 @@
   white-space: nowrap;
 }
 
-/* The key to the claim levels at the top of the matrix page: one level per line, badge first. */
+/* The header's repository link: the link only, without the counts the theme fetches from GitHub. */
+.md-source__facts {
+  display: none;
+}
+
+/* The key to the claim levels on the matrix page and the tool pages: one level per line, badge first. */
 .md-typeset ul.k8s-key {
   list-style: none;
   margin: 0.8em 0;

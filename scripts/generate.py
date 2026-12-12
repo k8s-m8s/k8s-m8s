@@ -238,6 +238,8 @@ def tool_page(tool, window, site_checked=None):
         parts.append("## Current Kubernetes versions\n")
         covered = in_window(active, window)
         if covered:
+            parts.append("Each cell shows what the maintainers have stated about that combination:\n")
+            parts.append(level_key())
             parts.append(matrix_table(f"{tool['title']} version", covered, window) + "\n")
         else:
             parts.append(
@@ -251,7 +253,7 @@ def tool_page(tool, window, site_checked=None):
                 "covering these Kubernetes versions, so every cell would read unknown. "
                 f"{'They are' if older > 1 else 'It is'} listed in the next table.\n"
             )
-        parts.append("See [how to read this](../how-to-read.md) for what each level means.\n")
+        parts.append("[How to read this](../how-to-read.md) explains each level in full.\n")
         parts.append("## What upstream states\n")
         parts.append(provenance_table(active) + "\n")
 
@@ -291,7 +293,7 @@ def categories(tools):
             if (group := [t for t in tools if t["category"] == category])]
 
 
-# Each level in a few words, for the key on the matrix page. Shortened from the table in docs/how-to-read.md:
+# Each level in a few words, for the key on the matrix page and the tool pages. Shortened from the table in docs/how-to-read.md:
 # keep the two in step.
 LEVEL_KEY = {
     "tested": "they state they tested it",

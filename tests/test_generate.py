@@ -358,6 +358,21 @@ class LevelKeyTest(unittest.TestCase):
         for level in LEVEL_KEY:
             self.assertEqual(block.count(f'class="k8s-level k8s-{level}"'), 1, level)
 
+    def test_a_tool_page_has_the_key_above_its_current_versions_table(self):
+        page = tool_page(tool("alpha"), WINDOW)
+        key = page.index('<ul class="k8s-key">')
+        self.assertLess(page.index("## Current Kubernetes versions"), key)
+        self.assertLess(key, page.index("| Alpha version |"))
+        self.assertEqual(page.count('<ul class="k8s-key">'), 1)
+
+    def test_a_tool_page_without_that_table_has_no_key(self):
+        old = tool("alpha")
+        for entry in old["releases"]:
+            entry["tested"] = ["1.20.1"]  # outside the window, so no version is covered
+        page = tool_page(old, WINDOW)
+        self.assertIn("No recorded version has an upstream statement covering", page)
+        self.assertNotIn('<ul class="k8s-key">', page)
+
     def test_the_key_has_the_levels_of_how_to_read_in_its_order(self):
         text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
         table = [line for line in text.splitlines() if line.startswith("| <span")]
