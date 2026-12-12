@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, tool_files  # noqa: E402
 from generate import (  # noqa: E402
     CATEGORY_TITLES,
+    LEVEL_KEY,
     SITE_URL,
     categories,
     index_data,
@@ -345,6 +346,23 @@ class NavigationTest(unittest.TestCase):
     def test_a_category_without_a_title_stops_generation(self):
         with self.assertRaises(SystemExit):
             categories([{**tool("alpha"), "category": "unheard-of"}])
+
+
+class LevelKeyTest(unittest.TestCase):
+    def test_the_matrix_page_has_the_key_before_the_first_table(self):
+        page = matrix_page([tool("alpha")], WINDOW)
+        start = page.index('<ul class="k8s-key">')
+        block = page[start:page.index("</ul>", start)]
+        self.assertLess(start, page.index("| Version |"))
+        self.assertNotIn("\n", block)  # one line, so Markdown leaves the HTML block as it is
+        for level in LEVEL_KEY:
+            self.assertEqual(block.count(f'class="k8s-level k8s-{level}"'), 1, level)
+
+    def test_the_key_has_the_levels_of_how_to_read_in_its_order(self):
+        text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
+        table = [line for line in text.splitlines() if line.startswith("| <span")]
+        levels = [re.search(r'k8s-level k8s-(\w+)', line).group(1) for line in table]
+        self.assertEqual(list(LEVEL_KEY), levels)
 
 
 class GeneratedFilesTest(unittest.TestCase):
