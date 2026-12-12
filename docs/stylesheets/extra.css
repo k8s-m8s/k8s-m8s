@@ -73,7 +73,8 @@
 .md-typeset .k8s-jump {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.6em 1.5em;
+  /* More space between categories than between wrapped rows of tags (0.4em), so each reads as a block. */
+  gap: 1.1em 1.5em;
   margin: 1.5em 0;
 }
 
@@ -84,7 +85,7 @@
 .md-typeset .k8s-jump dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2em 1.2em;
+  gap: 0.4em 0.4em;
   margin: 0;
 }
 
@@ -94,13 +95,23 @@
   margin-bottom: 0;
 }
 
+/* The label lines up with the text inside the first row of tags. */
+.md-typeset .k8s-jump dt {
+  padding-top: 0.15em;
+}
+
+/* Each tool as a tag, so names of several words don't run into each other. */
 .md-typeset .k8s-jump a {
+  padding: 0.15em 0.65em;
+  border-radius: 1em;
+  background: var(--md-default-fg-color--lightest);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .md-typeset .k8s-jump a:hover,
 .md-typeset .k8s-jump a:focus-visible {
+  background: var(--md-accent-fg-color--transparent);
   text-decoration: underline;
 }
 
