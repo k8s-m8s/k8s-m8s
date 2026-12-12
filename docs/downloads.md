@@ -6,11 +6,12 @@ description: "The k8s-m8s compatibility data as JSON: every tool's recorded clai
 
 The data behind this site is published as JSON. It is rebuilt with the site every time the data changes, including after each daily check. Nothing needs cloning or parsing YAML.
 
-| File | What it holds | Schema |
-|---|---|---|
-| [`data/v1/index.json`](data/v1/index.json) | Every tool, with its title, category, data file, page and "last checked" date, plus a matrix: each current version's level on each Kubernetes version in the window. | [`index.schema.json`](schema/v1/index.schema.json) |
-| `data/v1/tools/<name>.json`, for example [`velero.json`](data/v1/tools/velero.json) | One tool's data file, converted from its YAML one to one: every recorded version, what upstream states, the source at the recorded commit, and history. | [`tool.schema.json`](schema/v1/tool.schema.json) |
-| [`data/v1/kubernetes.json`](data/v1/kubernetes.json) | The Kubernetes window: the latest three minor versions, newest first, and where they were read from. | [`kubernetes.schema.json`](schema/v1/kubernetes.schema.json) |
+- [`data/v1/index.json`](data/v1/index.json), schema [`index.schema.json`](schema/v1/index.schema.json)<br>
+  Every tool, with its title, category, data file, page and "last checked" date, plus a matrix: each current version's level on each Kubernetes version in the window.
+- `data/v1/tools/<name>.json`, for example [`velero.json`](data/v1/tools/velero.json), schema [`tool.schema.json`](schema/v1/tool.schema.json)<br>
+  One tool's data file, converted from its YAML one to one: every recorded version, what upstream states, the source at the recorded commit, and history.
+- [`data/v1/kubernetes.json`](data/v1/kubernetes.json), schema [`kubernetes.schema.json`](schema/v1/kubernetes.schema.json)<br>
+  The Kubernetes window: the latest three minor versions, newest first, and where they were read from.
 
 All URLs are under `https://docs.k8s-m8s.io/`. The files carry no build timestamps, and their keys are sorted, so a file changes only when its data does.
 
