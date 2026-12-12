@@ -68,6 +68,42 @@
   white-space: nowrap;
 }
 
+/* The list of tools by category at the top of the matrix page: the category in a column of its own,
+   so wrapped lines stay under the tools, and each tool name on one line. */
+.md-typeset .k8s-jump {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6em 1.5em;
+  margin: 1.5em 0;
+}
+
+.md-typeset .k8s-jump dt {
+  font-weight: 700;
+}
+
+.md-typeset .k8s-jump dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.2em;
+  margin: 0;
+}
+
+.md-typeset .k8s-jump dt,
+.md-typeset .k8s-jump dd {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.md-typeset .k8s-jump a {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.md-typeset .k8s-jump a:hover,
+.md-typeset .k8s-jump a:focus-visible {
+  text-decoration: underline;
+}
+
 /* Tighter table cells on narrow screens, so three Kubernetes columns fit. */
 @media screen and (max-width: 44.9375em) {
   .md-typeset table:not([class]) th,
@@ -78,5 +114,13 @@
   .k8s-detail {
     display: block;
     margin-left: 0;
+  }
+  /* The category above its tools, not beside them. */
+  .md-typeset .k8s-jump {
+    grid-template-columns: 1fr;
+    gap: 0.2em;
+  }
+  .md-typeset .k8s-jump dd {
+    margin-bottom: 0.8em;
   }
 }
