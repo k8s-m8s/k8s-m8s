@@ -21,11 +21,15 @@ from generate import (  # noqa: E402
     CATEGORY_TITLES,
     LEVEL_KEY,
     SITE_URL,
+    badge,
     categories,
+    format_cell,
     index_data,
     last_checked,
+    level_key,
     matrix_callout,
     matrix_page,
+    matrix_table,
     nav_lines,
     provenance_table,
     publish_schemas,
@@ -378,6 +382,63 @@ class LevelKeyTest(unittest.TestCase):
         table = [line for line in text.splitlines() if line.startswith("| <span")]
         levels = [re.search(r'k8s-level k8s-(\w+)', line).group(1) for line in table]
         self.assertEqual(list(LEVEL_KEY), levels)
+
+
+UNKNOWN = '<span class="k8s-level k8s-unknown">unknown</span>'
+
+# The backgrounds behind the tables: Zensical's "modern" variant, as zensical_ui 0.0.42 sets them (a hovered row
+# is tinted). requirements-site.txt allows a range of Zensical releases and does not pin zensical_ui, so the theme
+# can change without a change here: recheck these after a theme upgrade.
+THEME_BACKGROUNDS = {
+    ":root": {"page": "#ffffff", "hovered row": "#f6f6f6"},
+    '[data-md-color-scheme="slate"]': {"page": "#0b0c0f", "hovered row": "#131417"},
+}
+
+
+def contrast(a, b):
+    """The WCAG 2 contrast ratio of two #rrggbb colours."""
+    def luminance(colour):
+        channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+class UnknownCellTest(unittest.TestCase):
+    """unknown is plain muted text, styled by docs/stylesheets/extra.css alone: the markup is one span with the word."""
+
+    def test_an_unknown_cell_is_the_word_alone(self):
+        self.assertEqual(format_cell("unknown", ""), UNKNOWN)
+
+    def test_every_unknown_cell_in_a_row_uses_that_markup(self):
+        table = matrix_table("Version", tool()["releases"][:1], WINDOW)  # tested on 1.37.1 only
+        self.assertEqual(table.splitlines()[2],
+                         '| 1.1 | <span class="k8s-level k8s-tested">tested</span> <span class="k8s-detail">1.37.1</span>'
+                         f" | {UNKNOWN} | {UNKNOWN} |")
+
+    def test_the_key_and_how_to_read_use_the_same_markup_as_the_tables(self):
+        text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
+        for level in LEVEL_KEY:
+            self.assertIn(f"<li>{badge(level)} ", level_key(), level)
+            self.assertIn(f"| {badge(level)} |", text, level)
+
+    def test_a_row_unknown_in_every_column_is_still_left_out(self):
+        demo = tool()
+        demo["releases"][1]["tested"] = ["1.20.1"]  # 1.2 has no claim covering the window
+        tables = (matrix_page([demo], WINDOW), tool_page(demo, WINDOW).split("## What upstream states")[0])
+        for page in tables:
+            self.assertIn("| 1.1 |", page)
+            self.assertNotIn("| 1.2 |", page)
+
+    def test_unknown_text_meets_wcag_aa_contrast_in_both_palettes(self):
+        css = (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8")
+        for selector, backgrounds in THEME_BACKGROUNDS.items():
+            block = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css).group(1)
+            colour = re.search(r"--k8s-unknown-fg:\s*(#[0-9a-fA-F]{6})\s*;", block).group(1)
+            for where, background in backgrounds.items():
+                with self.subTest(palette=selector, background=where):
+                    self.assertGreaterEqual(contrast(colour, background), 4.5)
 
 
 class GeneratedFilesTest(unittest.TestCase):

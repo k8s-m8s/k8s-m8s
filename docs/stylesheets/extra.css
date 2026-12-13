@@ -1,5 +1,6 @@
-/* Claim-level badges used in the compatibility tables.
-   Every badge carries its level as text; colour is only reinforcement. */
+/* Claim levels in the compatibility tables, the key and docs/how-to-read.md.
+   tested, stated and unsupported are badges; unknown is plain muted text, so the claims stand out.
+   Every level is shown as its word; colour is only reinforcement. */
 
 :root {
   --k8s-tested-fg: #14532d;
@@ -8,9 +9,8 @@
   --k8s-stated-bg: #dbeafe;
   --k8s-unsupported-fg: #7f1d1d;
   --k8s-unsupported-bg: #fee2e2;
-  --k8s-unknown-fg: #52525b;
-  --k8s-unknown-bg: transparent;
-  --k8s-unknown-border: #d4d4d8;
+  /* 5.28:1 on the page, 4.89:1 on a hovered table row (WCAG AA: 4.5:1; tests/test_generate.py checks it) */
+  --k8s-unknown-fg: #6b6b73;
 }
 
 [data-md-color-scheme="slate"] {
@@ -20,9 +20,8 @@
   --k8s-stated-bg: #1e3a8a;
   --k8s-unsupported-fg: #fecaca;
   --k8s-unsupported-bg: #7f1d1d;
-  --k8s-unknown-fg: #a1a1aa;
-  --k8s-unknown-bg: transparent;
-  --k8s-unknown-border: #52525b;
+  /* 5.35:1 on the page, 5.04:1 on a hovered table row */
+  --k8s-unknown-fg: #85858e;
 }
 
 .k8s-level {
@@ -39,10 +38,12 @@
 .k8s-tested { color: var(--k8s-tested-fg); background: var(--k8s-tested-bg); }
 .k8s-stated { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
 .k8s-unsupported { color: var(--k8s-unsupported-fg); background: var(--k8s-unsupported-bg); }
+/* No badge: the word alone, in muted text. It keeps .k8s-level's size, and its width and centring in the key. */
 .k8s-unknown {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--k8s-unknown-fg);
-  background: var(--k8s-unknown-bg);
-  border-color: var(--k8s-unknown-border);
   font-weight: 400;
 }
 
