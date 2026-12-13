@@ -151,6 +151,12 @@ class WorkflowRulesTest(unittest.TestCase):
         self.assertEqual(triggers(workflow), {"push", "workflow_dispatch"})
         self.assertEqual(workflow["on"]["push"], {"branches": ["main"]})
 
+    def test_pages_builds_the_changes_page_from_the_full_history(self):
+        steps = load(ROOT / ".github/workflows/pages.yml")["jobs"]["build"]["steps"]
+        checkout = next(s for s in steps if action(s) == "actions/checkout")
+        self.assertEqual(checkout["with"]["fetch-depth"], 0)
+        self.assertIn("python scripts/generate.py --require-history", [s.get("run") for s in steps])
+
 
 class ReviewJobTest(unittest.TestCase):
     def setUp(self):

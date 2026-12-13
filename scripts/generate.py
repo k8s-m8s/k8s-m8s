@@ -2,17 +2,26 @@
 """Generate Markdown pages from the data files.
 
 Writes docs/matrix.md and docs/tools/<tool>.md; the data as JSON under
-docs/data/v1/ (index.json, kubernetes.json and tools/<tool>.json); and each
-schema under docs/schema/, at the path its $id names. These files are build
-output: do not edit them by hand. Also refreshes the generated navigation block
-in zensical.toml so every tool page is listed.
+docs/data/v1/ (index.json, kubernetes.json and tools/<tool>.json); each
+schema under docs/schema/, at the path its $id names; and, from the git
+history of data/, docs/changes.md and its Atom feed docs/feed.xml (see
+changes.py). These files are build output: do not edit them by hand. Also
+refreshes the generated navigation block in zensical.toml so every tool page
+is listed.
 
 "Upstream last checked" dates come from the data alone (each entry's
 `verified`, refreshed daily by detect.yml), so a local build shows what the
 site shows. The JSON output has no build timestamps, sorted keys and a stable
-order, so a rebuild with no data change writes identical files.
+order, so a rebuild with no data change writes identical files. The changes
+page and feed depend only on the history, so a rebuild at the same commit
+writes identical files too.
+
+Without the repository's history (a shallow clone), the changes page says so
+and a warning is printed. --require-history makes that an error instead, for
+the build that publishes the site.
 """
 
+import argparse
 import html
 import json
 import re
@@ -21,6 +30,7 @@ import sys
 import tomllib
 from collections import Counter
 
+import changes
 from common import (
     KUBERNETES_FILE,
     ROOT,
@@ -29,10 +39,10 @@ from common import (
     format_range,
     load_window,
     load_yaml,
-    minor_of,
     release_key,
-    release_label,
+    replaced,
     tool_files,
+    version_cell,
     version_key,
 )
 
@@ -86,15 +96,6 @@ def format_cell(level, detail, minor):
     return badge(level)
 
 
-def version_cell(release):
-    """How a page names an entry: its release_label, except that a band of one release line (min equals max)
-    reads as that line, not "2.4 to 2.4". release_label stays the entry's key for verify and check_diff."""
-    band = release.get("version_range", {})
-    if "min" in band and band["min"] == band.get("max"):
-        return band["min"]
-    return release_label(release)
-
-
 def current(releases):
     return sorted(
         (r for r in releases if "delisted" not in r),
@@ -108,24 +109,6 @@ def delisted(releases):
         (r for r in releases if "delisted" in r),
         key=release_key,
         reverse=True,
-    )
-
-
-def is_patch(release):
-    return "version" in release and len(release["version"].split(".")) >= 3
-
-
-def replaced(release, releases):
-    """A delisted patch release that a newer patch release of the same minor outlived: one still listed, or one
-    delisted later. Upstream still covers that minor, so the page shows it as an earlier patch release, not as a
-    claim upstream withdrew. It keeps its own last values; nothing is carried over from the newer patch."""
-    if not is_patch(release) or "delisted" not in release:
-        return False
-    minor, key, gone = minor_of(release["version"]), version_key(release["version"]), str(release["delisted"])
-    return any(
-        is_patch(other) and minor_of(other["version"]) == minor and version_key(other["version"]) > key
-        and ("delisted" not in other or str(other["delisted"]) > gone)
-        for other in releases
     )
 
 
@@ -378,6 +361,7 @@ def matrix_page(tools, window):
         "Only tool versions with an upstream statement covering these Kubernetes versions "
         "are listed here. Each tool's page has every recorded version.\n"
     )
+    parts.append("[Recent changes](changes.md) lists what changed in the data and when.\n")
     parts.append(jump_list(tools))
     for title, group in categories(tools):
         parts.append(f"## {title}\n")
@@ -405,6 +389,7 @@ def nav_lines(tools):
         '  { "How to read this" = "how-to-read.md" },',
         '  { "Not listed" = "not-listed.md" },',
         '  { "Data downloads" = "downloads.md" },',
+        '  { "Recent changes" = "changes.md" },',
         '  { "Tools" = [',
         *groups,
         "  ] },",
@@ -499,7 +484,28 @@ def publish_schemas(out):
         shutil.copyfile(schema, target)
 
 
-def main():
+CHANGES_DESCRIPTION = ("What changed in the k8s-m8s data and when: tool versions added, claims changed, rows upstream "
+                       "no longer lists and tools added, each linked to its pull request.")
+
+
+def write_changes(tools, require_history):
+    """docs/changes.md and docs/feed.xml from the history of data/. False if the history was missing."""
+    available, page, feed = changes.build(ROOT, {tool["name"] for tool in tools})
+    (DOCS / "changes.md").write_text(front_matter(CHANGES_DESCRIPTION) + HEADER + page, encoding="utf-8")
+    (DOCS / "feed.xml").write_text(feed, encoding="utf-8")
+    if not available:
+        level = "error" if require_history else "warning"
+        print(f"{level}: no git history of data/ (a shallow clone?), so docs/changes.md and docs/feed.xml "
+              "list no changes", file=sys.stderr)
+    return available
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--require-history", action="store_true",
+                        help="fail if the git history of data/ is missing, instead of warning")
+    args = parser.parse_args(argv)
+
     window = load_window()
     tools = [load_yaml(path) for path in tool_files()]
 
@@ -518,9 +524,11 @@ def main():
     # each schema's $id is a URL on the site, so publish the schemas there
     publish_schemas(DOCS / "schema")
     write_data(tools, window, load_yaml(KUBERNETES_FILE), DOCS / "data")
+    history = write_changes(tools, args.require_history)
 
-    print(f"Generated docs/matrix.md, {len(tools)} tool page(s) and docs/data/{DATA_VERSION}/")
-    return 0
+    print(f"Generated docs/matrix.md, {len(tools)} tool page(s), docs/data/{DATA_VERSION}/, "
+          "docs/changes.md and docs/feed.xml")
+    return 1 if args.require_history and not history else 0
 
 
 if __name__ == "__main__":

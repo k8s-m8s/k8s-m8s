@@ -22,9 +22,23 @@ _Loader.yaml_implicit_resolvers = {
 }
 
 
+if yaml.__with_libyaml__:
+    class _FastLoader(yaml.CSafeLoader):
+        """_Loader on libyaml: the same resolvers, so the same result, several times faster."""
+
+    _FastLoader.yaml_implicit_resolvers = _Loader.yaml_implicit_resolvers
+else:
+    _FastLoader = _Loader
+
+
 def load_yaml(path):
     with open(path, encoding="utf-8") as handle:
         return yaml.load(handle, Loader=_Loader)
+
+
+def parse_yaml(text):
+    """YAML text as load_yaml reads a file (dates stay plain strings), for reading many files from the history."""
+    return yaml.load(text, Loader=_FastLoader)
 
 
 def version_key(version):
@@ -78,6 +92,33 @@ def release_label(release):
     if "min" in band:
         return f"{band['min']} and later"
     return f"{band['max']} and earlier"
+
+
+def version_cell(release):
+    """How a page names an entry: its release_label, except that a band of one release line (min equals max)
+    reads as that line, not "2.4 to 2.4". release_label stays the entry's key for verify and check_diff."""
+    band = release.get("version_range", {})
+    if "min" in band and band["min"] == band.get("max"):
+        return band["min"]
+    return release_label(release)
+
+
+def is_patch(release):
+    return "version" in release and len(release["version"].split(".")) >= 3
+
+
+def replaced(release, releases):
+    """A delisted patch release that a newer patch release of the same minor outlived: one still listed, or one
+    delisted later. Upstream still covers that minor, so the page shows it as an earlier patch release, not as a
+    claim upstream withdrew. It keeps its own last values; nothing is carried over from the newer patch."""
+    if not is_patch(release) or "delisted" not in release:
+        return False
+    minor, key, gone = minor_of(release["version"]), version_key(release["version"]), str(release["delisted"])
+    return any(
+        is_patch(other) and minor_of(other["version"]) == minor and version_key(other["version"]) > key
+        and ("delisted" not in other or str(other["delisted"]) > gone)
+        for other in releases
+    )
 
 
 def release_key(release):

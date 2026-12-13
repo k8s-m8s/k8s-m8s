@@ -1,5 +1,7 @@
-{#- Adds social preview (Open Graph) tags. A page's description comes from its
-    front matter, falling back to site_description in zensical.toml. -#}
+{#- Adds social preview (Open Graph) tags, and the Atom feed of recent changes
+    (docs/feed.xml, written by scripts/generate.py) for feed readers to find.
+    A page's description comes from its front matter, falling back to
+    site_description in zensical.toml. -#}
 {% extends "base.html" %}
 {% block extrahead %}
 {%- set description = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
@@ -12,4 +14,5 @@
 <meta property="og:url" content="{{ page.canonical_url }}">
 {%- endif %}
 <meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/atom+xml" title="{{ config.site_name }}: recent changes" href="{{ config.site_url }}feed.xml">
 {% endblock %}

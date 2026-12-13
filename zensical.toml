@@ -19,6 +19,7 @@ nav = [
   { "How to read this" = "how-to-read.md" },
   { "Not listed" = "not-listed.md" },
   { "Data downloads" = "downloads.md" },
+  { "Recent changes" = "changes.md" },
   { "Tools" = [
     { "Backup, storage and data" = [
       { "CloudNativePG" = "tools/cloudnative-pg.md" },
