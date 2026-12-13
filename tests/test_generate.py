@@ -409,7 +409,7 @@ class UnknownCellTest(unittest.TestCase):
     """unknown is plain muted text, styled by docs/stylesheets/extra.css alone: the markup is one span with the word."""
 
     def test_an_unknown_cell_is_the_word_alone(self):
-        self.assertEqual(format_cell("unknown", ""), UNKNOWN)
+        self.assertEqual(format_cell("unknown", "", "1.37"), UNKNOWN)
 
     def test_every_unknown_cell_in_a_row_uses_that_markup(self):
         table = matrix_table("Version", tool()["releases"][:1], WINDOW)  # tested on 1.37.1 only
@@ -439,6 +439,42 @@ class UnknownCellTest(unittest.TestCase):
             for where, background in backgrounds.items():
                 with self.subTest(palette=selector, background=where):
                     self.assertGreaterEqual(contrast(colour, background), 4.5)
+
+
+TESTED = '<span class="k8s-level k8s-tested">tested</span>'
+
+
+def detail(text):
+    return f'{TESTED} <span class="k8s-detail">{text}</span>'
+
+
+class TestedCellTest(unittest.TestCase):
+    """A tested cell names only the patch versions upstream gave: a bare minor repeats the column's header."""
+
+    def test_a_minor_only_cell_is_the_badge_alone(self):
+        self.assertEqual(format_cell("tested", "1.37", "1.37"), TESTED)
+
+    def test_one_patch_is_shown(self):
+        self.assertEqual(format_cell("tested", "1.37.1", "1.37"), detail("1.37.1"))
+
+    def test_several_patches_are_all_listed(self):
+        self.assertEqual(format_cell("tested", "1.37.1, 1.37.4", "1.37"), detail("1.37.1, 1.37.4"))
+
+    def test_a_cell_mixing_the_minor_and_patches_shows_only_the_patches(self):
+        release = {**tool()["releases"][0], "tested": ["1.37", "1.37.1"]}
+        level, text = cell(release, "1.37", WINDOW)
+        self.assertEqual((level, text), ("tested", "1.37, 1.37.1"))  # cell() itself is unchanged
+        self.assertEqual(format_cell(level, text, "1.37"), detail("1.37.1"))
+
+    def test_the_matrix_page_and_the_tool_page_render_tested_cells_alike(self):
+        demo = tool()
+        demo["releases"] = [{**demo["releases"][0], "tested": ["1.37", "1.36.2"]}]
+        row = f"| 1.1 | {TESTED} | {detail('1.36.2')} | {UNKNOWN} |"
+        page = tool_page(demo, WINDOW)
+        current_table, upstream = page.split("## What upstream states")
+        self.assertIn(row, matrix_page([demo], WINDOW))
+        self.assertIn(row, current_table)
+        self.assertIn("| 1.1 | 1.36.2, 1.37 |", upstream)  # the "Tested on" column keeps every value
 
 
 class GeneratedFilesTest(unittest.TestCase):

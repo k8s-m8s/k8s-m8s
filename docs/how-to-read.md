@@ -8,7 +8,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 
 | Level | Meaning |
 |---|---|
-| <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. The Kubernetes versions they tested are shown next to the label, as precisely as they state them: a patch version where one is given, otherwise the minor. |
+| <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. Where they name the patch versions they tested, those are shown next to the label; the label alone means they named only the minor, not which patch. |
 | <span class="k8s-level k8s-stated">stated</span> | The maintainers state it is supported or expected to work, but do not say they tested it. |
 | <span class="k8s-level k8s-unsupported">unsupported</span> | The maintainers explicitly state it does not work or is not supported. |
 | <span class="k8s-level k8s-unknown">unknown</span> | The maintainers say nothing that covers this combination. |
