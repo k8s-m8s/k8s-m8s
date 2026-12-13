@@ -1,0 +1,218 @@
+/* The upgrade check page (docs/upgrade-check.md, built by docs/javascripts/upgrade-check.js).
+   Every rule is scoped to .k8s-upgrade. Levels reuse the badges in extra.css; colours come from the theme's
+   variables, so light and dark mode both work. */
+
+/* Some rules below set display, which would otherwise override the hidden attribute. */
+.k8s-upgrade [hidden] {
+  display: none !important;
+}
+
+.k8s-upgrade fieldset {
+  margin: 1em 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.k8s-upgrade legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.k8s-upgrade label {
+  cursor: pointer;
+}
+
+/* The Kubernetes version: the radios on one row. */
+.k8s-upgrade-target label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  margin: 0.4em 1.5em 0 0;
+}
+
+/* The tool picker. The theme styles every <details> as a note admonition (tinted, small text, an icon); this one
+   keeps the theme's toggle arrow but otherwise reads as part of the page. */
+.md-typeset .k8s-upgrade-picker {
+  margin: 1em 0;
+  padding: 0 1em;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.2rem;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.md-typeset .k8s-upgrade-picker > summary,
+.md-typeset .k8s-upgrade-picker:not([open]) > summary {
+  margin: 0;
+  padding: 0.6em 1.6rem 0.6em 0;
+  font-weight: 700;
+}
+
+.md-typeset .k8s-upgrade-picker > summary::before {
+  display: none;
+}
+
+/* The arrow, centred on the summary's first line. */
+.md-typeset .k8s-upgrade-picker > summary::after {
+  top: 0.75em;
+}
+
+.k8s-upgrade-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.8em;
+  margin: 0.2em 0 0.8em;
+}
+
+.k8s-upgrade-filter label {
+  font-weight: 700;
+}
+
+.k8s-upgrade input[type="search"],
+.k8s-upgrade select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.3em 0.5em;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.2em;
+  background: var(--md-default-bg-color);
+  color: var(--md-typeset-color);
+  font: inherit;
+}
+
+.k8s-upgrade input[type="search"] {
+  flex: 1 1 12em;
+  max-width: 20em;
+}
+
+.k8s-upgrade-count,
+.k8s-upgrade-hint,
+.k8s-upgrade-footer {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85em;
+}
+
+/* Each category's tools in columns, one per row on a phone. */
+.md-typeset .k8s-upgrade-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+  gap: 0.25em 1em;
+  margin: 0.4em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .k8s-upgrade-group li {
+  margin: 0;
+}
+
+.k8s-upgrade-group label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.k8s-upgrade-button {
+  padding: 0.2em 0.8em;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 1em;
+  background: none;
+  color: var(--md-typeset-color);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.k8s-upgrade-button:hover,
+.k8s-upgrade-button:focus-visible {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+/* One card per tool. */
+.k8s-upgrade-card {
+  margin: 1em 0;
+  padding: 0.8em 1em;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4em;
+}
+
+.k8s-upgrade-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.md-typeset .k8s-upgrade-card h3 {
+  margin: 0;
+}
+
+/* Label and value side by side; stacked on a phone. */
+.md-typeset .k8s-upgrade-card dl {
+  display: grid;
+  grid-template-columns: minmax(10em, 17em) 1fr;
+  gap: 0.5em 1.2em;
+  margin: 0.8em 0;
+}
+
+.md-typeset .k8s-upgrade-card dt,
+.md-typeset .k8s-upgrade-card dd {
+  margin: 0;
+}
+
+.md-typeset .k8s-upgrade-card dt {
+  font-weight: 700;
+}
+
+.k8s-upgrade-source {
+  margin-left: 0.6em;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.md-typeset .k8s-upgrade-note {
+  margin: 0.3em 0 0;
+  font-size: 0.85em;
+}
+
+.md-typeset .k8s-upgrade-missing,
+.md-typeset .k8s-upgrade-behind {
+  margin: 0.8em 0;
+  padding-left: 0.6em;
+  border-left: 0.2em solid var(--md-default-fg-color--lighter);
+}
+
+.md-typeset .k8s-upgrade-links {
+  margin-bottom: 0;
+}
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .k8s-upgrade-card dl {
+    grid-template-columns: 1fr;
+    gap: 0.2em;
+  }
+  .md-typeset .k8s-upgrade-card dt:not(:first-child) {
+    margin-top: 0.6em;
+  }
+  .k8s-upgrade-card select {
+    width: 100%;
+  }
+  /* extra.css puts a tested cell's versions on a line of their own in the narrow tables; in a card they fit
+     beside the badge. The source link starts its own line instead, so it never wraps in indented. */
+  .k8s-upgrade .k8s-detail {
+    display: inline;
+    margin-left: 0.3em;
+  }
+  .k8s-upgrade-source {
+    display: block;
+    width: fit-content;
+    margin: 0.2em 0 0;
+  }
+  .k8s-upgrade input[type="search"] {
+    max-width: none;
+  }
+}

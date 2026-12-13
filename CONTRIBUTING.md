@@ -89,6 +89,7 @@ Anything not covered by these fields is shown as unknown.
 - `docs/matrix.md`, `docs/tools/`, `docs/data/`, `docs/schema/`, `docs/changes.md` and `docs/feed.xml` are generated; never edit them by hand.
 - Do not add project logos or trademarks.
 - Python: standard library plus PyYAML and jsonschema only. Keep scripts small.
+- The site's JavaScript (`docs/javascripts/`): plain scripts with no dependencies and no build step. They read the published JSON and never work out a claim level. Test with `node --test tests/js/upgrade_check.test.js`.
 
 ## Scope
 

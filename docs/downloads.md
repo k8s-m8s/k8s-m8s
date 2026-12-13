@@ -21,6 +21,8 @@ Each tool's `matrix` lists its current versions, newest first. A row has the `ve
 
 The matrix is computed by the same code as the pages on this site, so the two always agree. It covers every current version, including those that would read `unknown` on every minor, which the matrix page leaves out.
 
+Each row also has a `source_url`: the link to its upstream statement that the tool's page shows, at the recorded commit. The top-level `categories` lists each category's `name` and the `title` this site shows, in the site's order. The [upgrade check](upgrade-check.md) reads this file and nothing else.
+
 For example, every tool version stated as unsupported on the newest Kubernetes minor:
 
 ```bash

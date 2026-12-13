@@ -12,6 +12,19 @@
       "description": "How to credit the data.",
       "type": "string"
     },
+    "categories": {
+      "description": "Every category, in the order this site lists them, with the title it shows. Optional: added within v1.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "title"],
+        "properties": {
+          "name": { "description": "A tool's category value, as in tool.schema.json.", "type": "string" },
+          "title": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "license": { "const": "CC-BY-4.0" },
     "license_url": { "type": "string", "pattern": "^https://" },
     "last_checked": {
@@ -98,6 +111,10 @@
         "label": {
           "description": "How the site names the entry.",
           "type": "string"
+        },
+        "source_url": {
+          "description": "The entry's upstream statement, as its tool page links it: at the recorded commit where the source is a file in a repository. Optional: added within v1.",
+          "$ref": "#/$defs/url"
         },
         "kubernetes": {
           "description": "The level for each Kubernetes minor in the window.",

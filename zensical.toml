@@ -16,6 +16,7 @@ copyright = "Data and documentation: <a href=\"https://creativecommons.org/licen
 nav = [
   { "Home" = "index.md" },
   { "Compatibility matrix" = "matrix.md" },
+  { "Upgrade check" = "upgrade-check.md" },
   { "How to read this" = "how-to-read.md" },
   { "Not listed" = "not-listed.md" },
   { "Data downloads" = "downloads.md" },
@@ -86,6 +87,11 @@ nav = [
 # END generated nav
 extra_css = [
   "stylesheets/extra.css",
+  "stylesheets/upgrade-check.css",
+]
+# Builds the upgrade check page; does nothing on other pages.
+extra_javascript = [
+  "javascripts/upgrade-check.js",
 ]
 
 [project.theme]
