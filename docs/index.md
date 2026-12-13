@@ -9,6 +9,7 @@ For every tool version, k8s-m8s records what the maintainers actually claimed, l
 - Each tool has its own page, listed by category in the navigation, with every recorded version and a link to the upstream source at the recorded commit.
 - [Tools not listed](not-listed.md): widely used tools that are not in the matrix, and why.
 - [Data downloads](downloads.md): the same data as JSON, for scripts and dashboards.
+- [Recent changes](changes.md): tool versions added, claims changed and rows upstream no longer lists, newest first, also as an [Atom feed](feed.xml).
 
 The data behind these pages is one YAML file per tool, checked against a published [JSON Schema](schema/v1/tool.schema.json) and verified daily against each tool's own repository. Each change is checked by an automated review against the upstream source at the recorded commit before it's published. Maintainers review anything the review or the checks flag.
 
