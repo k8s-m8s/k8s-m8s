@@ -1,6 +1,7 @@
 name: CodeQL
 
-# Code scanning for the Python scripts and the workflows, on pushes to main,
+# Code scanning for the Python scripts, the site's JavaScript (the upgrade
+# check page) and the workflows, on pushes to main,
 # weekly, and on pull requests. A pull request whose changes are all under
 # data/ (every automated one) has no code to analyse, so it gets no CodeQL
 # check. Push runs are not filtered: GitHub advises against path filters on
@@ -33,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, python]
+        language: [actions, javascript-typescript, python]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

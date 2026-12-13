@@ -175,17 +175,25 @@ def date_cell(date):
     return f'<span class="k8s-date">{date}</span>'
 
 
-def source_cell(release):
-    """One link to the statement, permanent where the source is a file in a repository."""
+def source_link(release):
+    """The URL of an entry's upstream statement: at the recorded commit where the source is a file in a repository."""
     source, commit = release["source"], release.get("source_commit")
     if not commit:
-        return f"[upstream]({source})"
+        return source
     readme = re.fullmatch(r"(https://github\.com/[^/]+/[^/#]+)#(.+)", source)
     if "/blob/" in source:
-        source = re.sub(r"/blob/[^/]+/", f"/blob/{commit}/", source, count=1)
-    elif readme:  # a repository link with an anchor points into its README
-        source = f"{readme.group(1)}/blob/{commit}/README.md#{readme.group(2)}"
-    return f"[upstream at {commit[:7]}]({source})"
+        return re.sub(r"/blob/[^/]+/", f"/blob/{commit}/", source, count=1)
+    if readme:  # a repository link with an anchor points into its README
+        return f"{readme.group(1)}/blob/{commit}/README.md#{readme.group(2)}"
+    return source
+
+
+def source_cell(release):
+    """One link to the statement, permanent where the source is a file in a repository."""
+    commit = release.get("source_commit")
+    if not commit:
+        return f"[upstream]({source_link(release)})"
+    return f"[upstream at {commit[:7]}]({source_link(release)})"
 
 
 def last_checked(tool):
@@ -362,6 +370,8 @@ def matrix_page(tools, window):
         "are listed here. Each tool's page has every recorded version.\n"
     )
     parts.append("[Recent changes](changes.md) lists what changed in the data and when.\n")
+    parts.append("[Upgrade check](upgrade-check.md) shows this data for the tools you run and the Kubernetes version "
+                 "you're moving to.\n")
     parts.append(jump_list(tools))
     for title, group in categories(tools):
         parts.append(f"## {title}\n")
@@ -386,6 +396,7 @@ def nav_lines(tools):
         "nav = [",
         '  { "Home" = "index.md" },',
         '  { "Compatibility matrix" = "matrix.md" },',
+        '  { "Upgrade check" = "upgrade-check.md" },',
         '  { "How to read this" = "how-to-read.md" },',
         '  { "Not listed" = "not-listed.md" },',
         '  { "Data downloads" = "downloads.md" },',
@@ -418,7 +429,8 @@ def data_url(path):
 
 
 def matrix_rows(tool, window):
-    """Each current entry's level on each window minor, newest entry first, from the same cell() as the site."""
+    """Each current entry's level on each window minor, newest entry first, from the same cell() as the site,
+    with the link to its upstream statement that the tool page shows."""
     rows = []
     for release in current(tool["releases"]):
         cells = {}
@@ -426,15 +438,17 @@ def matrix_rows(tool, window):
             level, detail = cell(release, minor, window)
             cells[minor] = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
         key = {"version": release["version"]} if "version" in release else {"version_range": dict(release["version_range"])}
-        rows.append({**key, "label": version_cell(release), "kubernetes": cells})
+        rows.append({**key, "label": version_cell(release), "kubernetes": cells, "source_url": source_link(release)})
     return rows
 
 
 def index_data(tools, window):
-    """docs/data/v1/index.json: every tool with its links, last check and matrix, plus the license."""
+    """docs/data/v1/index.json: every tool with its links, last check and matrix, the categories in the site's
+    order, and the license."""
     return {
         "$schema": f"{SITE_URL}schema/{DATA_VERSION}/index.schema.json",
         "attribution": ATTRIBUTION,
+        "categories": [{"name": name, "title": title} for name, title in CATEGORY_TITLES.items()],
         "license": LICENSE,
         "license_url": LICENSE_URL,
         "last_checked": site_checked(tools),
