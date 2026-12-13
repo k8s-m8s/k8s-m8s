@@ -201,6 +201,17 @@
   .k8s-upgrade-card select {
     width: 100%;
   }
+  /* extra.css puts a tested cell's versions on a line of their own in the narrow tables; in a card they fit
+     beside the badge. The source link starts its own line instead, so it never wraps in indented. */
+  .k8s-upgrade .k8s-detail {
+    display: inline;
+    margin-left: 0.3em;
+  }
+  .k8s-upgrade-source {
+    display: block;
+    width: fit-content;
+    margin: 0.2em 0 0;
+  }
   .k8s-upgrade input[type="search"] {
     max-width: none;
   }
