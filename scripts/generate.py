@@ -75,9 +75,14 @@ def badge(level):
     return f'<span class="k8s-level k8s-{level}">{level}</span>'
 
 
-def format_cell(level, detail):
-    if level == "tested":
-        return f'{badge(level)} <span class="k8s-detail">{detail}</span>'
+def format_cell(level, detail, minor):
+    """One table cell on a Kubernetes minor: the level's badge, and for tested the patch versions upstream named.
+
+    A bare minor is left out, because it only repeats the column's Kubernetes version. cell() still returns it.
+    """
+    patches = [v for v in detail.split(", ") if v != minor] if level == "tested" else []
+    if patches:
+        return f'{badge(level)} <span class="k8s-detail">{", ".join(patches)}</span>'
     return badge(level)
 
 
@@ -147,7 +152,7 @@ def matrix_table(title, releases, window):
         "|---|" + "---|" * len(window),
     ]
     for release in releases:
-        cells = [format_cell(*cell(release, minor, window)) for minor in window]
+        cells = [format_cell(*cell(release, minor, window), minor) for minor in window]
         lines.append(f"| {version_cell(release)} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
