@@ -12,6 +12,14 @@ notes: >-
   release branch is read once its .0 release is tagged. Upstream does not say
   which Kubernetes versions were tested.
 releases:
+  - version: "1.4"
+    stated:
+      min: "1.32"
+      max: latest
+      wording: Kubernetes versions
+    source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.4.x/documentation/shared/attributes.adoc
+    source_commit: a54460515fc8f1ff8d0e7311056f2614d42df96a
+    verified: 2026-12-14
   - version: "1.3"
     stated:
       min: "1.32"
