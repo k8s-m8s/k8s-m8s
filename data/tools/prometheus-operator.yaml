@@ -22,7 +22,7 @@ releases:
       wording: requires Kubernetes
     source: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/getting-started/compatibility.md#kubernetes
     source_commit: 92f0c17aabfab08fba9dc9d1be61c9cc0b18d575
-    verified: 2026-12-13
+    verified: 2026-12-14
   - version_range:
       max: "0.83"
     stated:
@@ -31,4 +31,4 @@ releases:
       wording: require Kubernetes
     source: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/getting-started/compatibility.md#kubernetes
     source_commit: 92f0c17aabfab08fba9dc9d1be61c9cc0b18d575
-    verified: 2026-12-13
+    verified: 2026-12-14
