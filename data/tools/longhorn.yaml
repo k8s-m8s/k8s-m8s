@@ -15,6 +15,11 @@ notes: >-
   for 1.5 and older carries no such list. The recorded commit is from the website
   repository.
 releases:
+  - version: "1.13.1"
+    tested: ["1.33", "1.34", "1.35", "1.36"]
+    source: https://github.com/longhorn/website/blob/master/content/docs/1.13.1/best-practices.md
+    source_commit: 4de13192678c346c376a5f98839aaecb7ae171c1
+    verified: 2026-12-15
   - version: "1.13.0"
     tested: ["1.33", "1.34", "1.35", "1.36"]
     source: https://github.com/longhorn/website/blob/master/content/docs/1.13.0/best-practices.md
