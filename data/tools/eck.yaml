@@ -19,7 +19,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.6/README.md
     source_commit: 8223cd896899a40410c3144171b488941d4bf3eb
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.5"
     stated:
       min: "1.32"
@@ -27,7 +27,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.5/README.md
     source_commit: 2127a10c34bfdc3834728906c1082e1d048ab8a8
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.4"
     stated:
       min: "1.31"
@@ -35,7 +35,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.4/README.md
     source_commit: 5f8a75e629be78ea99d69bc5a0397bc3e4ee8b86
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.3"
     stated:
       min: "1.31"
@@ -43,7 +43,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.3/README.md
     source_commit: ee6ca7f5987f5118f578ce8dd0b4e02880484f3e
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.2"
     stated:
       min: "1.30"
@@ -51,7 +51,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.2/README.md
     source_commit: 3f99e338da2254e406c0bfc05e17c87ae9d542c4
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.1"
     stated:
       min: "1.29"
@@ -59,7 +59,7 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.1/README.md
     source_commit: ca5a4c5834226ce361f1a05f791eadb751460e9d
-    verified: 2026-12-15
+    verified: 2026-12-16
   - version: "3.0"
     stated:
       min: "1.28"
@@ -67,4 +67,4 @@ releases:
       wording: Supported versions
     source: https://github.com/elastic/cloud-on-k8s/blob/3.0/README.md
     source_commit: 0585d559c965a381de6f02b648b8bc74ea2cd1f4
-    verified: 2026-12-15
+    verified: 2026-12-16
