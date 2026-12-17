@@ -20,7 +20,7 @@ from extractors import UpstreamChanged, kyverno_statement  # noqa: E402
 from validate import bands_overlap, date_problem, is_under  # noqa: E402
 from verify import reconcile  # noqa: E402
 
-WINDOW = ["1.37", "1.36", "1.35"]
+WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 
 
 class CellTest(unittest.TestCase):

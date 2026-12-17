@@ -1,7 +1,7 @@
 /* Upgrade check (docs/upgrade-check.md): what upstream states about the tools a reader runs, on the Kubernetes
    version they are moving to.
 
-   Everything shown comes from data/v1/index.json, whose matrix scripts/generate.py builds with the same code as
+   Everything shown comes from data/v2/index.json, whose matrix scripts/generate.py builds with the same code as
    the matrix page. This script only looks levels up, filters, keeps the index's own order and displays: it never
    works out a level, and it never compares versions. tests/test_upgrade_check.py checks the source for that, and
    tests/js/upgrade_check.test.js tests the core below with Node's test runner (node --test).
@@ -273,7 +273,7 @@
       return;
     }
     mount.replaceChildren(el("p", { class: "k8s-upgrade-loading", text: "Loading the data…" }));
-    fetch(sitePath("../data/v1/index.json"))
+    fetch(sitePath("../data/v2/index.json"))
       .then(function (response) {
         if (!response.ok) {
           throw new Error("index.json: HTTP " + response.status);

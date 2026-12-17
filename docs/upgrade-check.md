@@ -14,7 +14,7 @@ Each result shows what the tool's maintainers have stated:
 
 [How to read this](how-to-read.md) explains each level in full.
 
-<!-- docs/javascripts/upgrade-check.js builds the page here from data/v1/index.json. The key above is a copy of
+<!-- docs/javascripts/upgrade-check.js builds the page here from data/v2/index.json. The key above is a copy of
      level_key() in scripts/generate.py; tests/test_upgrade_check.py checks that the two stay the same. -->
 <div id="k8s-upgrade" class="k8s-upgrade"></div>
 

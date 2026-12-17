@@ -20,11 +20,11 @@ Nothing is inferred. If upstream is silent, the answer is unknown.
 ## What's here
 
 - `data/tools/` holds one YAML file per tool. This is the source of truth.
-- `data/kubernetes.yaml` holds the current Kubernetes window (the latest three minor versions).
+- `data/kubernetes.yaml` holds the current Kubernetes window (the latest four minor versions).
 - `schema/` holds the JSON Schema the data is validated against.
 - `scripts/` validates the data, generates the Markdown pages under `docs/`, and re-checks the data against upstream.
 - `docs/` and `zensical.toml` are the site, built with [Zensical](https://zensical.org).
-- The site also publishes the data as JSON, starting at <https://docs.k8s-m8s.io/data/v1/index.json>. See [Data downloads](https://docs.k8s-m8s.io/downloads/).
+- The site also publishes the data as JSON, starting at <https://docs.k8s-m8s.io/data/v2/index.json>. See [Data downloads](https://docs.k8s-m8s.io/downloads/).
 
 ## Using it locally
 
@@ -35,7 +35,7 @@ python scripts/generate.py
 python -m unittest discover tests
 ```
 
-`generate.py` writes `docs/matrix.md`, one page per tool in `docs/tools/`, the JSON downloads in `docs/data/v1/`, and the schemas in `docs/schema/`.
+`generate.py` writes `docs/matrix.md`, one page per tool in `docs/tools/`, the JSON downloads in `docs/data/v2/` (and in the previous format, `docs/data/v1/`), and the schemas in `docs/schema/`.
 
 To preview the site (needs Python 3.11 or newer):
 

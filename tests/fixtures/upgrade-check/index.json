@@ -1,5 +1,5 @@
 {
-  "$schema": "https://docs.k8s-m8s.io/schema/v1/index.schema.json",
+  "$schema": "https://docs.k8s-m8s.io/schema/v2/index.schema.json",
   "attribution": "k8s-m8s contributors, https://docs.k8s-m8s.io/",
   "categories": [
     {"name": "backup-storage", "title": "Backup, storage and data"},
@@ -7,8 +7,8 @@
     {"name": "security", "title": "Security and secrets"}
   ],
   "kubernetes": {
-    "data_url": "https://docs.k8s-m8s.io/data/v1/kubernetes.json",
-    "window": ["1.37", "1.36", "1.35"]
+    "data_url": "https://docs.k8s-m8s.io/data/v2/kubernetes.json",
+    "window": ["1.37", "1.36", "1.35", "1.34"]
   },
   "last_checked": "2026-12-13",
   "license": "CC-BY-4.0",
@@ -16,11 +16,12 @@
   "tools": [
     {
       "category": "backup-storage",
-      "data_url": "https://docs.k8s-m8s.io/data/v1/tools/alpha.json",
+      "data_url": "https://docs.k8s-m8s.io/data/v2/tools/alpha.json",
       "last_checked": "2026-12-13",
       "matrix": [
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "tested", "tested": ["1.35"]},
             "1.36": {"level": "tested", "tested": ["1.36.2"]},
             "1.37": {"level": "stated"}
@@ -31,6 +32,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "unknown"},
             "1.36": {"level": "tested", "tested": ["1.36"]},
             "1.37": {"level": "tested", "tested": ["1.37", "1.37.1"]}
@@ -41,6 +43,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "stated"},
             "1.35": {"level": "stated"},
             "1.36": {"level": "stated"},
             "1.37": {"level": "unsupported"}
@@ -51,6 +54,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "unknown"},
             "1.36": {"level": "unknown"},
             "1.37": {"level": "unknown"}
@@ -66,11 +70,12 @@
     },
     {
       "category": "networking",
-      "data_url": "https://docs.k8s-m8s.io/data/v1/tools/beta.json",
+      "data_url": "https://docs.k8s-m8s.io/data/v2/tools/beta.json",
       "last_checked": "2026-12-12",
       "matrix": [
         {
           "kubernetes": {
+            "1.34": {"level": "stated"},
             "1.35": {"level": "stated"},
             "1.36": {"level": "stated"},
             "1.37": {"level": "stated"}
@@ -81,6 +86,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "stated"},
             "1.35": {"level": "stated"},
             "1.36": {"level": "unsupported"},
             "1.37": {"level": "unknown"}
@@ -91,6 +97,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "unsupported"},
             "1.35": {"level": "unsupported"},
             "1.36": {"level": "unsupported"},
             "1.37": {"level": "unsupported"}
@@ -106,11 +113,12 @@
     },
     {
       "category": "networking",
-      "data_url": "https://docs.k8s-m8s.io/data/v1/tools/gamma.json",
+      "data_url": "https://docs.k8s-m8s.io/data/v2/tools/gamma.json",
       "last_checked": "2026-12-13",
       "matrix": [
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "unknown"},
             "1.36": {"level": "tested", "tested": ["1.36"]},
             "1.37": {"level": "tested", "tested": ["1.37"]}
@@ -121,6 +129,7 @@
         },
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "tested", "tested": ["1.35.4"]},
             "1.36": {"level": "stated"},
             "1.37": {"level": "stated"}
@@ -136,11 +145,12 @@
     },
     {
       "category": "something-new",
-      "data_url": "https://docs.k8s-m8s.io/data/v1/tools/omega.json",
+      "data_url": "https://docs.k8s-m8s.io/data/v2/tools/omega.json",
       "last_checked": "2026-12-13",
       "matrix": [
         {
           "kubernetes": {
+            "1.34": {"level": "stated"},
             "1.35": {"level": "stated"},
             "1.36": {"level": "stated"},
             "1.37": {"level": "unknown"}
@@ -156,11 +166,12 @@
     },
     {
       "category": "networking",
-      "data_url": "https://docs.k8s-m8s.io/data/v1/tools/zeta.json",
+      "data_url": "https://docs.k8s-m8s.io/data/v2/tools/zeta.json",
       "last_checked": "2026-12-13",
       "matrix": [
         {
           "kubernetes": {
+            "1.34": {"level": "unknown"},
             "1.35": {"level": "unknown"},
             "1.36": {"level": "unknown"},
             "1.37": {"level": "unknown"}

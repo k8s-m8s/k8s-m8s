@@ -123,8 +123,8 @@ class ClaimPullTest(unittest.TestCase):
     def run_window(self, problems=()):
         item = {"id": "kubernetes/window", "tool": "kubernetes", "version": "window", "class": "window",
                 "fields": ["window"], "source": "https://kubernetes.io/releases/", "source_commit": "c" * 40,
-                "old": {"window": ["1.37", "1.36", "1.35"], "source_commit": "a" * 40},
-                "new": {"window": ["1.38", "1.37", "1.36"], "source_commit": "c" * 40}, "message": "m"}
+                "old": {"window": ["1.37", "1.36", "1.35", "1.34"], "source_commit": "a" * 40},
+                "new": {"window": ["1.38", "1.37", "1.36", "1.35"], "source_commit": "c" * 40}, "message": "m"}
         with mock.patch.dict(os.environ, ENV), \
                 mock.patch.object(publish, "open_pull", return_value=None), \
                 mock.patch.object(publish, "read_data", return_value="text"), \

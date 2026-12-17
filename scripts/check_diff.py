@@ -228,13 +228,13 @@ def check_claim(read_base, read_head, paths, findings, max_entries=MAX_ENTRIES):
 
 
 def rolled(window):
-    """The window after the next Kubernetes minor is released, or None if window isn't three consecutive minors."""
-    if not (isinstance(window, list) and len(window) == 3 and all(isinstance(m, str) and MINOR.fullmatch(m) for m in window)):
+    """The window after the next Kubernetes minor is released, or None if window isn't four consecutive minors."""
+    if not (isinstance(window, list) and len(window) == 4 and all(isinstance(m, str) and MINOR.fullmatch(m) for m in window)):
         return None
     numbers = [int(MINOR.fullmatch(m).group(1)) for m in window]
-    if numbers != [numbers[0], numbers[0] - 1, numbers[0] - 2]:
+    if numbers != [numbers[0] - i for i in range(4)]:
         return None
-    return [f"1.{numbers[0] + 1}", window[0], window[1]]
+    return [f"1.{numbers[0] + 1}", *window[:3]]
 
 
 def check_window(read_base, read_head, paths, findings):

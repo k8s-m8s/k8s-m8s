@@ -1,5 +1,6 @@
 """Unit tests for generate.py: the "Upstream last checked" callouts, the tool tables and the JSON downloads."""
 
+import copy
 import filecmp
 import html
 import json
@@ -38,7 +39,7 @@ from generate import (  # noqa: E402
     write_data,
 )
 
-WINDOW = ["1.37", "1.36", "1.35"]
+WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 
 
 def tool(name="alpha", dates=("2026-12-01", "2026-12-01"), delisted_verified=None):
@@ -191,14 +192,16 @@ class MatrixCalloutTest(unittest.TestCase):
         self.assertEqual(callout.count("\n"), 2)  # still a title and one paragraph
 
 
-def validator(name):
-    schema = json.loads((ROOT / "schema" / name).read_text(encoding="utf-8"))
+def validator(name, version=None):
+    """The current schema, or with version (for example "v1") the frozen schema of that earlier version."""
+    schema = json.loads((ROOT / "schema" / (version or "") / name).read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     return Draft202012Validator(schema)
 
 
 class JsonDownloadsTest(unittest.TestCase):
-    """The data as JSON under docs/data/v1/, from the repository's real data."""
+    """The data as JSON under docs/data/v2/, and docs/data/v1/ in the previous format, from the repository's real
+    data."""
 
     @classmethod
     def setUpClass(cls):
@@ -207,28 +210,47 @@ class JsonDownloadsTest(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp())
         cls.out = cls.tmp / "data"
         write_data(cls.tools, cls.window, load_yaml(KUBERNETES_FILE), cls.out)
-        cls.index = json.loads((cls.out / "v1" / "index.json").read_text(encoding="utf-8"))
+        cls.index = json.loads((cls.out / "v2" / "index.json").read_text(encoding="utf-8"))
+        cls.legacy = json.loads((cls.out / "v1" / "index.json").read_text(encoding="utf-8"))
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp)
 
-    def assertValid(self, schema, path):
-        errors = [e.message for e in validator(schema).iter_errors(json.loads(path.read_text(encoding="utf-8")))]
+    def assertValid(self, schema, path, version=None):
+        errors = [e.message for e in validator(schema, version).iter_errors(json.loads(path.read_text(encoding="utf-8")))]
         self.assertEqual(errors, [], path.name)
 
     def test_every_file_validates_against_its_schema(self):
-        tool_jsons = sorted((self.out / "v1" / "tools").glob("*.json"))
-        self.assertEqual(len(tool_jsons), len(self.tools))
-        for path in tool_jsons:
-            self.assertValid("tool.schema.json", path)
-        self.assertValid("index.schema.json", self.out / "v1" / "index.json")
-        self.assertValid("kubernetes.schema.json", self.out / "v1" / "kubernetes.json")
+        for folder, version in (("v2", None), ("v1", "v1")):  # v1 against its frozen schemas
+            with self.subTest(folder=folder):
+                tool_jsons = sorted((self.out / folder / "tools").glob("*.json"))
+                self.assertEqual(len(tool_jsons), len(self.tools))
+                for path in tool_jsons:
+                    self.assertValid("tool.schema.json", path, version)
+                self.assertValid("index.schema.json", self.out / folder / "index.json", version)
+                self.assertValid("kubernetes.schema.json", self.out / folder / "kubernetes.json", version)
 
     def test_each_tool_file_is_its_yaml_one_to_one(self):
-        for tool in self.tools:
-            path = self.out / "v1" / "tools" / f"{tool['name']}.json"
-            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), tool)
+        for folder in ("v2", "v1"):
+            for tool in self.tools:
+                path = self.out / folder / "tools" / f"{tool['name']}.json"
+                self.assertEqual(json.loads(path.read_text(encoding="utf-8")), tool)
+
+    def test_v1_is_v2_on_the_newest_three_minors(self):
+        newest = self.window[:3]
+        self.assertEqual(len(self.window), 4)
+        expected = copy.deepcopy(self.index)
+        expected["$schema"] = f"{SITE_URL}schema/v1/index.schema.json"
+        expected["kubernetes"] = {"window": newest, "data_url": f"{SITE_URL}data/v1/kubernetes.json"}
+        for tool in expected["tools"]:
+            tool["data_url"] = tool["data_url"].replace("/data/v2/", "/data/v1/")
+            for row in tool["matrix"]:
+                row["kubernetes"] = {minor: row["kubernetes"][minor] for minor in newest}
+        self.assertEqual(self.legacy, expected)
+        kubernetes = json.loads((self.out / "v2" / "kubernetes.json").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads((self.out / "v1" / "kubernetes.json").read_text(encoding="utf-8")),
+                         {**kubernetes, "window": newest})
 
     def test_the_index_lists_every_tool_with_links_that_exist(self):
         self.assertEqual([t["name"] for t in self.index["tools"]], sorted(p.stem for p in tool_files()))
@@ -276,7 +298,8 @@ class JsonDownloadsTest(unittest.TestCase):
         out = self.tmp / "stale"
         write_data(self.tools, self.window, load_yaml(KUBERNETES_FILE), out)
         write_data(self.tools[1:], self.window, load_yaml(KUBERNETES_FILE), out)
-        self.assertFalse((out / "v1" / "tools" / f"{self.tools[0]['name']}.json").exists())
+        for folder in ("v2", "v1"):
+            self.assertFalse((out / folder / "tools" / f"{self.tools[0]['name']}.json").exists())
 
 
 class SchemaPublishingTest(unittest.TestCase):
@@ -284,7 +307,7 @@ class SchemaPublishingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "schema"
             publish_schemas(out)
-            for schema in sorted((ROOT / "schema").glob("*.schema.json")):
+            for schema in sorted([*(ROOT / "schema").glob("*.schema.json"), *(ROOT / "schema" / "v1").glob("*.json")]):
                 schema_id = json.loads(schema.read_text(encoding="utf-8"))["$id"]
                 published = Path(tmp) / schema_id.removeprefix(SITE_URL)
                 self.assertTrue(published.is_file(), schema_id)
@@ -292,9 +315,11 @@ class SchemaPublishingTest(unittest.TestCase):
             self.assertFalse((out / "tool.schema.json").exists())  # the unversioned URL is no longer published
 
     def test_public_schemas_are_versioned(self):
+        # The current schemas are v2; v1's are kept, frozen, while v1 is still published.
         for name in ("tool.schema.json", "index.schema.json", "kubernetes.schema.json"):
-            schema_id = json.loads((ROOT / "schema" / name).read_text(encoding="utf-8"))["$id"]
-            self.assertEqual(schema_id, f"{SITE_URL}schema/v1/{name}")
+            for path, version in ((ROOT / "schema" / name, "v2"), (ROOT / "schema" / "v1" / name, "v1")):
+                schema_id = json.loads(path.read_text(encoding="utf-8"))["$id"]
+                self.assertEqual(schema_id, f"{SITE_URL}schema/{version}/{name}")
 
     def test_the_site_url_comes_from_the_site_configuration(self):
         config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
@@ -415,7 +440,7 @@ class UnknownCellTest(unittest.TestCase):
         table = matrix_table("Version", tool()["releases"][:1], WINDOW)  # tested on 1.37.1 only
         self.assertEqual(table.splitlines()[2],
                          '| 1.1 | <span class="k8s-level k8s-tested">tested</span> <span class="k8s-detail">1.37.1</span>'
-                         f" | {UNKNOWN} | {UNKNOWN} |")
+                         f" | {UNKNOWN} | {UNKNOWN} | {UNKNOWN} |")
 
     def test_the_key_and_how_to_read_use_the_same_markup_as_the_tables(self):
         text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")

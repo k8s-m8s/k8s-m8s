@@ -24,7 +24,7 @@ ENV = {"GITHUB_REPOSITORY": REPO, "AUTOMATION_LOGIN": AUTOMATION, "REVIEWER_LOGI
        "AUTOMERGE_ENABLED": "true", "AUTOMERGE_DRY_RUN": "false"}
 ITEMS = [{"id": "demo/1.3", "tool": "demo", "class": "claim"}]
 WINDOW_ITEMS = [{"id": "kubernetes/window", "tool": "kubernetes", "class": "window"}]
-ROLLED = 'window: ["1.38", "1.37", "1.36"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "e" * 40 + "\n"
+ROLLED = 'window: ["1.38", "1.37", "1.36", "1.35"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "e" * 40 + "\n"
 RELEASED = {"html_url": "https://example.invalid/v1.38.0", "draft": False, "prerelease": False}
 
 
@@ -198,7 +198,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(self.decide(pull(ref="automated/other"), [review()]), [])
 
     def test_a_window_roll_passing_every_gate_merges(self):
-        actions = self.decide(pull(ref="automated/window", title="Kubernetes window: 1.38, 1.37, 1.36"))
+        actions = self.decide(pull(ref="automated/window", title="Kubernetes window: 1.38, 1.37, 1.36, 1.35"))
         self.assertEqual(self.kinds(actions), ["merge"])
         self.assertIn("v1.38.0", actions[0]["comment"])
 

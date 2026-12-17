@@ -1659,7 +1659,7 @@ def karmada():
 # --- Kubernetes window -------------------------------------------------------
 
 def kubernetes_window():
-    """(latest three Kubernetes minors, commit) from the release schedule data."""
+    """(latest four Kubernetes minors, commit) from the release schedule data."""
     repo = "kubernetes/website"
     sha = commit_sha(repo)
     window = window_from_schedule(read(repo, sha, "data/releases/schedule.yaml"))
@@ -1667,7 +1667,7 @@ def kubernetes_window():
 
 
 def window_from_schedule(text, today=None):
-    """The latest three released minors in the release schedule data: a minor
+    """The latest four released minors in the release schedule data: a minor
     counts once its releaseDate has come, not while it is only scheduled."""
     today = today or datetime.date.today().isoformat()
     schedule = yaml.safe_load(text)
@@ -1678,5 +1678,5 @@ def window_from_schedule(text, today=None):
         if date <= today:
             released.append(str(entry["release"]))
     released.sort(key=version_key, reverse=True)
-    need(len(released) >= 3, "release schedule lists fewer than three released minors")
-    return released[:3]
+    need(len(released) >= 4, "release schedule lists fewer than four released minors")
+    return released[:4]

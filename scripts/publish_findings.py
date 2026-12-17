@@ -264,7 +264,7 @@ def publish_window(report, data_dir, base):
             pass
     problems = gate_problems(check_window, KUBERNETES_FILE, data_dir, items)
     body = (
-        "Opened by `detect.yml`: the latest three Kubernetes minors changed.\n\n"
+        "Opened by `detect.yml`: the latest four Kubernetes minors changed.\n\n"
         + change_table(items) + "\n\n"
         + (f"This change needs a maintainer: {'; '.join(problems)}. Follow the window roll runbook in `CONTRIBUTING.md`.\n\n"
            if problems else

@@ -142,13 +142,15 @@ schedules:
   releaseDate: "2026-04-22"
 - release: "1.35"
   releaseDate: "2025-12-17"
+- release: "1.34"
+  releaseDate: "2025-08-27"
 """
 
 
 class SingleReadTest(unittest.TestCase):
     """--claims-only --bookkeeping-out: one reading of upstream, written two ways."""
 
-    KUBE = 'window: ["1.37", "1.36", "1.35"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "a" * 40 + "\nverified: 2026-11-01\n"
+    KUBE = 'window: ["1.37", "1.36", "1.35", "1.34"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "a" * 40 + "\nverified: 2026-11-01\n"
 
     def run_main(self, tmp, *args):
         data = Path(tmp) / "data"
@@ -166,7 +168,7 @@ class SingleReadTest(unittest.TestCase):
 
         def window():
             reads["window"] += 1
-            return ["1.37", "1.36", "1.35"], "b" * 40  # same window, file edited upstream
+            return ["1.37", "1.36", "1.35", "1.34"], "b" * 40  # same window, file edited upstream
 
         report = Path(tmp) / "report.json"
         argv = ["verify.py", *args, "--report-json", str(report)]
@@ -205,23 +207,23 @@ class SingleReadTest(unittest.TestCase):
 class WindowRollTest(unittest.TestCase):
     def test_a_new_minor_rolls_the_window(self):
         window = window_from_schedule(SCHEDULE_138, today="2026-12-16")
-        self.assertEqual(window, ["1.38", "1.37", "1.36"])
+        self.assertEqual(window, ["1.38", "1.37", "1.36", "1.35"])
         with tempfile.TemporaryDirectory() as tmp:
             # The real file's layout, but the window before the roll: the live window may already be rolled.
             path = Path(tmp) / "kubernetes.yaml"
             text = KUBERNETES_FILE.read_text(encoding="utf-8")
-            path.write_text(re.sub(r"(?m)^window:.*$", 'window: ["1.37", "1.36", "1.35"]', text), encoding="utf-8")
-            self.assertEqual(load_yaml(path)["window"], ["1.37", "1.36", "1.35"])
+            path.write_text(re.sub(r"(?m)^window:.*$", 'window: ["1.37", "1.36", "1.35", "1.34"]', text), encoding="utf-8")
+            self.assertEqual(load_yaml(path)["window"], ["1.37", "1.36", "1.35", "1.34"])
             findings = []
             differences = verify.verify_window("claims", TODAY, findings, fetch=lambda: (window, "c" * 40), path=path)
             self.assertEqual(len(differences), 1)
             self.assertEqual([f["class"] for f in findings], ["window"])
             data = load_yaml(path)
-            self.assertEqual(data["window"], ["1.38", "1.37", "1.36"])
+            self.assertEqual(data["window"], ["1.38", "1.37", "1.36", "1.35"])
             self.assertEqual((data["source_commit"], data["verified"]), ("c" * 40, TODAY))
 
     def test_a_scheduled_minor_joins_only_on_its_release_date(self):
-        self.assertEqual(window_from_schedule(SCHEDULE_138, today="2026-12-15"), ["1.37", "1.36", "1.35"])
+        self.assertEqual(window_from_schedule(SCHEDULE_138, today="2026-12-15"), ["1.37", "1.36", "1.35", "1.34"])
         with self.assertRaises(UpstreamChanged):
             window_from_schedule(SCHEDULE_138.replace('  releaseDate: "2026-12-16"\n', ""), today="2026-12-16")
 
