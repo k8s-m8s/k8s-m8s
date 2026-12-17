@@ -27,7 +27,7 @@ jobs:
       - run: python -m unittest discover tests
       - run: python scripts/generate.py
       # The upgrade check's script, with the runner's own Node (no packages); after generate.py, so its tests
-      # also run on the built docs/data/v1/index.json.
+      # also run on the built docs/data/v2/index.json.
       - run: node --test tests/js/upgrade_check.test.js
       - name: Check the generated navigation is committed
         run: git diff --exit-code zensical.toml

@@ -1,17 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.k8s-m8s.io/schema/v1/kubernetes.schema.json",
+  "$id": "https://docs.k8s-m8s.io/schema/v2/kubernetes.schema.json",
   "title": "k8s-m8s Kubernetes window",
-  "description": "The Kubernetes minor versions the matrix covers: the latest three released minors, newest first.",
+  "description": "The Kubernetes minor versions the matrix covers: the latest four released minors, newest first.",
   "type": "object",
   "additionalProperties": false,
   "required": ["window", "source", "verified"],
   "properties": {
     "window": {
-      "description": "The latest three released Kubernetes minors, newest first.",
+      "description": "The latest four released Kubernetes minors, newest first.",
       "type": "array",
-      "minItems": 3,
-      "maxItems": 3,
+      "minItems": 4,
+      "maxItems": 4,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" }
     },

@@ -63,7 +63,7 @@ When a new Kubernetes minor is released, the daily workflow opens a pull request
 
 If the pull request is labelled `human-merge`, review it by hand:
 
-1. Open the release schedule data at the linked commit (`data/releases/schedule.yaml` in `kubernetes/website`), and confirm that the new minor is released, not just scheduled, and that the window is the latest three minors, newest first.
+1. Open the release schedule data at the linked commit (`data/releases/schedule.yaml` in `kubernetes/website`), and confirm that the new minor is released, not just scheduled, and that the window is the latest four minors, newest first.
 2. Check out the branch and run `python scripts/validate.py --strict`, `python scripts/generate.py` and `python -m unittest discover tests`.
 3. Read the generated matrix, as described above.
 4. Merge. The next daily run picks up claims that name the new minor; run `detect.yml` manually to get them sooner.
@@ -93,7 +93,7 @@ Anything not covered by these fields is shown as unknown.
 
 ## Scope
 
-In: Kubernetes compatibility of tool versions, for the latest three Kubernetes minors. Older data is kept as history.
+In: Kubernetes compatibility of tool versions, for the latest four Kubernetes minors. Older data is kept as history.
 
 Out for now: Helm chart versions, image lists, release-note summaries, tool-to-tool compatibility, pre-release Kubernetes versions, pre-release tool versions (release candidates, previews and development branches), cloud-provider extended support, community reports.
 

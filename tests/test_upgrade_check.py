@@ -34,7 +34,7 @@ SCRIPT = ROOT / "docs" / "javascripts" / "upgrade-check.js"
 PAGE = ROOT / "docs" / "upgrade-check.md"
 FIXTURE = ROOT / "tests" / "fixtures" / "upgrade-check" / "index.json"
 LEVELS = list(LEVEL_KEY)
-WINDOW = ["1.37", "1.36", "1.35"]
+WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 
 
 def scan(source):
@@ -109,7 +109,7 @@ class NoLevelLogicTest(unittest.TestCase):
 
     def test_it_reads_index_json_and_nothing_else(self):
         self.assertEqual(self.code.count("fetch("), 1)
-        self.assertIn("../data/v1/index.json", [text for _, text in self.strings])
+        self.assertIn("../data/v2/index.json", [text for _, text in self.strings])
         for forbidden in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "import(", "importScripts"):
             self.assertNotIn(forbidden, self.code, forbidden)
         self.assertFalse([text for _, text in self.strings if "://" in text])

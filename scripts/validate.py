@@ -35,12 +35,12 @@ def check_kubernetes(strict):
     errors = [f"{'/'.join(str(p) for p in err.absolute_path) or '(root)'}: {err.message}"
               for err in sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: list(e.absolute_path))]
     window = data.get("window") if isinstance(data, dict) else None
-    if not isinstance(window, list) or len(window) != 3:
-        return errors + ["window must list exactly three Kubernetes minors"]
+    if not isinstance(window, list) or len(window) != 4:
+        return errors + ["window must list exactly four Kubernetes minors"]
     if not all(isinstance(v, str) for v in window):
         return errors + ["window versions must be quoted strings"]
     ordered = sorted(window, key=version_key, reverse=True)
-    if len(set(window)) != 3:
+    if len(set(window)) != 4:
         errors.append("window versions must be unique")
     if strict and not data.get("verified"):
         errors.append("verified date is required in strict mode")

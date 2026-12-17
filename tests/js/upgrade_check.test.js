@@ -2,7 +2,7 @@
 //   node --test tests/js/upgrade_check.test.js
 // The fixture is tests/fixtures/upgrade-check/index.json (tests/test_upgrade_check.py checks it against the schema).
 // Where the site's data has been built (python scripts/generate.py, as in CI), the checks marked "built index"
-// also run on docs/data/v1/index.json.
+// also run on docs/data/v2/index.json.
 "use strict";
 
 const test = require("node:test");
@@ -13,7 +13,7 @@ const path = require("node:path");
 const core = require("../../docs/javascripts/upgrade-check.js");
 
 const FIXTURE = path.join(__dirname, "..", "fixtures", "upgrade-check", "index.json");
-const BUILT = path.join(__dirname, "..", "..", "docs", "data", "v1", "index.json");
+const BUILT = path.join(__dirname, "..", "..", "docs", "data", "v2", "index.json");
 
 function load(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -187,7 +187,7 @@ test("the summary with no version chosen, and with versions from the link that a
 
 test("built index: every level shown is the index's own cell object", (t) => {
   if (!fs.existsSync(BUILT)) {
-    t.skip("docs/data/v1/index.json is not built; run python scripts/generate.py");
+    t.skip("docs/data/v2/index.json is not built; run python scripts/generate.py");
     return;
   }
   const built = load(BUILT);

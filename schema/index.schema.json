@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.k8s-m8s.io/schema/v1/index.schema.json",
+  "$id": "https://docs.k8s-m8s.io/schema/v2/index.schema.json",
   "title": "k8s-m8s data index",
   "description": "Every tool, with links to its data and page, when it was last checked, and its compatibility matrix for the current Kubernetes window.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "attribution", "license", "license_url", "last_checked", "kubernetes", "tools"],
   "properties": {
-    "$schema": { "const": "https://docs.k8s-m8s.io/schema/v1/index.schema.json" },
+    "$schema": { "const": "https://docs.k8s-m8s.io/schema/v2/index.schema.json" },
     "attribution": {
       "description": "How to credit the data.",
       "type": "string"
@@ -39,8 +39,8 @@
         "window": {
           "description": "The Kubernetes minors the matrix covers, newest first.",
           "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
+          "minItems": 4,
+          "maxItems": 4,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/minor" }
         },

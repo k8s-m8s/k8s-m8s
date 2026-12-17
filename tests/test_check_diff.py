@@ -13,7 +13,7 @@ from check_diff import changed_paths, check_bookkeeping, check_claim, check_wind
 from helpers import HEADER, SHA_B, claim_findings, commit, entry, make_repo, releases, tool_text  # noqa: E402
 
 PATH = "data/tools/demo.yaml"
-KUBE = 'window: ["1.37", "1.36", "1.35"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "a" * 40 + "\nverified: 2026-11-01\n"
+KUBE = 'window: ["1.37", "1.36", "1.35", "1.34"]\nsource: https://kubernetes.io/releases/\nsource_commit: ' + "a" * 40 + "\nverified: 2026-11-01\n"
 
 
 def files(**overrides):
@@ -171,13 +171,13 @@ class ClaimGateTest(unittest.TestCase):
         self.assertTrue(any("source_commit" in p for p in check("claim", files(**{PATH: text}), items)))
 
 
-def window_roll(window=("1.38", "1.37", "1.36"), commit_sha="c" * 40, text=None):
+def window_roll(window=("1.38", "1.37", "1.36", "1.35"), commit_sha="c" * 40, text=None):
     """data/kubernetes.yaml after a roll, and its finding, as verify.py writes them."""
     listed = ", ".join(f'"{m}"' for m in window)
-    text = text or KUBE.replace('["1.37", "1.36", "1.35"]', f"[{listed}]").replace("a" * 40, commit_sha).replace(
+    text = text or KUBE.replace('["1.37", "1.36", "1.35", "1.34"]', f"[{listed}]").replace("a" * 40, commit_sha).replace(
         "2026-11-01", "2026-12-17")
     item = {"id": "kubernetes/window", "tool": "kubernetes", "version": "window", "class": "window", "fields": ["window"],
-            "old": {"window": ["1.37", "1.36", "1.35"], "source_commit": "a" * 40},
+            "old": {"window": ["1.37", "1.36", "1.35", "1.34"], "source_commit": "a" * 40},
             "new": {"window": list(window), "source_commit": commit_sha}}
     return text, [item]
 
@@ -192,8 +192,8 @@ class WindowGateTest(unittest.TestCase):
         self.assertEqual(self.check(*window_roll()), [])
 
     def test_anything_but_the_next_minor_is_refused(self):
-        for window in (("1.39", "1.38", "1.37"), ("1.36", "1.35", "1.34"), ("1.38", "1.36", "1.37"),
-                       ("1.38", "1.37"), ("1.38", "1.37", "1.36", "1.35"), ("1.38.0", "1.37", "1.36")):
+        for window in (("1.39", "1.38", "1.37", "1.36"), ("1.36", "1.35", "1.34", "1.33"), ("1.38", "1.36", "1.37", "1.35"),
+                       ("1.38", "1.37", "1.36"), ("1.38", "1.37", "1.36", "1.35", "1.34"), ("1.38.0", "1.37", "1.36", "1.35")):
             self.assertTrue(any("rolled forward" in p for p in self.check(*window_roll(window))), window)
 
     def test_only_the_window_file_may_change(self):
@@ -208,15 +208,16 @@ class WindowGateTest(unittest.TestCase):
 
     def test_the_finding_must_match_the_diff(self):
         kube, items = window_roll()
-        items[0]["new"]["window"] = ["1.38", "1.37", "1.35"]
+        items[0]["new"]["window"] = ["1.38", "1.37", "1.36", "1.34"]
         self.assertTrue(any("does not match" in p for p in self.check(kube, items)))
         self.assertTrue(any("one kubernetes/window finding" in p for p in self.check(kube, [])))
         self.assertTrue(any("one kubernetes/window finding" in p for p in self.check(kube, items * 2)))
 
     def test_rolled(self):
-        self.assertEqual(rolled(["1.37", "1.36", "1.35"]), ["1.38", "1.37", "1.36"])
-        self.assertEqual(rolled(["1.9", "1.8", "1.7"]), ["1.10", "1.9", "1.8"])
-        self.assertIsNone(rolled(["1.37", "1.35", "1.34"]))
+        self.assertEqual(rolled(["1.37", "1.36", "1.35", "1.34"]), ["1.38", "1.37", "1.36", "1.35"])
+        self.assertEqual(rolled(["1.9", "1.8", "1.7", "1.6"]), ["1.10", "1.9", "1.8", "1.7"])
+        self.assertIsNone(rolled(["1.37", "1.36", "1.34", "1.33"]))
+        self.assertIsNone(rolled(["1.37", "1.36", "1.35"]))  # the window is four minors
         self.assertIsNone(rolled("1.37"))
 
 

@@ -284,6 +284,13 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual([(i.id, i.sentences) for i in later[1:]], [(i.id, i.sentences) for i in self.items])
 
 
+class WindowChangeTest(unittest.TestCase):
+    def test_a_wider_window_only_adds(self):
+        short, sentences = changes.window_changes({"window": ["1.38", "1.37", "1.36"]},
+                                                  {"window": ["1.38", "1.37", "1.36", "1.35"]})
+        self.assertEqual((short, sentences), (["Kubernetes 1.35 added"], ["Kubernetes 1.35 added."]))
+
+
 class LimitTest(unittest.TestCase):
     """The page keeps the days and items it is meant to; the feed the newest items, however old."""
 
