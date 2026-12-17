@@ -3,6 +3,7 @@
 import datetime
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -206,8 +207,11 @@ class WindowRollTest(unittest.TestCase):
         window = window_from_schedule(SCHEDULE_138, today="2026-12-16")
         self.assertEqual(window, ["1.38", "1.37", "1.36"])
         with tempfile.TemporaryDirectory() as tmp:
+            # The real file's layout, but the window before the roll: the live window may already be rolled.
             path = Path(tmp) / "kubernetes.yaml"
-            shutil.copyfile(KUBERNETES_FILE, path)
+            text = KUBERNETES_FILE.read_text(encoding="utf-8")
+            path.write_text(re.sub(r"(?m)^window:.*$", 'window: ["1.37", "1.36", "1.35"]', text), encoding="utf-8")
+            self.assertEqual(load_yaml(path)["window"], ["1.37", "1.36", "1.35"])
             findings = []
             differences = verify.verify_window("claims", TODAY, findings, fetch=lambda: (window, "c" * 40), path=path)
             self.assertEqual(len(differences), 1)
