@@ -2,8 +2,9 @@ name: Merge automated pull requests
 
 # Merges automated pull requests that pass every gate in
 # docs/maintainers/automation.md: bookkeeping after a mechanical diff check,
-# claim changes after a confirmed review for the current head. Window pull
-# requests and anything labelled human-merge are never merged. Gates run with
+# claim changes after a confirmed review for the current head, window changes
+# once Kubernetes publishes the new minor's release. Anything labelled
+# human-merge is never merged. Gates run with
 # the read-only workflow token from main's checkout, reading the pull request
 # with git; the automation App's token is minted only for the final step.
 # Set the AUTOMERGE_ENABLED variable to anything but "true" to stop all merges.
