@@ -22,7 +22,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "3.4"
     stated:
       min: "1.27"
@@ -30,7 +30,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "3.3"
     stated:
       min: "1.27"
@@ -38,7 +38,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "3.2"
     stated:
       min: "1.27"
@@ -46,7 +46,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "3.1"
     stated:
       min: "1.27"
@@ -54,7 +54,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "3.0"
     stated:
       min: "1.27"
@@ -62,7 +62,7 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "2.12"
     stated:
       min: "1.27"
@@ -70,4 +70,4 @@ releases:
       wording: general compatibility
     source: https://github.com/Kong/developer.konghq.com/blob/main/app/kubernetes-ingress-controller/version-compatibility.md
     source_commit: 662f9e8ed9c78f2e5937c590c139ecfa556ec067
-    verified: 2026-12-17
+    verified: 2026-12-18
