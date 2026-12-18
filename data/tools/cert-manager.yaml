@@ -14,6 +14,15 @@ notes: >-
   compatible range and no testing claim. The recorded commit is from the website
   repository.
 releases:
+  - version: "1.22"
+    tested: ["1.34", "1.35", "1.36", "1.37"]
+    stated:
+      min: "1.34"
+      max: "1.38"
+      wording: Supported Kubernetes / OpenShift Versions
+    source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
+    source_commit: d76b399d60d88754630a35fccb4cc843dde997c8
+    verified: 2026-12-18
   - version: "1.21"
     tested: ["1.33", "1.34", "1.35", "1.36"]
     stated:
@@ -24,14 +33,13 @@ releases:
     source_commit: 7cd9bae272c587e9b738ff900e28e87f37022b3b
     verified: 2026-12-17
   - version: "1.20"
-    tested: ["1.32", "1.33", "1.34", "1.35"]
     stated:
       min: "1.32"
       max: "1.35"
-      wording: Supported Kubernetes / OpenShift Versions
+      wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
-    source_commit: 7cd9bae272c587e9b738ff900e28e87f37022b3b
-    verified: 2026-12-17
+    source_commit: d76b399d60d88754630a35fccb4cc843dde997c8
+    verified: 2026-12-18
   - version: "1.19"
     stated:
       min: "1.31"
