@@ -20,7 +20,7 @@ releases:
       wording: officially supported and tested
     source: https://github.com/kubernetes-sigs/kueue/blob/main/site/content/en/v0.21/docs/getting-started/installation.md
     source_commit: a931503c447dca9fb371c616d5299fc2d651b607
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.20"
     stated:
       min: "1.34"
@@ -28,4 +28,4 @@ releases:
       wording: officially supported and tested
     source: https://github.com/kubernetes-sigs/kueue/blob/main/site/content/en/v0.20/docs/getting-started/installation.md
     source_commit: eec1844a9f75dda7a3ed3acc16f17fe3824c9b38
-    verified: 2026-12-17
+    verified: 2026-12-18

@@ -27,7 +27,7 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.21/admin-guide/kubernetes-deployment.md
     source_commit: 91aa81e71de29841454afe140c22131efb76a363
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.20"
     stated:
       min: "1.32"
@@ -35,7 +35,7 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.20/admin-guide/kubernetes-deployment.md
     source_commit: efcc8770573cb7a979ec397656f5321b524d62b9
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.19"
     stated:
       min: "1.32"
@@ -43,7 +43,7 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.19/admin-guide/kubernetes-deployment.md
     source_commit: 192e04e10906abe1807dcc8955a204a35718084f
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.18"
     stated:
       min: "1.32"
@@ -51,7 +51,7 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.18/admin-guide/kubernetes-deployment.md
     source_commit: 975a97731c225f4195c40ab04ba16225554ef54b
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.17"
     stated:
       min: "1.32"
@@ -59,7 +59,7 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.17/admin-guide/kubernetes-deployment.md
     source_commit: a6b1acec50738dc75a43c817c7a624a837d46dff
-    verified: 2026-12-17
+    verified: 2026-12-18
   - version: "0.16"
     stated:
       min: "1.32"
@@ -67,4 +67,4 @@ releases:
       wording: minimum requirements
     source: https://github.com/kserve/website/blob/main/versioned_docs/version-0.16/admin-guide/kubernetes-deployment.md
     source_commit: 7f44f183b4a13d83013bf6ad0460b57cee600ade
-    verified: 2026-12-17
+    verified: 2026-12-18
