@@ -9,6 +9,16 @@ notes: >-
   cross-version testing or testing in other environments. Upstream names
   minors only, not patch versions.
 releases:
+  - version: "1.37"
+    tested: ["1.37"]
+    source: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/README.md#releases
+    source_commit: 2651198e1030863b733c9158b408613cdd48640c
+    verified: 2026-12-19
+  - version: "1.36"
+    tested: ["1.36"]
+    source: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/README.md#releases
+    source_commit: 2651198e1030863b733c9158b408613cdd48640c
+    verified: 2026-12-19
   - version: "1.35"
     tested: ["1.35"]
     source: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/README.md#releases
