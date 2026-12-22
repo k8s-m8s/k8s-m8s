@@ -18,7 +18,7 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
   - version: "1.15.1"
     stated:
       min: "1.27"
@@ -26,7 +26,7 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
   - version: "1.14.0"
     stated:
       min: "1.27"
@@ -34,7 +34,7 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
   - version: "1.13.0"
     stated:
       min: "1.27"
@@ -42,7 +42,7 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
   - version: "1.12.0"
     stated:
       min: "1.27"
@@ -50,7 +50,7 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
   - version: "1.11.0"
     stated:
       min: "1.27"
@@ -58,4 +58,4 @@ releases:
       wording: Supported Postgres & K8s versions
     source: https://github.com/zalando/postgres-operator#supported-postgres--k8s-versions
     source_commit: 80b7a074ada5221dc5eeac487c19faf810eb9cfe
-    verified: 2026-12-21
+    verified: 2026-12-22
