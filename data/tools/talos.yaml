@@ -25,7 +25,7 @@ releases:
       wording: Support Matrix
     source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.14/getting-started/support-matrix.mdx
     source_commit: 89209fdf4d4b2380d4434b7b8444549f1485b8c6
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.13"
     stated:
       min: "1.31"
@@ -33,7 +33,7 @@ releases:
       wording: Support Matrix
     source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.13/getting-started/support-matrix.mdx
     source_commit: 89209fdf4d4b2380d4434b7b8444549f1485b8c6
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.12"
     stated:
       min: "1.30"
@@ -41,7 +41,7 @@ releases:
       wording: Support Matrix
     source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.12/getting-started/support-matrix.mdx
     source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.11"
     stated:
       min: "1.29"
@@ -49,7 +49,7 @@ releases:
       wording: Support Matrix
     source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.11/getting-started/support-matrix.mdx
     source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.10"
     stated:
       min: "1.28"
@@ -57,4 +57,4 @@ releases:
       wording: Support Matrix
     source: https://github.com/siderolabs/docs/blob/main/public/talos/v1.10/getting-started/support-matrix.mdx
     source_commit: e6ab061f2bc9c7d469e2c7f2667b7220119ca95f
-    verified: 2026-12-22
+    verified: 2026-12-23

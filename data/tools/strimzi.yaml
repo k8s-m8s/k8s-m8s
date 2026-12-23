@@ -19,7 +19,7 @@ releases:
       wording: Kubernetes versions
     source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.4.x/documentation/shared/attributes.adoc
     source_commit: 44294b8061752592b47c557073386af55a8bcd4e
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.3"
     stated:
       min: "1.32"
@@ -27,7 +27,7 @@ releases:
       wording: Kubernetes versions
     source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.3.x/documentation/shared/attributes.adoc
     source_commit: 517a2a204441ec98b7b41c8f2d8551cb327d3bfc
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.2"
     stated:
       min: "1.30"
@@ -35,7 +35,7 @@ releases:
       wording: Kubernetes versions
     source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.2.x/documentation/shared/attributes.adoc
     source_commit: 750dda4f2aa7243ec1b34efa225ed75f55e5a830
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.1"
     stated:
       min: "1.30"
@@ -43,7 +43,7 @@ releases:
       wording: Kubernetes versions
     source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.1.x/documentation/shared/attributes.adoc
     source_commit: 7bf899fbd91ae71685bca2e60487ce7463be34f2
-    verified: 2026-12-22
+    verified: 2026-12-23
   - version: "1.0"
     stated:
       min: "1.30"
@@ -51,4 +51,4 @@ releases:
       wording: Kubernetes versions
     source: https://github.com/strimzi/strimzi-kafka-operator/blob/release-1.0.x/documentation/shared/attributes.adoc
     source_commit: 6d21795e13055e4e87f7df18879c78ff1143cc04
-    verified: 2026-12-22
+    verified: 2026-12-23
