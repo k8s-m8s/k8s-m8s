@@ -21,7 +21,7 @@ releases:
       wording: support matrix
     source: https://github.com/kubernetes-sigs/cluster-api/blob/main/docs/book/src/reference/versions.md#core-provider-cluster-api-controller
     source_commit: e8c8d8eb634f360124a95c01b0f02995236fd5d8
-    verified: 2026-12-24
+    verified: 2026-12-25
   - version: "1.14"
     stated:
       min: "1.33"
@@ -29,7 +29,7 @@ releases:
       wording: support matrix
     source: https://github.com/kubernetes-sigs/cluster-api/blob/main/docs/book/src/reference/versions.md#core-provider-cluster-api-controller
     source_commit: e8c8d8eb634f360124a95c01b0f02995236fd5d8
-    verified: 2026-12-24
+    verified: 2026-12-25
   - version: "1.13"
     stated:
       min: "1.32"
@@ -37,4 +37,4 @@ releases:
       wording: support matrix
     source: https://github.com/kubernetes-sigs/cluster-api/blob/main/docs/book/src/reference/versions.md#core-provider-cluster-api-controller
     source_commit: e8c8d8eb634f360124a95c01b0f02995236fd5d8
-    verified: 2026-12-24
+    verified: 2026-12-25
