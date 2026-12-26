@@ -20,7 +20,7 @@ releases:
       wording: Kubernetes compatibility
     source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.20/docs/reference/versions.md
     source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
-    verified: 2026-12-25
+    verified: 2026-12-26
   - version: "0.19"
     stated:
       min: "1.24"
@@ -28,7 +28,7 @@ releases:
       wording: Kubernetes compatibility
     source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.19/docs/reference/versions.md
     source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
-    verified: 2026-12-25
+    verified: 2026-12-26
   - version: "0.18"
     stated:
       min: "1.24"
@@ -36,7 +36,7 @@ releases:
       wording: Kubernetes compatibility
     source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.18/docs/reference/versions.md
     source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
-    verified: 2026-12-25
+    verified: 2026-12-26
   - version: "0.17"
     stated:
       min: "1.24"
@@ -44,7 +44,7 @@ releases:
       wording: Kubernetes compatibility
     source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.17/docs/reference/versions.md
     source_commit: 5b57312d7459d27586de2eb389c124853c19afaa
-    verified: 2026-12-25
+    verified: 2026-12-26
   - version: "0.16"
     stated:
       min: "1.24"
@@ -52,4 +52,4 @@ releases:
       wording: Kubernetes compatibility
     source: https://github.com/kubernetes-sigs/node-feature-discovery/blob/release-0.16/docs/reference/versions.md
     source_commit: 7a97673f898fba964313b3eb500db6ac558ed28b
-    verified: 2026-12-25
+    verified: 2026-12-26
