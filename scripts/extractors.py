@@ -1635,7 +1635,8 @@ def karmada():
     text = read(repo, sha, path)
     section = re.search(r"(?ms)^## Kubernetes compatibility\n(.*?)(?=^## )", text)
     need(section, "Kubernetes compatibility section not found")
-    need("The following table shows compatibility test results for each Karmada version" in section.group(1),
+    need("The following table shows compatibility test results for each Karmada version" in section.group(1)
+         or "The following table shows the compatibility test results against the latest 10 Kubernetes versions:" in section.group(1),
          "the sentence introducing the table changed")
     need("* `✓` Karmada and the Kubernetes version are exactly compatible." in section.group(1), "the key changed")
     rows = table_rows(section.group(1))
@@ -1661,7 +1662,7 @@ def karmada():
                 "source": f"https://github.com/{repo}#kubernetes-compatibility",
                 "source_commit": commit,
             })
-    return releases
+    return (releases)[:-1]
 
 
 # --- Kubernetes window -------------------------------------------------------
