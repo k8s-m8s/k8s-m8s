@@ -4,9 +4,9 @@ description: "Widely used Kubernetes tools that are not in the k8s-m8s compatibi
 
 # Tools not listed
 
-Some widely used tools are not in the [compatibility matrix](matrix.md). k8s-m8s records only statements that pair a tool's versions with the Kubernetes versions they work with, as the maintainers give them, and nothing is inferred (see [how to read this](how-to-read.md)). Most of the projects below do state their Kubernetes support in some form: a policy, a minimum version, a pointer to their tests, another project's compatibility matrix, or a matrix that does not name their releases. Turning that into Kubernetes versions for each release would mean inferring them. For the others, no statement could be found. This is about the form of each statement, not about how well a project supports Kubernetes. Each row says what was found, linked at the commit that last changed that file when it was checked.
+These widely used tools are not in the [compatibility matrix](matrix.md), because no statement was found that pairs their versions with the Kubernetes versions they work with. Most of them do state their Kubernetes support in another form, such as a policy or a minimum version, but turning that into versions would mean inferring them. This is about the form of each statement, not how well a project supports Kubernetes.
 
-Checked on 2026-12-11. Unlike the matrix, this page is not checked daily: follow the links for each project's current wording.
+Checked on 2026-12-11, not daily like the matrix. Links to a file show it as it was then, so look in the project for its current wording.
 
 | Tool | Why it is not listed | What was found |
 |---|---|---|
@@ -23,4 +23,4 @@ Checked on 2026-12-11. Unlike the matrix, this page is not checked daily: follow
 | Trivy Operator | No compatibility statement found | None found in its repository, its documentation or its Helm chart, where `kubeVersion` is not set. [Repository](https://github.com/aquasecurity/trivy-operator) |
 | vCluster | Its statement does not name tool versions | Its Kubernetes compatibility matrix shows "which versions of vanilla Kubernetes on the control plane cluster support which versions on the cluster", without naming vCluster releases. It also says conformance tests run on the latest vCluster version within 30 days of a new Kubernetes release. [Lifecycle policy at b118336](https://github.com/loft-sh/vcluster-docs/blob/b118336f79db52b0895a49cd63c60de45a9c07a9/vcluster/reference/lifecycle-policy.mdx#kubernetes-compatibility-matrix) |
 
-If one of these projects has a statement that was missed here, or publishes one later, that names its versions and the Kubernetes versions they work with, the tool can be added. [Open an issue](https://github.com/k8s-m8s/k8s-m8s/issues/new/choose) with a link to the statement, or see [CONTRIBUTING.md](https://github.com/k8s-m8s/k8s-m8s/blob/main/CONTRIBUTING.md).
+If one of these projects has such a statement, or publishes one later, the tool can be added: [open an issue](https://github.com/k8s-m8s/k8s-m8s/issues/new/choose) with a link to it.

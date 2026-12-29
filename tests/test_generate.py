@@ -81,6 +81,22 @@ class ToolPageTest(unittest.TestCase):
         self.assertIn("changed or could not be read", page)
         self.assertNotIn("waiting for review", page)  # it may have merged already; the page can't know
 
+    def test_the_note_opens_what_upstream_states_after_the_first_table(self):
+        note = "The README lists the versions."
+        page = tool_page({**tool(), "notes": note}, WINDOW)
+        self.assertEqual(page.count(note), 1)
+        self.assertLess(page.index("| Alpha version |"), page.index(note))
+        self.assertTrue(section(page, "What upstream states").strip().startswith(note))
+
+    def test_the_note_is_still_shown_when_no_version_is_current(self):
+        note = "The README lists the versions."
+        gone = {**tool(), "notes": note}
+        for entry in gone["releases"]:
+            entry["delisted"] = "2026-12-01"
+        page = tool_page(gone, WINDOW)
+        self.assertEqual(page.count(note), 1)
+        self.assertLess(page.index(note), page.index("## No longer listed upstream"))
+
     def test_the_table_has_no_per_row_date(self):
         table = provenance_table(tool()["releases"])
         self.assertNotIn("Verified", table)
