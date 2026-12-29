@@ -713,8 +713,9 @@ def aws_load_balancer_controller():
 
 @extractor("haproxy-kubernetes-ingress")
 def haproxy_kubernetes_ingress():
-    """The lifecycle table's "*k8s min" and "*k8s max" columns, which its note says list only
-    the Kubernetes versions thoroughly tested with each release line. A row is read once its
+    """The lifecycle table's Kubernetes versions, which its note says list only the versions
+    thoroughly tested with each release line: every minor in the "*k8s versions" column, or the
+    range from "*k8s min" to "*k8s max" where the table has those columns. A row is read once its
     .0 release is tagged. The GA, EOL and HAProxy columns are not recorded."""
     repo, path = "haproxytech/kubernetes-ingress", "documentation/lifecycle.md"
     sha = commit_sha(repo)
@@ -722,18 +723,22 @@ def haproxy_kubernetes_ingress():
     need("for specific version of controller, only k8s versions that are thoroughly tested with that version are listed"
          in text, "the note on tested versions changed")
     rows = table_rows(text)
-    need(rows and rows[0] == ["Version", "GA", "EOL", "HAProxy", "*k8s min", "*k8s max"], "table header changed")
+    need(rows and rows[0][:4] == ["Version", "GA", "EOL", "HAProxy"]
+         and rows[0][4:] in (["*k8s versions"], ["*k8s min", "*k8s max"]), "table header changed")
+    listed = rows[0][4:] == ["*k8s versions"]
     commit = file_commit(repo, sha, path)
     releases = []
     for row in rows[2:]:
         version = re.fullmatch(r"\d+\.\d+", plain(row[0]))
-        need(version and len(row) == 6 and all(re.fullmatch(r"1\.\d+", cell) for cell in row[4:]),
+        cells = re.split(r",\s*", row[4]) if listed and len(row) == 5 else row[4:]
+        need(version and len(row) == len(rows[0]) and all(re.fullmatch(r"1\.\d+", cell) for cell in cells),
              f"unexpected row {row[:1] + row[4:]}")
+        need(not listed or len(set(cells)) == len(cells), f"a Kubernetes version is listed twice in {row[:1] + row[4:]}")
         if not has_tag(repo, f"v{version.group(0)}.0"):
             continue  # announced, not released yet
         releases.append({
             "version": version.group(0),
-            "tested": minor_range(row[4], row[5]),
+            "tested": sorted(cells, key=version_key) if listed else minor_range(cells[0], cells[1]),
             "source": f"https://github.com/{repo}/blob/master/{path}",
             "source_commit": commit,
         })
