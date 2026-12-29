@@ -291,6 +291,60 @@ class WindowChangeTest(unittest.TestCase):
         self.assertEqual((short, sentences), (["Kubernetes 1.35 added"], ["Kubernetes 1.35 added."]))
 
 
+class ManyAddedTest(unittest.TestCase):
+    """Versions one commit adds are named one by one up to ADDED_MAX, and counted in one sentence above it."""
+
+    KEPT = entry("1.0", stated=stated("1.30", "1.34"))
+
+    def added(self, count):
+        return [entry(f"1.{n}", tested=["1.37"]) for n in range(count, 0, -1)]
+
+    def test_few_are_named_with_their_claims(self):
+        count = changes.ADDED_MAX
+        short, sentences = changes.tool_changes({"releases": [self.KEPT]}, {"releases": [*self.added(count), self.KEPT]})
+        self.assertEqual(short, [f"1.{n} added" for n in range(count, 0, -1)])
+        self.assertEqual(sentences, [f"1.{n} added: tested on 1.37." for n in range(count, 0, -1)])
+
+    def test_many_are_counted_and_other_changes_still_listed(self):
+        count = changes.ADDED_MAX + 1
+        before = [entry("0.9", tested=["1.35"]), entry("0.8", tested=["1.34"]), entry("0.7", tested=["1.33"])]
+        after = [*self.added(count), entry("0.9", tested=["1.35", "1.36"]),
+                 entry("0.8", tested=["1.34"], delisted="2026-11-02"), entry("0.6", delisted="2026-01-01")]
+        short, sentences = changes.tool_changes({"releases": before}, {"releases": after})
+        self.assertEqual(short, [f"{count} versions added", "0.9 claims changed", "0.8 no longer listed",
+                                 "earlier release 0.6 recovered", "0.7 removed from the data"])
+        self.assertEqual(sentences, [
+            f"{count} versions added, 1.1 to 1.{count}; the tool page lists what upstream states for each.",
+            "0.9: tested on 1.36 added.",
+            "0.8 no longer listed upstream; its last values stay on the tool page.",
+            "Earlier release 0.6 recovered from upstream's history.",
+            "0.7 removed from the data; the linked change says why.",
+        ])
+
+    def test_versions_sort_as_versions_and_bands_by_their_ends(self):
+        self.assertEqual(changes.span([entry("1.9"), entry("1.10"), entry("1.2")]), "1.2 to 1.10")
+        first, last = {"version_range": {"min": "0.10", "max": "0.12"}}, {"version_range": {"min": "2.0", "max": "2.3"}}
+        self.assertEqual(changes.span([last, entry("1.0"), first]), "0.10 to 2.3")
+        first, last = {"version_range": {"max": "0.12"}}, {"version_range": {"min": "2.0"}}
+        self.assertEqual(changes.span([last, entry("1.0"), first]), "0.12 and earlier to 2.0 and later")
+
+    def test_the_page_and_the_feed_show_the_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Repo(Path(tmp) / "repo")
+            repo.commit("Initial release", day(1), {"data/kubernetes.yaml": kubernetes(),
+                                                    "data/tools/alpha.yaml": tool_text("alpha", [self.KEPT])})
+            sha = repo.commit("alpha: read every release line (#2)", day(2), {
+                "data/tools/alpha.yaml": tool_text("alpha", [*self.added(33), self.KEPT])})
+            _, page, feed = changes.build(repo.path, {"alpha"})
+        sentence = "33 versions added, 1.1 to 1.33; the tool page lists what upstream states for each."
+        self.assertIn(f"- **[Alpha](tools/alpha.md)**: {sentence} ([#2]", page)
+        first = ET.fromstring(feed).find(f"{ATOM}entry")
+        self.assertEqual(first.findtext(f"{ATOM}id"), f"{changes.TAG}{sha}/alpha")
+        self.assertEqual(first.findtext(f"{ATOM}updated"), "2026-11-02T12:00:00Z")
+        self.assertEqual(first.findtext(f"{ATOM}title"), "Alpha: 33 versions added")
+        self.assertEqual(first.findtext(f"{ATOM}summary"), sentence)
+
+
 class LimitTest(unittest.TestCase):
     """The page keeps the days and items it is meant to; the feed the newest items, however old."""
 
