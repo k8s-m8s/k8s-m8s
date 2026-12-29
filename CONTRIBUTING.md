@@ -85,6 +85,7 @@ Anything not covered by these fields is shown as unknown.
 - Version strings are always quoted in YAML (`"1.19"`, not `1.19`).
 - Dates are ISO 8601 (`2026-11-15`).
 - `docs/matrix.md`, `docs/tools/`, `docs/data/`, `docs/schema/`, `docs/changes.md` and `docs/feed.xml` are generated; never edit them by hand.
+- Docs: state each fact on one page and link to it from the others. The home page and README only say what this is and where to go.
 - Do not add project logos or trademarks.
 - Python: standard library plus PyYAML and jsonschema only. Keep scripts small.
 - The site's JavaScript (`docs/javascripts/`): plain scripts with no dependencies and no build step. They read the published JSON and never work out a claim level. Test with `node --test tests/js/upgrade_check.test.js`.
