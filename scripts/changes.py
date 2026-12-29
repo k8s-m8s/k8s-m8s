@@ -425,13 +425,9 @@ def page(available, newest, start, items, page_days=PAGE_DAYS, page_max=PAGE_MAX
         parts.append("This build was made without the repository's history, so it lists no changes.\n")
         return "\n".join(parts)
     parts.append(
-        "Changes to the published data, newest first: tool versions added, claims changed, rows upstream no "
-        "longer lists, tools added, and Kubernetes versions added to or removed from the matrix. The daily "
-        "check also records each day that every upstream source was read again; those updates are not listed.\n"
-    )
-    parts.append(
-        "Each date is when the change was published here, after its review. Upstream may have made it a day or "
-        "more earlier: each change links to its pull request, which links the upstream source. "
+        "Tool versions added, claims changed, rows upstream no longer lists, tools added, and Kubernetes versions "
+        "added to or removed from the matrix, newest first. Each date is when the change was published here, "
+        "which can be a day or more after upstream made it. "
         f"The [Atom feed](feed.xml) has the latest {feed_max} changes.\n"
     )
     shown = sorted((i for i in items if i.day >= start), key=lambda i: i.day, reverse=True)[:page_max]

@@ -6,11 +6,9 @@ hide:
 
 # Upgrade check
 
-Pick the Kubernetes version you're moving to and the tools you run, and optionally the version of each. This page shows what their maintainers have stated about those combinations, from the same data as the [compatibility matrix](matrix.md).
+Pick the Kubernetes version you're moving to and the tools you run, and optionally the version of each, to see what their maintainers have stated. The data is the same as in the [compatibility matrix](matrix.md).
 
-Each result shows what the tool's maintainers have stated:
-
-<ul class="k8s-key"><li><span class="k8s-level k8s-tested">tested</span> they state they tested it</li><li><span class="k8s-level k8s-stated">stated</span> they state it is supported or expected to work, without saying they tested it</li><li><span class="k8s-level k8s-unsupported">unsupported</span> they state it does not work or is not supported</li><li><span class="k8s-level k8s-unknown">unknown</span> they say nothing that covers it, which does not mean it is incompatible</li></ul>
+<ul class="k8s-key"><li><span class="k8s-level k8s-tested">tested</span> they tested it</li><li><span class="k8s-level k8s-stated">stated</span> supported or expected to work, but not said to be tested</li><li><span class="k8s-level k8s-unsupported">unsupported</span> not supported or does not work</li><li><span class="k8s-level k8s-unknown">unknown</span> nothing stated, which does not mean incompatible</li></ul>
 
 [How to read this](how-to-read.md) explains each level in full.
 
