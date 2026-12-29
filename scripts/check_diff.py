@@ -37,8 +37,8 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import _Loader, dump_releases, ordered, release_label  # noqa: E402
+from findings import snapshot  # noqa: E402
 from validate import is_under  # noqa: E402
-from verify import snapshot  # noqa: E402
 
 MAX_ENTRIES = 10
 MAX_REMOVALS = 2

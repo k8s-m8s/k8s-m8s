@@ -1,10 +1,64 @@
-"""The machine-readable findings block embedded in automated pull request bodies."""
+"""Findings: how a difference from upstream is described, and the machine-readable block of them in
+automated pull request bodies.
+
+Kept apart from verify.py so that scripts in jobs that hold secrets can use it without loading the
+parsers in extractors.py.
+"""
 
 import json
 import re
 
+from common import version_key
+
+CLAIM_FIELDS = ("tested", "stated", "unsupported", "source")
 MARKER = "<!-- k8s-m8s-findings -->"
 _BLOCK = re.compile(re.escape(MARKER) + r"\s*```json\n(.*?)\n```", re.S)
+
+
+def claims(release):
+    """The parts of a release entry that must match upstream, in comparable form."""
+    result = {field: release.get(field) for field in CLAIM_FIELDS if release.get(field)}
+    if "tested" in result:
+        result["tested"] = sorted(result["tested"], key=version_key)
+    return result
+
+
+def snapshot(release):
+    """An entry as a finding shows it: its key, claims, commit and delisted date."""
+    if release is None:
+        return None
+    key = {"version": release["version"]} if "version" in release else {"version_range": release["version_range"]}
+    extra = {k: release[k] for k in ("source_commit", "delisted") if k in release}
+    return {**key, **claims(release), **extra}
+
+
+def changed_fields(old, new):
+    old, new = old or {}, new or {}
+    return [f for f in (*CLAIM_FIELDS, "delisted") if old.get(f) != new.get(f)]
+
+
+def finding(tool, label, cls, message, old=None, new=None, fields=None, reason=None, removal=False, removed_commit=None):
+    """One classified finding. A removal (an entry becoming delisted) also names
+    `removed_commit`: the upstream commit where the row is gone, or None if no
+    commit read today shows it."""
+    after = new or old or {}
+    result = {
+        "id": f"{tool}/{label}",
+        "tool": tool,
+        "version": label,
+        "class": cls,
+        "fields": fields if fields is not None else changed_fields(old, new),
+        "source": after.get("source"),
+        "source_commit": after.get("source_commit"),
+        "old": old,
+        "new": new,
+        "message": message,
+    }
+    if removal:
+        result["removed_commit"] = removed_commit
+    if reason:
+        result["reason"] = reason
+    return result
 
 
 def render(findings):

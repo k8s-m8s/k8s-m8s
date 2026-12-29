@@ -19,7 +19,7 @@ import json
 import sys
 
 from common import TOOLS_DIR, load_window, load_yaml, minor_of, ordered, release_label, write_releases
-from verify import finding, snapshot
+from findings import finding, snapshot
 
 
 def main():
