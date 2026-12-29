@@ -61,8 +61,10 @@ def finding(tool, label, cls, message, old=None, new=None, fields=None, reason=N
     return result
 
 
-def render(findings):
-    return f"{MARKER}\n```json\n{json.dumps(findings, indent=2, sort_keys=True)}\n```\n"
+def render(findings, compact=False):
+    """The block for a pull request body. compact puts it on one line, for a repair's many entries."""
+    form = {"separators": (",", ":")} if compact else {"indent": 2}
+    return f"{MARKER}\n```json\n{json.dumps(findings, sort_keys=True, **form)}\n```\n"
 
 
 def parse(body):

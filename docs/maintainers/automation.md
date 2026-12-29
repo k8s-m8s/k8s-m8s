@@ -13,6 +13,7 @@ How k8s-m8s keeps its data in step with upstream without routine maintainer work
 | `detect.yml`<br>Detect upstream changes | Dispatched daily at 05:43 UTC, manual | The only workflow that reads every upstream source: each tool's compatibility statement and Kubernetes' release schedule (`verify.py --claims-only`). Opens one claim pull request per tool, a window pull request, and `needs-human` issues, and closes them when they no longer apply. From the same reading it opens one bookkeeping pull request, which refreshes `verified` and moved `source_commit` values on entries that still match. |
 | `validate.yml`<br>Validate data | Every pull request, push to `main`, manual | Validates the data, runs the tests (including the upgrade check's JavaScript, with `node --test`) and builds the site. No secrets, read-only. The only workflow that runs pull request code. |
 | `review.yml`<br>Review claim changes | After `validate.yml` on `automated/claim/**`, daily at 07:13 UTC, manual | Claude checks each claim change against the upstream file at the recorded commit; `k8s-m8s-reviewer[bot]` posts the verdict. |
+| `repair.yml`<br>Repair parsers | After `detect.yml`, manual | When an upstream page changed format, Claude proposes a new version of the one parser that stopped, and scripts test it: see [Parser repairs](#parser-repairs). Does nothing on other days. |
 | `automerge.yml`<br>Merge automated pull requests | After `validate.yml` or `review.yml`, on reviewer comments, dispatched at 08:15, 14:15 and 20:15 UTC, manual | Checks the [merge gates](#merge-gates), then merges, comments, or labels the pull request `human-merge`. |
 | `pages.yml`<br>Deploy site | Push to `main`, manual | Builds and deploys the site. Each day's bookkeeping merge deploys that day's "Upstream last checked" date. |
 | `codeql.yml`<br>CodeQL | Pull requests unless every change is under `data/`, push to `main`, weekly, manual | Code scanning of the Python scripts, the site's JavaScript and the workflows. No secrets; it can read the code and upload results. Builds and runs nothing (build-mode none). |
@@ -26,12 +27,13 @@ detect.yml reads every upstream source once
   ├─ a tool's claim changed           → claim pull request       (automated/claim/<tool>)
   ├─ Kubernetes released a new minor  → window pull request      (automated/window)
   ├─ everything else still matches    → bookkeeping pull request (automated/bookkeeping): "checked today" dates
-  └─ something couldn't be read       → needs-human issue
+  ├─ a page changed format            → parser-repair issue, then repair.yml (automated/repair/<tool>)
+  └─ something else couldn't be read  → needs-human issue
 ```
 
 The review and the merge gates make only a few requests of their own, about the pull request in front of them.
 
-Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-human`. `publish_findings.py` creates any that are missing.
+Labels: `claim-change`, `window-change`, `bookkeeping`, `human-merge`, `needs-human`, `parser-repair`. `publish_findings.py` creates any that are missing.
 
 ## Who checks what
 
@@ -44,7 +46,7 @@ A claim change passes three separate checks before it can merge. Each one catche
 | Reliable at | Doing the same thing daily, at no cost | Meaning: tables, footnotes, headings, tested vs stated | Mechanical rules, exactly |
 | Blind spot | Anything its patterns don't anticipate | Not reproducible run to run, so it never changes data itself | Meaning |
 
-**Detect** has a hand-written parser for each tool in `scripts/extractors.py`. If upstream changes so much that the parser can't read it, it raises an error, which becomes a `needs-human` issue. A subtler change can give a tidy, plausible change that is wrong, with no error at all. For example:
+**Detect** has a hand-written parser for each tool in `scripts/extractors.py`. If upstream changes so much that the parser can't read it, it raises an error, which becomes an issue and starts a [repair](#parser-repairs). A subtler change can give a tidy, plausible change that is wrong, with no error at all. For example:
 
 - the table gains a column, and the parser reads the wrong one;
 - a footnote says a version was not tested, and the parser ignores footnotes;
@@ -59,10 +61,10 @@ Claude checks changes; it doesn't detect them. Detection has to be reproducible,
 
 | Identity | Kind and permissions | Used by | Can do |
 |---|---|---|---|
-| `k8s-m8s-automation[bot]` | GitHub App. Contents, Pull requests and Issues read and write; Actions, Checks and Metadata read. **No Workflows permission**, so it can't change files under `.github/workflows/` | The publish steps of `detect.yml`, and the act step of `automerge.yml` | Push `automated/*` branches, open pull requests and issues, label, comment, close, merge. |
+| `k8s-m8s-automation[bot]` | GitHub App. Contents, Pull requests and Issues read and write; Actions, Checks and Metadata read. **No Workflows permission**, so it can't change files under `.github/workflows/` | The publish steps of `detect.yml` and `repair.yml`, and the act step of `automerge.yml` | Push `automated/*` branches, open pull requests and issues, label, comment, close, merge. |
 | `k8s-m8s-reviewer[bot]` | GitHub App. Pull requests read and write, and Metadata read; nothing else | The post step of `review.yml` | Comment on pull requests. |
 | `k8s-m8s-dispatch[bot]` | GitHub App. Actions read and write, and Metadata read; **nothing else** | The [dispatch scheduler](#the-dispatch-scheduler), outside GitHub | Start `detect.yml` and `automerge.yml` on `main` with `workflow_dispatch`. The same permission also lets it cancel and re-run runs, enable and disable workflows, and delete run logs, artifacts and caches. It can't read or change code, data, pull requests, issues, secrets or variables. |
-| Claude | `anthropics/claude-code-action`, authenticated with a Claude Code OAuth token | The review step of `review.yml` | Read files in the job workspace. Returns its verdict as structured output. No GitHub writes. |
+| Claude | `anthropics/claude-code-action`, authenticated with a Claude Code OAuth token | The review step of `review.yml`, and the propose step of `repair.yml` | Read files in the job workspace. Returns its verdict or proposal as structured output. No GitHub writes. |
 | Maintainers | People | Everything else | Everything except bypassing the `main` and `automated` rulesets. |
 
 | Environment | Secrets | Variables | Deployment branches |
@@ -147,6 +149,26 @@ The settings are under **Settings → Actions → General → Actions permission
 6. `post_review.py render` accepts the verdict only if it matches the schema with exactly one row per finding, no reason contains a marker or looks like a credential, and Claude's session log shows only Read, Glob, Grep and the structured output tool, reading only `context/`, `upstream/`, `rules/` or the instructions file. The head SHA in the marker comes from `context/pr.json`, never from Claude. Reasons are HTML-escaped.
 7. Only then is the reviewer App's token minted, with `permission-pull-requests: write`, and `post_review.py post` posts the comment.
 
+## Parser repairs
+
+When a page changes format, `detect.yml` opens an issue labelled `parser-repair`, and `repair.yml` starts as soon as that run ends. It takes one tool per run, the one that has waited longest:
+
+1. **prepare** (no secrets) runs the parser again, and collects the error, the page, and the nearest version of it that the parser can read.
+2. **propose**: Claude, with the same tools as [the review](#the-review), follows [claude-repair.md](claude-repair.md). It returns a new version of the parser, or declines.
+3. **try** (no secrets) is the only job in this workflow that runs the proposed code. A repair passes only if:
+    - only that tool's parser changes: its function, and the functions and constants named after it;
+    - the code stays within what `scripts/parser_check.py` allows, checked before any of it runs: no imports, files, environment or network beyond the shared helpers, and no way to hide a changed page;
+    - it reads the page and returns valid entries;
+    - on every other version of the page, up to 20 back, that the current parser can read, it returns the same entries;
+    - with every Kubernetes version on the page raised by 60, it returns the same entries raised by 60, so it takes them from the page and none is written into the code.
+4. **publish** checks the code again without running it, and opens a pull request that changes only `scripts/extractors.py`. A maintainer merges it.
+
+A repair that fails is explained in a comment on the issue, and tried again after the next daily run. The issue is relabelled `needs-human` if Claude declines, if a repair is closed by hand, or after 3 days without a repair pull request. If the parser reads the page again in the meantime, the daily run closes the issue and any open repair.
+
+A maintainer decides on a repair that writes a version number into the code. Two parsers always go to a maintainer: Flux's reads release notes, which have no history to test on, and Kyverno's reads the page's own history.
+
+A repair changes no data. Once it is merged, the next daily run reads the page with it, closes the issue, and opens a claim pull request if any claim changed.
+
 ## Merge gates
 
 `automerge.yml` checks `AUTOMERGE_ENABLED` first. The gates run with the read-only workflow token, from the `main` checkout, reading the pull request with `git fetch` and `git show`. The automation App's token is minted only if there is something to do.
@@ -194,11 +216,11 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 
 ## Routine operations
 
-**Pause all automation.** Set `AUTOMERGE_ENABLED` to `false`, which stops every automated merge. Then disable `review.yml` (and, if needed, `detect.yml`) in the Actions tab. A disabled workflow can't be dispatched either, so the dispatch scheduler's runs then fail harmlessly.
+**Pause all automation.** Set `AUTOMERGE_ENABLED` to `false`, which stops every automated merge. Then disable `review.yml` and `repair.yml` (and, if needed, `detect.yml`) in the Actions tab. A disabled workflow can't be dispatched either, so the dispatch scheduler's runs then fail harmlessly.
 
 **Revert a bad merge.** Revert the squash commit through a pull request. If upstream still says the same thing, the next daily run opens the claim pull request again, and it goes through the review again.
 
-**A `needs-human` issue.** Fix the extractor or the data in a pull request, as for any other change. The issue closes itself on the first daily run where the problem is gone.
+**A `needs-human` issue.** Fix the extractor or the data in a pull request, as for any other change. The issue closes itself on the first daily run where the problem is gone. An issue labelled only `parser-repair` needs nothing yet. To have Claude try again, run `repair.yml` with the tool's name.
 
 **A pull request labelled `human-merge`.** Its comment or description gives the reason. For a window pull request, follow the window roll runbook in `CONTRIBUTING.md`. For a removal, check both linked commits: the row is listed at the first and gone at the second. If the reason is "still waiting after 24 hours", fix what it waits for: re-run the review (`review.yml` with the pull request number) or the check, or renew the token, then remove the label.
 
@@ -208,6 +230,8 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 - App private keys don't expire. Rotate a key by generating a new one in the App's settings, replacing the environment secret, then deleting the old key. For the dispatch App, replace the key held by the dispatch scheduler.
 
 **Rehearse end to end.** Run `detect.yml` manually with the `fixture` input set to a tool name (for example `velero`). With `fixture_kind` `claim`, it opens a `[test fixture]` claim pull request that adds a `tested` patch version upstream does not state (`<newest minor>.99`). With `removal`, it marks the newest entry delisted, naming as the commit where the row is gone a commit that still lists it. Either way the review must mark it `mismatch`, and `automerge.yml` must say "Not merging" (or "Would not merge" in dry run) and add `human-merge`. Gate 9 refuses a fixture even if the review were wrong. Close the pull request afterwards. The next `detect.yml` run deletes its branch, as it does for any automated branch whose pull request was closed by hand.
+
+**Rehearse a repair.** Run `repair.yml` with a tool's name and `fixture` on. It goes back to the newest version of the tool's page that today's parser can't read, and has Claude repair the parser for it. With `publish` off it stops after the tests, with the result in the `try` job's log. Otherwise it opens a `[test fixture]` pull request. Close that one afterwards.
 
 **Update the actions.** Dependabot proposes action and pip updates monthly, grouped. They never merge automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run the fixture rehearsal.
 
@@ -223,8 +247,10 @@ Why some parts work the way they do:
 - **Claim pull requests are written with `verify.py --claims-only`.** `--apply` refreshes `verified` on every entry, which would make a claim pull request touch the whole file and change every day. So `detect.yml` writes its one reading two ways: the claim changes, and with `--bookkeeping-out` what `--write` would make of it. A second reading would double the run's GitHub API requests, against the 1,000 an hour the workflow token allows.
 - **Bookkeeping leaves out tools with a change or problem waiting.** Refreshing a tool's file while its claim pull request is open would conflict with it: the claim pull request would be rebuilt and reviewed again every day, and might never merge. Those tools keep their older date, which the site shows as a warning. A failed bookkeeping step never stops the claim changes; that day's dates are just not refreshed.
 - **"Upstream last checked" comes from the data.** Each tool page shows the newest `verified` date of its current entries. That date covers the whole page: an entry only gets one from a complete, successful read of its tool, in which every other entry matched too or was changed by the same claim change. A change that only delists rows dates no current entry, so its tool catches up on the next daily check. The matrix shows the date most tools share, which is the latest daily check that completed, and names up to three tools behind it (more are only counted). It is not the newest date of any tool: a claim change merged on a day whose bookkeeping did not would otherwise make every other tool look behind.
-- **Automated pull requests contain only data files.** The generated pages (`docs/matrix.md`, `docs/tools/`), the JSON downloads (`docs/data/`) and the published schemas (`docs/schema/`) are not committed.
+- **Automated pull requests contain only data files,** except a repair, which contains only `scripts/extractors.py`. The generated pages (`docs/matrix.md`, `docs/tools/`), the JSON downloads (`docs/data/`) and the published schemas (`docs/schema/`) are not committed.
 - **The changes page and its feed come from the git history, not from a committed changelog,** which the merge gates would refuse, because they allow only data files. `docs/changes.md` and `docs/feed.xml` are generated by comparing the data before and after each commit on `main`. Bookkeeping commits list nothing. `pages.yml` checks out the full history and builds with `--require-history`, so it fails rather than publishing an empty page. `validate.yml` keeps its shallow checkout: there the page only says the history is missing.
+- **A repair may only use the code the parsers already use.** Its author reads a page anyone upstream can edit, and the result runs every day, also on maintainers' machines. An allowlist of names, methods and statements is stricter than looking for dangerous ones, and every hand-written parser fits it.
+- **`repair.yml` gets Claude's proposal as a job output,** because jobs that hold secrets may not upload artifacts (rule 4).
 - **Findings have one id per entry,** `<tool>/<version>`.
 - **The review reads the tool's notes.** They say which part of the source the data records and how upstream publishes it. For example, a table may show only the latest patch release of each minor, so an older patch row disappears when a newer one arrives. Without them, the review can't tell a superseded row from one that moved. They state what the data should hold, not how the parser reads it, so the review stays independent of the parser and can still catch one that reads the wrong table. They come from `main`, and gate 4 keeps a claim pull request from changing them.
 - **A removal names the commit where the row is gone.** `removed_commit` is the commit at which upstream's statement was read without the row (for a row read from upstream's history, the commit that replaced it). It is evidence for the review, never written to the data. When no commit read that day shows the removal (for example, the whole source file is gone), it is empty and gate 4 leaves the change to a maintainer.
