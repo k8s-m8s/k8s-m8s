@@ -9,7 +9,8 @@ commits list nothing.
 Each item is what one commit changed for one tool (or for the window), dated by the commit: when the change was
 published here, not when upstream made it. A delisted patch release that a newer patch release replaced is named
 as such, as on the tool pages (CONTRIBUTING.md rule 8). An entry whose key changed (a renamed version, a split
-band) shows as removed and added: why is for the pull request to say, not for this script to guess.
+band) shows as removed and added: why is for the pull request to say, not for this script to guess. A commit that
+adds many versions of one tool gets one sentence for them, not one each.
 
 Nothing depends on the build date, so a rebuild at the same commit writes identical files. Without the history
 (a shallow clone, or no git), the page says so and the feed has no entries.
@@ -40,6 +41,7 @@ from common import (
 PAGE_DAYS = 90  # the page lists the changes of this many days, up to the newest commit to data/
 PAGE_MAX = 200  # and at most this many items
 FEED_MAX = 50  # the feed has the newest this many items, however old
+ADDED_MAX = 5  # versions one commit adds to a tool are named one by one up to this many, and counted above it
 
 _PROJECT = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["project"]
 SITE_URL, REPO_URL = _PROJECT["site_url"], _PROJECT["repo_url"]
@@ -115,6 +117,14 @@ def names(releases):
     return and_list(version_cell(r) for r in sorted(releases, key=release_key))
 
 
+def span(releases):
+    """The oldest and newest version the entries name: "0.21 to 1.16". A band counts from its first to its last."""
+    def end(release, side):
+        return release.get("version_range", {}).get(side) or version_cell(release)
+
+    return f"{end(min(releases, key=release_key), 'min')} to {end(max(releases, key=release_key), 'max')}"
+
+
 def unsupported_items(release):
     return [i if isinstance(i, str) else format_range(i) for i in release.get("unsupported", [])]
 
@@ -184,8 +194,12 @@ def tool_changes(before, after):
         return sorted((side[label] for label in labels), key=release_key, reverse=True)
 
     added, kept = newest_first(new.keys() - old.keys(), new), newest_first(new.keys() & old.keys(), new)
-    for release in added:
-        if "delisted" not in release:
+    listed = [r for r in added if "delisted" not in r]
+    if len(listed) > ADDED_MAX:
+        add(f"{len(listed)} versions added",
+            f"{len(listed)} versions added, {span(listed)}; the tool page lists what upstream states for each.")
+    else:
+        for release in listed:
             add(f"{version_cell(release)} added", f"{version_cell(release)} added: {claims(release)}.")
     for release in kept:
         changed = claim_changes(old[release_label(release)], release)
