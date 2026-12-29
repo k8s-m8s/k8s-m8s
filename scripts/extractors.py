@@ -437,8 +437,15 @@ def cilium():
 def contour():
     repo, path = "projectcontour/contour", "site/content/resources/compatibility-matrix.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    need(any(len(r) > 2 and r[2] == "Tested Kubernetes Versions" for r in rows), "table header changed")
+    text = read(repo, sha, path)
+    rows = table_rows(text)
+    if not any(len(r) > 2 and r[2] == "Tested Kubernetes Versions" for r in rows):
+        # the header doesn't say "tested", so the sentence introducing the table must
+        need(rows and rows[0][:3] == ["Contour Version", "Envoy Version", "Kubernetes Versions"], "table header changed")
+        need("These combinations of versions are specifically tested in CI" in text, "testing sentence changed")
+        for row in rows[2:]:
+            need(len(row) == 4 and re.fullmatch(r"main|\d+\.\d+\.\d+", row[0])
+                 and re.fullmatch(r"1\.\d+(, 1\.\d+)*", row[2]), f"unexpected row {row[:3]}")
     return [
         {
             "version": row[0],
