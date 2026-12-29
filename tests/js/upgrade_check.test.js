@@ -185,6 +185,11 @@ test("the summary with no version chosen, and with versions from the link that a
     "2 versions from the link are not current.");
 });
 
+test("the button to the results counts the tools picked", () => {
+  assert.equal(core.resultsLabel(1), "See results (1 tool)");
+  assert.equal(core.resultsLabel(3), "See results (3 tools)");
+});
+
 test("built index: every level shown is the index's own cell object", (t) => {
   if (!fs.existsSync(BUILT)) {
     t.skip("docs/data/v2/index.json is not built; run python scripts/generate.py");

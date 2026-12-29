@@ -170,6 +170,11 @@
     return parts.join(" ");
   }
 
+  // The label of the button that leads from the tool picker to the results.
+  function resultsLabel(n) {
+    return "See results (" + plural(n, "tool", "tools") + ")";
+  }
+
   // The tested versions a cell shows: as format_cell in scripts/generate.py, a bare minor is left out, because
   // it only repeats the Kubernetes version.
   function shownTested(cell, minor) {
@@ -183,6 +188,7 @@
     hasQuery: hasQuery,
     matches: matches,
     parseQuery: parseQuery,
+    resultsLabel: resultsLabel,
     shownTested: shownTested,
     siteOrder: siteOrder,
     summarize: summarize,
@@ -334,6 +340,9 @@
     const filterCount = el("span", { class: "k8s-upgrade-count", role: "status" });
     const noMatch = el("p", { class: "k8s-upgrade-nomatch", hidden: true });
     const clear = el("button", { type: "button", class: "k8s-upgrade-button", text: "Clear selection" });
+    // The way to the results, which start below the list. The styles keep it in view while the list scrolls.
+    const seeResults = el("button", { type: "button" });
+    const bar = el("div", { class: "k8s-upgrade-bar" }, [seeResults]);
     const boxes = {};
     const groupNodes = groups.map(function (group) {
       const items = group.tools.map(function (tool) {
@@ -352,7 +361,7 @@
         el("label", { for: "k8s-upgrade-filter", text: "Filter tools" }), filter, filterCount,
       ]),
       noMatch,
-    ].concat(groupNodes.map(function (g) { return g.node; }), [el("p", {}, [clear])]));
+    ].concat(groupNodes.map(function (g) { return g.node; }), [el("p", {}, [clear]), bar]));
     picker.open = state.picks.length === 0;
 
     // Results
@@ -472,6 +481,8 @@
       const n = state.picks.length;
       pickerSummary.textContent = "Tools you run (" + (n ? n + " selected" : "none selected") + ")";
       clear.hidden = n === 0;
+      bar.hidden = n === 0;
+      seeResults.textContent = resultsLabel(n);
       heading.textContent = "What upstream states for Kubernetes " + state.minor;
       summary.textContent = n ? summaryText(summarize(results), state.minor) : "";
       empty.hidden = n > 0;
@@ -529,6 +540,15 @@
       update();
       filter.focus();
     });
+    seeResults.addEventListener("click", function () {
+      picker.open = false;
+      heading.scrollIntoView();
+      heading.focus({ preventScroll: true });
+    });
+    // The theme's "Back to top" pill floats where the bar sticks, so the styles hide it while the bar is on screen.
+    new IntersectionObserver(function (entries) {
+      document.body.classList.toggle("k8s-upgrade-bar-shown", entries[entries.length - 1].isIntersecting);
+    }).observe(bar);
 
     applyFilter();
     update();

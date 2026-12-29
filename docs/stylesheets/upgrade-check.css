@@ -1,6 +1,6 @@
 /* The upgrade check page (docs/upgrade-check.md, built by docs/javascripts/upgrade-check.js).
-   Every rule is scoped to .k8s-upgrade. Levels reuse the badges in extra.css; colours come from the theme's
-   variables, so light and dark mode both work. */
+   Every rule is scoped to .k8s-upgrade, except the one for the theme's "Back to top" pill. Levels reuse the badges
+   in extra.css; colours come from the theme's variables, so light and dark mode both work. */
 
 /* Some rules below set display, which would otherwise override the hidden attribute. */
 .k8s-upgrade [hidden] {
@@ -130,6 +130,54 @@
 .k8s-upgrade-button:focus-visible {
   border-color: var(--md-accent-fg-color);
   color: var(--md-accent-fg-color);
+}
+
+/* The bar with the "See results" button: the end of the picker, and at the bottom of the screen while the list
+   scrolls. It reaches over the picker's padding to its border. Where the screen's scaling isn't a whole number (125%,
+   150%, many phones), rounding can leave a sliver of the list showing below it: the shadow covers that, and the 1px
+   margin keeps the shadow off the picker's border. */
+.md-typeset .k8s-upgrade-picker .k8s-upgrade-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -1em 1px;
+  padding: 0.5em 1em;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0 0 0.2rem 0.2rem;
+  background: var(--md-default-bg-color);
+  box-shadow: 0 1px 0 var(--md-default-bg-color);
+}
+
+/* Filled, to stand out from the outlined buttons: the link colour, with its text in the page's background colour.
+   6.86:1 in light mode and 5.65:1 in dark mode (WCAG AA: 4.5:1). */
+.k8s-upgrade-bar button {
+  padding: 0.4em 1.2em;
+  border-radius: 1.5em;
+  background: var(--md-typeset-a-color);
+  color: var(--md-default-bg-color);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.k8s-upgrade-bar button:hover {
+  text-decoration: underline;
+}
+
+/* The theme's "Back to top" pill floats in the same place. The script sets this class while the bar is on screen. */
+.k8s-upgrade-bar-shown .md-top {
+  display: none;
+}
+
+/* What Tab moves to stops clear of the site's header and of the bar, not behind them. Only while the keyboard has the
+   focus: clicking a tool's name focuses its box too, and must not scroll the list. The filter box always counts as
+   focused by the keyboard, so it is left out. */
+.k8s-upgrade:has(:focus-visible:not([type="search"])) :is(input, summary, .k8s-upgrade-button) {
+  scroll-margin: 4rem 0;
+}
+
+/* The results' heading stops below the site's header. */
+#k8s-upgrade-results {
+  scroll-margin-top: 4rem;
 }
 
 /* One card per tool. */
