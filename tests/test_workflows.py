@@ -196,6 +196,13 @@ class ClaudeJobRules:
         self.assertIn("--model", self.args())
         self.assertIn("--max-turns", self.args())
 
+    def test_no_step_is_given_what_claude_returned(self):
+        """The runner prints a step's script and env in the public log before the step runs, so before any check.
+        A step may only learn whether there is something, and read it from the session log."""
+        for step in self.job["steps"]:
+            text = re.sub(r"steps\.claude\.outputs\.(execution_file\b|structured_output [!=]= '')", "", json.dumps(step))
+            self.assertNotIn("steps.claude", text, step.get("name"))
+
     def test_the_inline_schema_is_the_published_one(self):
         schema = json.loads((ROOT / "schema" / self.schema).read_text())
         for key in ("$schema", "$id", "title"):
@@ -236,6 +243,11 @@ class ReviewJobTest(ClaudeJobRules, unittest.TestCase):
         self.assertTrue(any("rm -rf pr" in s.get("run", "") for s in steps[:claude_at]))
         checkout_pr = next(s for s in steps if action(s) == "actions/checkout" and s["with"].get("path") == "pr")
         self.assertIs(checkout_pr["with"]["persist-credentials"], False)
+
+    def test_a_verdict_counts_only_if_claude_s_step_returned_it(self):
+        render = next(s for s in self.job["steps"] if "post_review.py render" in s.get("run", ""))
+        self.assertEqual(render["env"]["NO_VERDICT"], "${{ steps.claude.outputs.structured_output == '' && '--no-verdict' || '' }}")
+        self.assertIn(" $NO_VERDICT ", render["run"])
 
     def test_secret_steps_run_only_after_the_inputs_succeeded(self):
         for step in self.job["steps"][self.job["steps"].index(self.claude) + 1:]:
