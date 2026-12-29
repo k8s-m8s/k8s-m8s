@@ -35,6 +35,7 @@ concurrency:
 jobs:
   detect:
     runs-on: ubuntu-latest
+    timeout-minutes: 30  # about 3 normally; a parser that never ends must not hold up the next day's run
     permissions:
       contents: read
       issues: read

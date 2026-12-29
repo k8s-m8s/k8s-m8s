@@ -9,11 +9,12 @@ decide reads pull requests, comments, checks and workflow runs, reads the
 diff with `git show` from the main checkout (nothing from the pull request is
 run), and writes the actions to take. act performs them: squash merges (pinned
 to the checked head SHA), labels and comments. With AUTOMERGE_DRY_RUN=true,
-claim and window pull requests get a "would merge" or "would not merge"
+claim, repair and window pull requests get a "would merge" or "would not merge"
 comment instead of a merge; bookkeeping pull requests merge either way.
+Unless REPAIR_AUTOMERGE is "true", repairs are always in dry run.
 Nothing labelled human-merge, and no test fixture, is ever merged.
 
-Environment: AUTOMERGE_ENABLED, AUTOMERGE_DRY_RUN, AUTOMATION_LOGIN,
+Environment: AUTOMERGE_ENABLED, AUTOMERGE_DRY_RUN, REPAIR_AUTOMERGE, AUTOMATION_LOGIN,
 REVIEWER_LOGIN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID.
 """
 
@@ -31,8 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import findings as block  # noqa: E402
 import ghapi  # noqa: E402
 import reviews  # noqa: E402
-from check_diff import (KUBERNETES_FILE, MINOR, changed_paths, check_bookkeeping, check_claim,  # noqa: E402
-                        check_window, merge_base, parse, reader)
+from check_diff import (KUBERNETES_FILE, MINOR, changed_paths, check_bookkeeping, check_window,  # noqa: E402
+                        merge_base, parse, reader, reviewed_check)
 
 ROOT = Path(__file__).resolve().parent.parent
 MIN_AGE = datetime.timedelta(hours=2)
@@ -40,6 +41,7 @@ STALL = datetime.timedelta(hours=24)
 DECISION = re.compile(r"<!-- k8s-m8s-automerge head=([0-9a-f]{40}) decision=([a-z-]+) -->")
 PASSED = {"success", "neutral", "skipped"}
 WINDOW_BRANCH = "automated/window"
+REPAIR_PREFIX = "automated/repair/"
 FIXTURE_TITLE = "[test fixture]"
 
 
@@ -139,19 +141,21 @@ def bookkeeping_gates(pull, automation):
         raise Refuse("bookkeeping diff check failed: " + "; ".join(problems))
 
 
-def claim_gates(pull, automation, reviewer, now):
-    """Gates 1 to 9 in docs/maintainers/automation.md. Returns what the merge comment links to."""
-    if not pull["head"]["ref"].startswith("automated/claim/"):
-        raise Refuse("head branch is not automated/claim/*")
+def reviewed_gates(pull, automation, reviewer, now):
+    """Gates 1 to 9 in docs/maintainers/automation.md, for claim changes and parser repairs.
+    Returns what the merge comment links to."""
+    check = reviewed_check(pull["head"]["ref"])
+    if check is None:
+        raise Refuse("head branch is not automated/claim/* or automated/repair/*")
     author_gates(pull, automation)                                   # gate 1
     if labelled(pull):                                               # gate 2
         raise Wait("labelled human-merge")
     checks_gate(pull)                                                # gate 3
     items = findings_of(pull)
     base, head = fetch_head(pull)
-    problems = check_claim(reader(ROOT, base), reader(ROOT, head), changed_paths(ROOT, base, head), items)
+    problems = check(reader(ROOT, base), reader(ROOT, head), changed_paths(ROOT, base, head), items)
     if problems:                                                     # gate 4
-        raise Refuse("claim diff check failed: " + "; ".join(problems))
+        raise Refuse("diff check failed: " + "; ".join(problems))
 
     comments = ghapi.paged(f"repos/{ghapi.repo()}/issues/{pull['number']}/comments")
     review = reviews.latest(comments, reviewer)                      # gate 5
@@ -243,6 +247,8 @@ def decide(pull, env, now):
     automation, reviewer = env["AUTOMATION_LOGIN"], env["REVIEWER_LOGIN"]
     dry_run = env.get("AUTOMERGE_DRY_RUN", "true") != "false"
     number, head, ref = pull["number"], pull["head"]["sha"], pull["head"]["ref"]
+    if ref.startswith(REPAIR_PREFIX) and env.get("REPAIR_AUTOMERGE") != "true":
+        dry_run = True
     if ref == "automated/bookkeeping":
         try:
             try:
@@ -261,8 +267,8 @@ def decide(pull, env, now):
                  "comment": "Merged automatically: only `verified` and `source_commit` changed, and every check passed."}]
     if ref == WINDOW_BRANCH:
         gates = lambda: window_gates(pull, automation, now)  # noqa: E731
-    elif ref.startswith("automated/claim/"):
-        gates = lambda: claim_gates(pull, automation, reviewer, now)  # noqa: E731
+    elif reviewed_check(ref):
+        gates = lambda: reviewed_gates(pull, automation, reviewer, now)  # noqa: E731
     else:
         print(f"#{number}: {ref} never merges automatically")
         return []

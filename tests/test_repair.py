@@ -208,6 +208,17 @@ class TryTest(DemoTest):
         self.assertEqual((result["status"], result["summary"]["commit"], result["summary"]["compared"]), ("passed", sha(3), 2))
 
 
+    def test_a_planted_mistake_drops_the_last_entry_and_reaches_the_review(self):
+        result, text = self.attempt(fixture=True, plant=True)
+        self.assertEqual((result["status"], [f["version"] for f in result["findings"]]), ("passed", ["parser", "1.3", "1.2"]))
+        self.assertIn("return (releases)[:-1]", text)
+        spread = repair.drop_last_entry('@extractor("demo")\ndef demo():\n    return [\n        "é✓"\n        for r in x\n    ]\n', "demo")
+        self.assertIn('return ([\n        "é✓"\n        for r in x\n    ])[:-1]\n', spread)
+
+    def test_the_same_mistake_is_caught_by_the_other_versions_otherwise(self):
+        self.refused("differently from the current parser", repair.drop_last_entry(GOOD, "demo"))
+
+
 class ContextTest(DemoTest):
     def test_writes_the_page_its_readable_version_and_the_diff(self):
         out = self.root / "out"

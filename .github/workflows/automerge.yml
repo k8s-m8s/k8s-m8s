@@ -2,7 +2,8 @@ name: Merge automated pull requests
 
 # Merges automated pull requests that pass every gate in
 # docs/maintainers/automation.md: bookkeeping after a mechanical diff check,
-# claim changes after a confirmed review for the current head, window changes
+# claim changes and parser repairs after a confirmed review for the current head
+# (repairs only if the REPAIR_AUTOMERGE variable is "true"), window changes
 # once Kubernetes publishes the new minor's release. Anything labelled
 # human-merge is never merged. Gates run with
 # the read-only workflow token from main's checkout, reading the pull request
@@ -54,6 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUTOMERGE_ENABLED: ${{ vars.AUTOMERGE_ENABLED }}
           AUTOMERGE_DRY_RUN: ${{ vars.AUTOMERGE_DRY_RUN }}
+          REPAIR_AUTOMERGE: ${{ vars.REPAIR_AUTOMERGE }}
           AUTOMATION_LOGIN: ${{ vars.AUTOMATION_LOGIN }}
           REVIEWER_LOGIN: ${{ vars.REVIEWER_LOGIN }}
         run: python scripts/automerge.py decide --out "$RUNNER_TEMP/actions.json"

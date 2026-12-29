@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import check_diff  # noqa: E402
 from check_diff import changed_paths, check_bookkeeping, check_claim, check_window, merge_base, reader, rolled  # noqa: E402
 from helpers import HEADER, SHA_B, claim_findings, commit, entry, make_repo, releases, tool_text  # noqa: E402
 
@@ -237,6 +238,44 @@ class GitTest(unittest.TestCase):
             paths = changed_paths(repo, "main", head)
             self.assertEqual(paths, [PATH])
             self.assertEqual(check_claim(reader(repo, mb), reader(repo, head), paths, items), [])
+
+
+class RepairTest(unittest.TestCase):
+    PATH = "scripts/extractors.py"
+    OLD = '@extractor("demo")\ndef demo():\n    return []\n\n\n@extractor("other")\ndef other():\n    return []\n'
+    NEW = OLD.replace("    return []", "    return [need(True)]", 1)
+    ITEMS = [{"id": "demo/parser", "tool": "demo", "class": "repair"}, {"id": "demo/1.3", "tool": "demo", "class": "repair"}]
+
+    def check(self, new=NEW, paths=(PATH,), items=ITEMS):
+        return check_diff.check_repair(lambda p: self.OLD, lambda p: new, list(paths), list(items))
+
+    def test_a_change_to_the_one_parser_passes(self):
+        self.assertEqual(self.check(), [])
+
+    def test_anything_else_is_refused(self):
+        for case, options in {
+            "another file": {"paths": (self.PATH, "data/tools/demo.yaml")},
+            "only another file": {"paths": ("scripts/verify.py",)},
+            "nothing": {"paths": ()},
+            "another parser": {"new": self.OLD.replace("return []", "return [need(True)]")},
+            "code that is not allowed": {"new": self.OLD.replace("return []", 'return open("x")', 1)},
+            "a deleted file": {"new": None},
+            "another tool's findings": {"items": [{**i, "tool": "other"} for i in self.ITEMS]},
+            "two tools": {"items": [*self.ITEMS, {"id": "other/1", "tool": "other", "class": "repair"}]},
+            "claim findings": {"items": [{**i, "class": "claim"} for i in self.ITEMS]},
+            "no parser finding": {"items": self.ITEMS[1:]},
+            "no entries": {"items": self.ITEMS[:1]},
+            "a finding twice": {"items": [*self.ITEMS, self.ITEMS[1]]},
+            "no findings": {"items": []},
+        }.items():
+            with self.subTest(case):
+                self.assertNotEqual(self.check(**options), [])
+
+    def test_each_reviewed_branch_has_its_own_check(self):
+        self.assertIs(check_diff.reviewed_check("automated/claim/demo"), check_diff.check_claim)
+        self.assertIs(check_diff.reviewed_check("automated/repair/demo"), check_diff.check_repair)
+        for branch in ("automated/window", "automated/bookkeeping", "main", "x/automated/repair/demo"):
+            self.assertIsNone(check_diff.reviewed_check(branch))
 
 
 if __name__ == "__main__":

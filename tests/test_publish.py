@@ -248,12 +248,17 @@ class RepairTest(unittest.TestCase):
         calls, (branch, title, body, labels, _, base, files, _, allowed) = self.run_repair()
         self.assertEqual((branch, title, base, list(files), allowed),
                          ("automated/repair/velero", "velero: repair the parser", "b" * 40, ["scripts/extractors.py"], ("scripts/extractors.py",)))
-        self.assertIn("parser-repair", labels)
+        self.assertEqual(labels, ["parser-repair"])
         self.assertEqual(calls, [])
         self.assertEqual(len(block.parse(body)), 2)
         self.assertIn("for #3", body)
         self.assertIn("Recorded entries it does not return: 1.18.", body)
         self.assertNotRegex(body.lower(), r"(fix|clos|resolv)\w* #3")  # the daily run closes the issue, not the merge
+
+    def test_a_repair_that_needs_judgement_waits_for_a_maintainer(self):
+        _, (_, _, body, labels, *_) = self.run_repair(handover=["1.19: the claim level changes"])
+        self.assertEqual(labels, ["parser-repair", "human-merge"])
+        self.assertIn("- 1.19: the claim level changes", body)
 
     def test_claudes_words_are_shown_as_plain_text(self):
         body = self.run_repair()[1][2]

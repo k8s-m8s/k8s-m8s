@@ -22,6 +22,10 @@ on:
         description: "Test only: rehearse on the newest past version of the tool's page that its parser can't read"
         type: boolean
         default: false
+      plant:
+        description: "Test only, with fixture: drop the repair's last entry, which the review must notice"
+        type: boolean
+        default: false
       publish:
         description: "Open the pull request (off: stop after the tests; the result is in the try job's log)"
         type: boolean
@@ -139,10 +143,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TOOL: ${{ needs.prepare.outputs.tool }}
           FIXTURE: ${{ inputs.fixture && '--fixture' || '' }}
+          PLANT: ${{ inputs.plant && '--plant' || '' }}
           PROPOSAL: ${{ needs.propose.outputs.proposal }}
         run: |
           printf '%s' "$PROPOSAL" > "$RUNNER_TEMP/proposal.json"
-          python scripts/repair.py try --tool "$TOOL" $FIXTURE --proposal "$RUNNER_TEMP/proposal.json" --out "$RUNNER_TEMP/out"
+          python scripts/repair.py try --tool "$TOOL" $FIXTURE $PLANT --proposal "$RUNNER_TEMP/proposal.json" --out "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: repair

@@ -410,7 +410,8 @@ def repair_body(result, issue, handover):
         "- With every Kubernetes version on the page raised by the same number, its entries follow, so it takes them from the page.\n"
         f"- Recorded entries it does not return: {', '.join(done['gone']) or 'none'}.\n\n"
         + ("This repair needs a maintainer to review and merge it:\n\n" + "\n".join(f"- {h}" for h in handover) + "\n\n"
-           if handover else "")
+           if handover else "A second review by Claude checks every entry against the page, and then the parser. It merges only if "
+           "every gate in `docs/maintainers/automation.md` passes.\n\n")
         + "Once it is merged, the next daily run reads the page, closes the issue, and proposes any changed claims as usual.\n\n"
         + block.render(result["findings"], compact=True)
     )
@@ -426,7 +427,7 @@ def publish_repair(result, parsers, base):
         problems = check_parser(before, after, tool)  # again, here, because the file comes from the job that ran it
         if problems:
             raise SystemExit("refusing to publish the repair:\n" + "\n".join(problems))
-        handover = [*result["handover"], "repairs are not merged automatically yet"]
+        handover = result["handover"]
         upsert_pull(REPAIR_BRANCH + tool, f"{'[test fixture] ' if result['fixture'] else ''}{tool}: repair the parser",
                     repair_body(result, issue and issue["number"], handover),
                     [REPAIR_LABEL] + (["human-merge"] if handover else []), True, base, {PARSERS_FILE: after},

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Choose the claim pull requests review.yml should review, and print them as a JSON list.
+"""Choose the claim and repair pull requests review.yml should review, and print them as a JSON list.
 
 Usage (in review.yml's select job, with a read-only GH_TOKEN):
     python scripts/review_select.py >> "$GITHUB_OUTPUT"      # writes prs=[{"pr": N, "head": SHA}, ...]
@@ -8,10 +8,10 @@ workflow_run: the pull request whose validate.yml run just succeeded, if its
     head is still that run's commit.
 workflow_dispatch: the pull request in INPUT_PR, reviewed again even if it
     already has a review for its head.
-schedule: every open claim pull request with no review for its current head.
+schedule: every open claim or repair pull request with no review for its current head.
 
 A pull request qualifies only if it is open, its head branch is
-automated/claim/* in this repository, its author is AUTOMATION_LOGIN, it has
+automated/claim/* or automated/repair/* in this repository, its author is AUTOMATION_LOGIN, it has
 no human-merge label, and validate.yml passed on its head commit.
 """
 
@@ -24,8 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ghapi  # noqa: E402
 import reviews  # noqa: E402
+from check_diff import REVIEWED  # noqa: E402
 
-PREFIX = "automated/claim/"
+PREFIXES = tuple(REVIEWED)
 
 
 def validate_passed(sha):
@@ -42,8 +43,8 @@ def qualifies(pull, automation):
         return "not open"
     if (pull["head"].get("repo") or {}).get("full_name") != ghapi.repo():
         return "head is not in this repository"
-    if not pull["head"]["ref"].startswith(PREFIX):
-        return "head branch is not automated/claim/*"
+    if not pull["head"]["ref"].startswith(PREFIXES):
+        return "head branch is not automated/claim/* or automated/repair/*"
     if pull["user"]["login"] != automation:
         return f"author is {pull['user']['login']}"
     if any(label["name"] == "human-merge" for label in pull["labels"]):
@@ -57,7 +58,7 @@ def candidates(event_name, event):
         run = event["workflow_run"]
         if run.get("conclusion") != "success" or (run.get("head_repository") or {}).get("full_name") != repo:
             return []
-        if not run.get("head_branch", "").startswith(PREFIX):
+        if not run.get("head_branch", "").startswith(PREFIXES):
             return []
         numbers = [p["number"] for p in run.get("pull_requests") or []]
         if not numbers:
@@ -70,7 +71,7 @@ def candidates(event_name, event):
         if not number.isdigit():
             raise SystemExit("workflow_dispatch needs a pull request number")
         return [ghapi.get(f"repos/{repo}/pulls/{number}")]
-    return [p for p in ghapi.paged(f"repos/{repo}/pulls", state="open") if p["head"]["ref"].startswith(PREFIX)]
+    return [p for p in ghapi.paged(f"repos/{repo}/pulls", state="open") if p["head"]["ref"].startswith(PREFIXES)]
 
 
 def main():

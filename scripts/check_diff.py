@@ -6,6 +6,7 @@ Usage:
     python scripts/check_diff.py claim BASE HEAD --findings findings.json
     python scripts/check_diff.py claim BASE WORKTREE --findings ...   # compare with the working tree
     python scripts/check_diff.py window BASE HEAD --findings findings.json
+    python scripts/check_diff.py repair BASE HEAD --findings findings.json
 
 BASE...HEAD is compared from their merge base, as a pull request shows it.
 Exit status 0 means the diff passes; otherwise every problem is printed.
@@ -23,6 +24,8 @@ claim: exactly one data/tools/<tool>.yaml changed and nothing else; its header
 window: only data/kubernetes.yaml changed, and only its window, source_commit
     and verified; the new window is the old one rolled forward by exactly one
     minor; the one kubernetes/window finding has the diff's old and new values.
+repair: only scripts/extractors.py changed, and in it only the parser of the one
+    tool the findings name, which uses only the code parser_check.py allows.
 """
 
 import argparse
@@ -38,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import _Loader, dump_releases, ordered, release_label  # noqa: E402
 from findings import snapshot  # noqa: E402
+from parser_check import PARSERS_FILE, check_parser  # noqa: E402
 from validate import is_under  # noqa: E402
 
 MAX_ENTRIES = 10
@@ -266,12 +270,37 @@ def check_window(read_base, read_head, paths, findings):
     return problems
 
 
+def check_repair(read_base, read_head, paths, findings):
+    if paths != [PARSERS_FILE]:
+        return [f"expected only {PARSERS_FILE} to change, found: {', '.join(paths) or 'nothing'}"]
+    tools = {f.get("tool") for f in findings}
+    if len(tools) != 1 or any(f.get("class") != "repair" for f in findings):
+        return ["findings are not the entries of one repaired parser"]
+    tool = tools.pop()
+    ids = [f["id"] for f in findings]
+    if f"{tool}/parser" not in ids or len(ids) < 2 or len(ids) != len(set(ids)):
+        return ["findings do not list the parser and its entries once each"]
+    before, after = read_base(PARSERS_FILE), read_head(PARSERS_FILE)
+    if before is None or after is None:
+        return [f"{PARSERS_FILE}: added or removed"]
+    return check_parser(before, after, tool)
+
+
+# the pull requests that Claude reviews, by the start of their branch name
+REVIEWED = {"automated/claim/": check_claim, "automated/repair/": check_repair}
+
+
+def reviewed_check(branch):
+    """The diff check for a reviewed pull request's branch, or None for any other branch."""
+    return next((check for prefix, check in REVIEWED.items() if branch.startswith(prefix)), None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("kind", choices=["bookkeeping", "claim", "window"])
+    parser.add_argument("kind", choices=["bookkeeping", "claim", "window", "repair"])
     parser.add_argument("base")
     parser.add_argument("head", help=f"a ref, or {WORKTREE} for the working tree")
-    parser.add_argument("--findings", help="JSON file with the pull request's findings (claim and window)")
+    parser.add_argument("--findings", help="JSON file with the pull request's findings (all but bookkeeping)")
     parser.add_argument("--repo-dir", default=".", help="git checkout to read from (default: current directory)")
     args = parser.parse_args()
 
@@ -284,7 +313,7 @@ def main():
         if not args.findings:
             parser.error(f"{args.kind} needs --findings")
         with open(args.findings, encoding="utf-8") as handle:
-            check = check_claim if args.kind == "claim" else check_window
+            check = {"claim": check_claim, "window": check_window, "repair": check_repair}[args.kind]
             problems = check(read_base, read_head, paths, json.load(handle))
     for problem in problems:
         print(f"refused: {problem}")

@@ -92,7 +92,8 @@ def fetch(item, allowed, out):
     try:
         if kind == "file":
             url = f"https://raw.githubusercontent.com/{owner}/{repo}/{commit}/{target}"
-            data, name = download(url), target
+            saved = Path(out) / tool / commit / target  # many entries share one page
+            data, name = saved.read_bytes() if saved.is_file() else download(url), target
         else:
             tagged = ghapi.get(f"repos/{owner}/{repo}/commits/{ghapi.quote(target)}")["sha"]
             if tagged != commit:
