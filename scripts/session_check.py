@@ -2,7 +2,9 @@
 
 Both jobs hold the Claude token while Claude reads pages that anyone upstream can edit, and what Claude
 returns becomes public. So its session log must show only the tools and files the job is meant to use, and
-its text must not look like a credential. Standard library only: the repair job installs nothing.
+its text must not look like a credential. The problems named here never quote Claude.
+
+Standard library only: the repair job installs nothing.
 """
 
 import json
@@ -10,6 +12,10 @@ import re
 from pathlib import Path
 
 ALLOWED_TOOLS = {"Read", "Glob", "Grep", "StructuredOutput"}
+# Other tools of Claude Code, which a problem may name. Claude writes the name of the tool it calls, so any other
+# name could be any text, and is not shown.
+OTHER_TOOLS = {"Agent", "Bash", "Edit", "MultiEdit", "NotebookEdit", "Skill", "Task", "TaskCreate", "TaskGet", "TaskList",
+               "TaskUpdate", "TodoWrite", "ToolSearch", "WebFetch", "WebSearch", "Write"}
 READABLE = ("context/", "upstream/", "rules/")  # and the job's instructions file
 CREDENTIAL = re.compile(r"sk-ant-|gh[pousr]_[A-Za-z0-9]|github_pat_|-----BEGIN")
 LONG_TOKEN = re.compile(r"[A-Za-z0-9_-]{40,}")
@@ -62,7 +68,20 @@ def check_session(execution_file, workspace, instructions):
     for call in tool_calls(log):
         name, args = call.get("name"), call.get("input") or {}
         if name not in ALLOWED_TOOLS:
-            problems.add(f"Claude used a tool that is not allowed: {name}")
+            problems.add(f"Claude used a tool that is not allowed: {name if name in OTHER_TOOLS else '(name not shown)'}")
         elif not all(inside(args.get(key), workspace, instructions) for key in ("file_path", "path")):
             problems.add(f"Claude's {name} call reached outside the {job} inputs")
     return sorted(problems)
+
+
+def structured_output(execution_file):
+    """What Claude returned, from the result message that ends its session log, or None.
+
+    The action gives it as an output too, but a step must not take it from there: the runner prints a step's
+    script and env in the public log before the step runs, so before anything has been checked."""
+    try:
+        log = json.loads(Path(execution_file).read_text(encoding="utf-8"))
+    except (OSError, TypeError, ValueError):
+        return None
+    results = [m for m in log if isinstance(m, dict) and m.get("type") == "result"] if isinstance(log, list) else []
+    return results[-1].get("structured_output") if results else None

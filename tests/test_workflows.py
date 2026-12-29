@@ -110,7 +110,7 @@ class WorkflowRulesTest(unittest.TestCase):
     def test_secret_holding_jobs_never_load_the_parsers(self):
         scripts = {name for _, _, _, job in every_job() if holds_secrets(job)
                    for step in job.get("steps", []) for name in re.findall(r"scripts/(\w+)\.py", step.get("run", ""))}
-        self.assertLessEqual({"automerge", "publish_findings", "review_context"}, scripts)
+        self.assertLessEqual({"automerge", "check_proposal", "publish_findings", "review_context"}, scripts)
         for name in sorted(scripts):
             code = f"import sys; sys.path.insert(0, 'scripts'); import {name}; print('extractors' in sys.modules)"
             result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, capture_output=True, text=True)
@@ -213,8 +213,14 @@ class RepairWorkflowTest(ClaudeJobRules, unittest.TestCase):
         self.assertFalse(holds_secrets(runs[0][1]))
         self.assertEqual(runs[0][1]["permissions"], {"contents": "read"})
 
-    def test_nothing_runs_in_the_job_after_claude(self):
-        self.assertIs(self.job["steps"][-1], self.claude)
+    def test_the_proposal_leaves_the_job_only_through_the_check(self):
+        *_, before, check = self.job["steps"]
+        self.assertIs(before, self.claude)
+        self.assertEqual(check["run"], 'python3 rules/scripts/check_proposal.py --execution-file "$EXECUTION_FILE" >> "$GITHUB_OUTPUT"')
+        self.assertEqual(self.job["outputs"], {"proposal": "${{ steps.%s.outputs.proposal }}" % check["id"]})
+        # with no always() or !cancelled(), it is skipped after a failed step, and nothing is passed on
+        self.assertEqual(check["if"], "steps.claude.outputs.structured_output != ''")
+        self.assertNotIn("continue-on-error", self.claude)
 
     def test_every_job_has_a_time_limit(self):
         for name, job in load(ROOT / ".github/workflows/repair.yml")["jobs"].items():
