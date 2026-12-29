@@ -219,6 +219,16 @@ class TryTest(DemoTest):
         self.refused("differently from the current parser", repair.drop_last_entry(GOOD, "demo"))
 
 
+class SharedCacheTest(unittest.TestCase):
+    def test_the_current_and_the_repaired_parsers_share_responses_but_not_objects(self):
+        with mock.patch.object(repair.extractors, "_cache", {}):
+            current, repaired = repair.load_parsers(SHARED), repair.load_parsers(SHARED)
+            current._fetch = mock.Mock(return_value='[{"name": "v1.0"}]')
+            repaired._fetch = mock.Mock(side_effect=AssertionError("requested again"))
+            current.paged("repos/o/r/branches")[0].clear()
+            self.assertEqual(repaired.paged("repos/o/r/branches"), [{"name": "v1.0"}])
+
+
 class ContextTest(DemoTest):
     def test_writes_the_page_its_readable_version_and_the_diff(self):
         out = self.root / "out"

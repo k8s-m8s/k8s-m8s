@@ -54,16 +54,18 @@ def extractor(name):
 # --- GitHub access -----------------------------------------------------------
 
 def api(path, accept="application/vnd.github+json"):
-    """GET a GitHub API path. Returns parsed JSON, or text for raw/sha media types."""
+    """GET a GitHub API path. Returns parsed JSON, or text for raw/sha media types.
+
+    The cache holds the response's text, which is parsed again on every call. So each caller gets objects of
+    its own, and a parser that edits them can't change what a later one reads."""
     key = (path, accept)
     if key not in _cache:
         headers = {"Accept": accept, "User-Agent": "k8s-m8s-verify"}
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        body = _fetch(API + path, headers)
-        _cache[key] = json.loads(body) if accept.endswith("+json") else body
-    return _cache[key]
+        _cache[key] = _fetch(API + path, headers)
+    return json.loads(_cache[key]) if accept.endswith("+json") else _cache[key]
 
 
 def _fetch(url, headers):
