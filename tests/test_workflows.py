@@ -110,7 +110,7 @@ class WorkflowRulesTest(unittest.TestCase):
     def test_secret_holding_jobs_never_load_the_parsers(self):
         scripts = {name for _, _, _, job in every_job() if holds_secrets(job)
                    for step in job.get("steps", []) for name in re.findall(r"scripts/(\w+)\.py", step.get("run", ""))}
-        self.assertLessEqual({"automerge", "publish_findings", "review_context"}, scripts)
+        self.assertLessEqual({"automerge", "check_proposal", "publish_findings", "review_context"}, scripts)
         for name in sorted(scripts):
             code = f"import sys; sys.path.insert(0, 'scripts'); import {name}; print('extractors' in sys.modules)"
             result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, capture_output=True, text=True)
@@ -196,6 +196,13 @@ class ClaudeJobRules:
         self.assertIn("--model", self.args())
         self.assertIn("--max-turns", self.args())
 
+    def test_no_step_is_given_what_claude_returned(self):
+        """The runner prints a step's script and env in the public log before the step runs, so before any check.
+        A step may only learn whether there is something, and read it from the session log."""
+        for step in self.job["steps"]:
+            text = re.sub(r"steps\.claude\.outputs\.(execution_file\b|structured_output [!=]= '')", "", json.dumps(step))
+            self.assertNotIn("steps.claude", text, step.get("name"))
+
     def test_the_inline_schema_is_the_published_one(self):
         schema = json.loads((ROOT / "schema" / self.schema).read_text())
         for key in ("$schema", "$id", "title"):
@@ -213,8 +220,14 @@ class RepairWorkflowTest(ClaudeJobRules, unittest.TestCase):
         self.assertFalse(holds_secrets(runs[0][1]))
         self.assertEqual(runs[0][1]["permissions"], {"contents": "read"})
 
-    def test_nothing_runs_in_the_job_after_claude(self):
-        self.assertIs(self.job["steps"][-1], self.claude)
+    def test_the_proposal_leaves_the_job_only_through_the_check(self):
+        *_, before, check = self.job["steps"]
+        self.assertIs(before, self.claude)
+        self.assertEqual(check["run"], 'python3 rules/scripts/check_proposal.py --execution-file "$EXECUTION_FILE" >> "$GITHUB_OUTPUT"')
+        self.assertEqual(self.job["outputs"], {"proposal": "${{ steps.%s.outputs.proposal }}" % check["id"]})
+        # with no always() or !cancelled(), it is skipped after a failed step, and nothing is passed on
+        self.assertEqual(check["if"], "steps.claude.outputs.structured_output != ''")
+        self.assertNotIn("continue-on-error", self.claude)
 
     def test_every_job_has_a_time_limit(self):
         for name, job in load(ROOT / ".github/workflows/repair.yml")["jobs"].items():
@@ -230,6 +243,11 @@ class ReviewJobTest(ClaudeJobRules, unittest.TestCase):
         self.assertTrue(any("rm -rf pr" in s.get("run", "") for s in steps[:claude_at]))
         checkout_pr = next(s for s in steps if action(s) == "actions/checkout" and s["with"].get("path") == "pr")
         self.assertIs(checkout_pr["with"]["persist-credentials"], False)
+
+    def test_a_verdict_counts_only_if_claude_s_step_returned_it(self):
+        render = next(s for s in self.job["steps"] if "post_review.py render" in s.get("run", ""))
+        self.assertEqual(render["env"]["NO_VERDICT"], "${{ steps.claude.outputs.structured_output == '' && '--no-verdict' || '' }}")
+        self.assertIn(" $NO_VERDICT ", render["run"])
 
     def test_secret_steps_run_only_after_the_inputs_succeeded(self):
         for step in self.job["steps"][self.job["steps"].index(self.claude) + 1:]:

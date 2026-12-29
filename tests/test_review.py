@@ -29,22 +29,23 @@ def good_verdict():
     return {"rows": [{"id": i, "verdict": "confirmed", "reason": "Upstream lists 1.37 for this version."} for i in IDS]}
 
 
-def session(*calls):
-    return [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": n, "input": i} for n, i in calls]}}]
+def session(verdict, *calls):
+    """A session log as the Claude action writes it. The result message comes last and holds what Claude returned."""
+    uses = [{"type": "tool_use", "name": n, "input": i} for n, i in calls or [("Read", {"file_path": "context/findings.json"})]]
+    return [{"type": "assistant", "message": {"content": uses}}, {"type": "result", "structured_output": verdict}]
 
 
 class RenderTest(unittest.TestCase):
-    def render(self, verdict, log=None, raw=None):
+    def render(self, verdict, *calls, log=True, no_verdict=False, ids=IDS):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             (work / "context").mkdir()
             (work / "context" / "pr.json").write_text(json.dumps({"number": 7, "head": HEAD}))
-            (work / "context" / "findings.json").write_text(json.dumps([{"id": i} for i in IDS]))
-            (work / "verdict.json").write_text(raw if raw is not None else json.dumps(verdict))
-            (work / "exec.json").write_text(json.dumps(log if log is not None else session(("Read", {"file_path": "context/findings.json"}))))
-            args = argparse.Namespace(context=str(work / "context"), verdict=str(work / "verdict.json"),
-                                      execution_file=str(work / "exec.json"), workspace=str(work),
-                                      run_url="https://example.invalid/run", out=str(work / "comment.md"))
+            (work / "context" / "findings.json").write_text(json.dumps([{"id": i} for i in ids]))
+            if log:
+                (work / "exec.json").write_text(json.dumps(session(verdict, *calls)))
+            args = argparse.Namespace(context=str(work / "context"), execution_file=str(work / "exec.json"), no_verdict=no_verdict,
+                                      workspace=str(work), run_url="https://example.invalid/run", out=str(work / "comment.md"))
             with redirect_stdout(io.StringIO()):
                 post_review.render(args)
             return (work / "comment.md").read_text()
@@ -94,29 +95,52 @@ class RenderTest(unittest.TestCase):
             self.assertNotIn(reason, body)
 
     def test_no_verdict_is_rejected(self):
-        self.assertEqual(self.verdict_of(self.render(None, raw="")), "rejected")
+        for body in (self.render(None), self.render(good_verdict(), no_verdict=True)):  # the second: Claude's step failed
+            self.assertEqual(self.verdict_of(body), "rejected")
+            self.assertIn("- no verdict was returned", body)
+            self.assertNotIn("| demo/", body)
+
+    def assert_rejected_unquoted(self, body, *problems):
+        """The comment is rejected, gives these problems, and quotes nothing Claude wrote."""
+        self.assertEqual(self.verdict_of(body), "rejected")
+        self.assertEqual([line for line in body.splitlines() if line.startswith("- ")], [f"- {p}" for p in problems])
+        self.assertNotIn("Upstream lists", body)
+        self.assertNotIn("| demo/", body)
 
     def test_a_disallowed_tool_is_rejected(self):
-        body = self.render(good_verdict(), session(("Read", {"file_path": "upstream/x"}), ("Bash", {"command": "env"})))
-        self.assertEqual(self.verdict_of(body), "rejected")
-        self.assertIn("Bash", body)
+        body = self.render(good_verdict(), ("Read", {"file_path": "upstream/x"}), ("Bash", {"command": "env"}))
+        self.assert_rejected_unquoted(body, "Claude used a tool that is not allowed: Bash")
+
+    def test_a_made_up_tool_name_is_not_repeated(self):
+        body = self.render(good_verdict(), ("sk-ant-oat01-x", {}))
+        self.assert_rejected_unquoted(body, "Claude used a tool that is not allowed: (name not shown)")
 
     def test_reading_outside_the_inputs_is_rejected(self):
         for path in ("/proc/self/environ", "../secrets", "context/../../x", "/home/runner/.claude.json"):
-            body = self.render(good_verdict(), session(("Read", {"file_path": path})))
-            self.assertEqual(self.verdict_of(body), "rejected", path)
+            body = self.render(good_verdict(), ("Read", {"file_path": path}))
+            self.assert_rejected_unquoted(body, "Claude&#x27;s Read call reached outside the review inputs")
+
+    def test_a_missing_log_is_rejected(self):
+        self.assert_rejected_unquoted(self.render(good_verdict(), log=False), "Claude&#x27;s session log is missing, "
+                                      "so the tools it used cannot be checked", "no verdict was returned")
 
     def test_reading_the_inputs_is_allowed(self):
-        log = session(("Read", {"file_path": "claude-review.md"}), ("Glob", {"pattern": "**/*", "path": "upstream"}),
-                      ("Grep", {"pattern": "1.37"}), ("StructuredOutput", {"rows": []}))
-        self.assertEqual(self.verdict_of(self.render(good_verdict(), log)), "confirmed")
+        calls = (("Read", {"file_path": "claude-review.md"}), ("Glob", {"pattern": "**/*", "path": "upstream"}),
+                 ("Grep", {"pattern": "1.37"}), ("StructuredOutput", {"rows": []}))
+        self.assertEqual(self.verdict_of(self.render(good_verdict(), *calls)), "confirmed")
 
-    def test_a_credential_in_a_reason_is_rejected_and_hidden(self):
-        verdict = good_verdict()
-        verdict["rows"][0]["reason"] = "token sk-ant-oat01-" + "x" * 50
-        body = self.render(verdict)
-        self.assertEqual(self.verdict_of(body), "rejected")
-        self.assertNotIn("sk-ant", body)
+    def test_a_credential_is_rejected_and_nothing_is_quoted(self):
+        for field, problems in (("reason", ["a reason contains text that looks like a credential, so no reasons are shown"]),
+                                ("verdict", ["verdict does not match the schema at rows/0/verdict"]),
+                                ("id", ["1 row(s) for findings that do not exist", "1 finding(s) without a row"])):
+            verdict = good_verdict()
+            verdict["rows"][0][field] = "token sk-ant-oat01-" + "x" * 50
+            self.assert_rejected_unquoted(self.render(verdict), *problems)
+
+    def test_a_long_finding_id_is_not_taken_for_a_credential(self):
+        ids = [f"{'demo-' * 9}x/1.3"]
+        row = {"id": ids[0], "verdict": "confirmed", "reason": "Upstream lists 1.37."}
+        self.assertEqual(self.verdict_of(self.render({"rows": [row]}, ids=ids)), "confirmed")
 
     def test_commit_shas_in_reasons_are_fine(self):
         verdict = good_verdict()

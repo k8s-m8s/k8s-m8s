@@ -4,9 +4,10 @@ name: Repair parsers
 # stops, and detect.yml opens an issue labelled parser-repair. This workflow
 # then has Claude propose a new version of that one parser, tests it, and opens
 # a pull request. One tool per run. Claude reads files and nothing else, as in
-# review.yml. The proposed code runs only in the try job, which has no secrets,
-# and only after parser_check.py has checked it without running it.
-# See docs/maintainers/automation.md.
+# review.yml, and its proposal leaves the job only after check_proposal.py has
+# checked the session and the text. The proposed code runs only in the try job,
+# which has no secrets, and only after parser_check.py has checked it without
+# running it. See docs/maintainers/automation.md.
 
 on:
   workflow_run:
@@ -89,7 +90,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      proposal: ${{ steps.claude.outputs.structured_output }}
+      proposal: ${{ steps.check.outputs.proposal }}
     steps:
       - name: Check out main (parsers, data and instructions)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,6 +123,17 @@ jobs:
             --allowedTools "Read,Glob,Grep"
             --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Agent,mcp__github,mcp__github_ci,mcp__github_comment,mcp__github_inline_comment,mcp__github_file_ops"
             --json-schema '{"type":"object","additionalProperties":false,"required":["decision","parser","explanation"],"properties":{"decision":{"enum":["repair","decline"]},"parser":{"type":"string","maxLength":20000},"explanation":{"type":"string","minLength":1,"maxLength":800}}}'
+      # The only step after Claude, and the only source of the job's output. It
+      # does not run if Claude's step failed or returned nothing, and try then
+      # reports that there was no proposal. The script reads the proposal from
+      # the session log: a step's env is printed in the public log before the
+      # step runs. The runner's own Python will do, as nothing is installed here.
+      - name: Check the session and the proposal before they leave this job
+        id: check
+        if: steps.claude.outputs.structured_output != ''
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: python3 rules/scripts/check_proposal.py --execution-file "$EXECUTION_FILE" >> "$GITHUB_OUTPUT"
 
   try:
     needs: [prepare, propose]
