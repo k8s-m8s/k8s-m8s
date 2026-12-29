@@ -1231,40 +1231,47 @@ def vertical_pod_autoscaler():
 
 @extractor("karpenter")
 def karpenter():
-    """Transposes upstream's table (minimum Karpenter version per Kubernetes minor)."""
-    repo, path = "aws/karpenter-provider-aws", "website/content/en/docs/upgrading/compatibility.md"
+    """The file upstream generates its published compatibility matrix from: the lowest and
+    highest Kubernetes minor of each release line."""
+    repo, path = "aws/karpenter-provider-aws", "hack/docs/compatibilitymatrix_gen/compatibility.yaml"
     sha = commit_sha(repo)
-    text = read(repo, sha, path)
-    wording = "Compatibility Matrix"
-    need(f"## {wording}" in text, "section heading changed")
-    rows = table_rows(text)
-    start = next((i for i, r in enumerate(rows) if r[0] == "Kubernetes"), None)
-    need(start is not None and rows[start + 2][0] == "karpenter", "matrix not found")
-    columns = list(zip(rows[start][1:], rows[start + 2][1:]))
-    need(contiguous([k for k, _ in columns]), "Kubernetes columns are not one range")
-    minimums = []  # (Kubernetes minor, lowest Karpenter version)
-    for index, (kubernetes, cell) in enumerate(columns):
-        at_least = re.fullmatch(r"\\?>= (\d+\.\d+(?:\.\d+)?)", cell)
-        only = re.fullmatch(r"(\d+\.\d+)\.x", cell)
-        need(at_least or (only and index == len(columns) - 1), f"unexpected cell '{cell}'")
-        minimums.append((kubernetes, (at_least or only).group(1)))
-    starts = sorted({version for _, version in minimums}, key=version_key)
-    releases = []
-    for index, first in enumerate(starts):
-        covered = [k for k, version in minimums if version_key(version) <= version_key(first)]
-        if index + 1 < len(starts):
-            following = version_key(starts[index + 1])
-            last = f"{following[0]}.{following[1] - 1}"
-        else:
-            last = first  # stop at the highest version upstream names
-        entry = {"version": first} if first == last else {"version_range": {"min": first, "max": last}}
-        releases.append({
-            **entry,
-            "stated": {"min": covered[0], "max": covered[-1], "wording": wording},
-            "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        })
-    return releases
+    return karpenter_rows(read(repo, sha, path), repo, path, file_commit(repo, sha, path),
+                          lambda version: has_tag(repo, f"v{version}.0"))
+
+
+def karpenter_rows(text, repo, path, commit, released):
+    """One entry per row, newest first. Upstream lists some lines twice; identical rows count
+    once. Upstream can add a line shortly before its release, so the newest lines are left out
+    until released(version) says their .0 release exists."""
+    try:
+        data = yaml.load(text, Loader=yaml.BaseLoader)  # strings only: 1.30 must not become 1.3
+    except yaml.YAMLError as err:
+        raise UpstreamChanged(f"{path} is not valid YAML") from err
+    wording = "compatibility"
+    need(isinstance(data, dict) and set(data) == {"name", wording} and data["name"] == "karpenter",
+         "top-level keys or name changed")
+    rows = data[wording]
+    need(isinstance(rows, list) and rows, f"no rows under '{wording}'")
+    ranges = {}
+    for row in rows:
+        need(isinstance(row, dict) and set(row) == {"appVersion", "minK8sVersion", "maxK8sVersion"}
+             and all(isinstance(value, str) for value in row.values()), f"unexpected row {row}")
+        version = re.fullmatch(r"(\d+\.\d+)\.x|(\d+\.\d+\.\d+)", row["appVersion"])
+        low, high = row["minK8sVersion"], row["maxK8sVersion"]
+        need(version and re.fullmatch(r"1\.\d+", low) and re.fullmatch(r"1\.\d+", high)
+             and version_key(low) <= version_key(high), f"unexpected row {row}")
+        version = version.group(1) or version.group(2)
+        need(ranges.setdefault(version, (low, high)) == (low, high), f"{version} is listed twice with different ranges")
+    versions = sorted(ranges, key=version_key, reverse=True)
+    while versions and not released(versions[0]):
+        versions.pop(0)
+    need(versions, "no released version listed")
+    return [{
+        "version": version,
+        "stated": {"min": ranges[version][0], "max": ranges[version][1], "wording": wording},
+        "source": f"https://github.com/{repo}/blob/main/{path}",
+        "source_commit": commit,
+    } for version in versions]
 
 
 # --- workloads and runtimes --------------------------------------------------
