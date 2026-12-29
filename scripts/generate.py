@@ -230,15 +230,17 @@ def tool_page(tool, window, site_checked=None):
     parts = [front_matter(description) + HEADER, f"# {tool['title']}\n"]
     parts.append(checked_callout(tool, site_checked))
     parts.append(f"Upstream repository: <{tool['repo']}>\n")
-    if tool.get("notes"):
-        parts.append(tool["notes"].strip() + "\n")
 
     active = current(tool["releases"])
-    if active:
+    note = [tool["notes"].strip() + "\n"] if tool.get("notes") else []
+    if not active:
+        parts.extend(note)
+    else:
         parts.append("## Current Kubernetes versions\n")
         covered = in_window(active, window)
         if covered:
-            parts.append("Each cell shows what the maintainers have stated about that combination:\n")
+            parts.append("What the maintainers have stated about each combination "
+                         "([how to read this](../how-to-read.md)):\n")
             parts.append(level_key())
             parts.append(matrix_table(f"{tool['title']} version", covered, window) + "\n")
         else:
@@ -249,12 +251,12 @@ def tool_page(tool, window, site_checked=None):
         older = len(active) - len(covered)
         if covered and older:
             parts.append(
-                f"{older} other recorded version{'s have' if older > 1 else ' has'} no upstream statement "
-                "covering these Kubernetes versions, so every cell would read unknown. "
-                f"{'They are' if older > 1 else 'It is'} listed in the next table.\n"
+                f"{older} other recorded version{'s have' if older > 1 else ' has'} no statement covering these "
+                f"Kubernetes versions. The next table lists {'them' if older > 1 else 'it'} too.\n"
             )
-        parts.append("[How to read this](../how-to-read.md) explains each level in full.\n")
+        # the note says how the project publishes its statement, so it opens the section that shows the statement
         parts.append("## What upstream states\n")
+        parts.extend(note)
         parts.append(provenance_table(active) + "\n")
 
     old = delisted(tool["releases"])
@@ -263,10 +265,9 @@ def tool_page(tool, window, site_checked=None):
     if earlier:
         parts.append("## Earlier patch releases\n")
         parts.append(
-            "Upstream listed these patch releases until it replaced them with a newer patch release of the same "
-            "minor version. The values below are the last ones it published for them. Patch releases replaced "
-            "before k8s-m8s started tracking this tool are not listed, unless the note at the top of this page "
-            "says otherwise.\n"
+            "Upstream replaced each of these with a newer patch release of the same minor version. The values below "
+            "are the last ones it published. Patch releases replaced before k8s-m8s started tracking this tool are "
+            "not listed, unless the note on this page says otherwise.\n"
         )
         parts.append(history_table(earlier, "Replaced on") + "\n")
     if dropped:
@@ -293,13 +294,13 @@ def categories(tools):
             if (group := [t for t in tools if t["category"] == category])]
 
 
-# Each level in a few words, for the key on the matrix page and the tool pages. Shortened from the table in docs/how-to-read.md:
-# keep the two in step.
+# Each level in a few words, for the key on the matrix page and the tool pages, after a line saying that this is what the
+# maintainers have stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
 LEVEL_KEY = {
-    "tested": "they state they tested it",
-    "stated": "they state it is supported or expected to work, without saying they tested it",
-    "unsupported": "they state it does not work or is not supported",
-    "unknown": "they say nothing that covers it, which does not mean it is incompatible",
+    "tested": "they tested it",
+    "stated": "supported or expected to work, but not said to be tested",
+    "unsupported": "not supported or does not work",
+    "unknown": "nothing stated, which does not mean incompatible",
 }
 
 
@@ -362,20 +363,15 @@ def matrix_page(tools, window):
                    "with every claim linked to its upstream source.")
     # the category list under the introduction is this page's index, so hide the duplicate sidebar one
     parts = [front_matter(description, hide_toc=True) + HEADER, "# Compatibility matrix\n"]
-    parts.append(
-        "Kubernetes " + ", ".join(window) + ". "
-        "Each cell shows what the tool's maintainers have stated about that combination:\n"
-    )
+    parts.append(f"What each tool's maintainers have stated about Kubernetes {window_text(window)} "
+                 "([how to read this](how-to-read.md)):\n")
     parts.append(level_key())
-    parts.append("[How to read this](how-to-read.md) explains each level in full.\n")
     parts.append(matrix_callout(tools))
     parts.append(
-        "Only tool versions with an upstream statement covering these Kubernetes versions "
-        "are listed here. Each tool's page has every recorded version.\n"
+        "Only tool versions with a statement covering these Kubernetes versions are listed; each tool's page has "
+        "every recorded version. [Upgrade check](upgrade-check.md) shows just the tools you run, and "
+        "[Recent changes](changes.md) lists what changed.\n"
     )
-    parts.append("[Recent changes](changes.md) lists what changed in the data and when.\n")
-    parts.append("[Upgrade check](upgrade-check.md) shows this data for the tools you run and the Kubernetes version "
-                 "you're moving to.\n")
     parts.append(jump_list(tools))
     for title, group in categories(tools):
         parts.append(f"## {title}\n")

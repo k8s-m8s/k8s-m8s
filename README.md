@@ -2,53 +2,44 @@
 
 **Kubernetes mates.** Which versions of popular Kubernetes tools work with which Kubernetes versions, with the receipts.
 
-For every tool version, k8s-m8s records what the maintainers actually claimed, links to where they said it, and shows when it was last checked.
+For every tool version, k8s-m8s records what the maintainers actually claimed, links to where they said it, and shows when it was last checked. Nothing is inferred: if upstream is silent, the answer is unknown.
 
-Browse it at <https://docs.k8s-m8s.io/>.
+Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k8s-m8s.io/downloads/).
 
 ## How to read the data
 
-| Level | Meaning |
+| Level | What the maintainers state |
 |---|---|
-| **tested** | The maintainers state they tested this tool version on this Kubernetes version. Exact patch versions are shown where the maintainers give them. |
-| **stated** | The maintainers state it is supported or expected to work, without saying it was tested. |
-| **unsupported** | The maintainers explicitly state it does not work or is not supported. |
-| **unknown** | The maintainers say nothing that covers this combination. |
-
-Nothing is inferred. If upstream is silent, the answer is unknown.
+| **tested** | They tested this tool version on this Kubernetes version. |
+| **stated** | It is supported or expected to work, without saying it was tested. |
+| **unsupported** | It does not work or is not supported. |
+| **unknown** | Nothing that covers this combination. |
 
 ## What's here
 
-- `data/tools/` holds one YAML file per tool. This is the source of truth.
-- `data/kubernetes.yaml` holds the current Kubernetes window (the latest four minor versions).
-- `schema/` holds the JSON Schema the data is validated against.
-- `scripts/` validates the data, generates the Markdown pages under `docs/`, and re-checks the data against upstream.
-- `docs/` and `zensical.toml` are the site, built with [Zensical](https://zensical.org).
-- The site also publishes the data as JSON, starting at <https://docs.k8s-m8s.io/data/v2/index.json>. See [Data downloads](https://docs.k8s-m8s.io/downloads/).
+- `data/`: one YAML file per tool, the source of truth, and the Kubernetes window (the latest four minor versions).
+- `schema/`: the JSON Schemas the data is validated against.
+- `scripts/`: validate the data, generate the site's pages and JSON, and check the data against upstream.
+- `docs/` and `zensical.toml`: the site, built with [Zensical](https://zensical.org).
 
 ## Using it locally
 
+Needs Python 3.11 or newer.
+
 ```bash
 pip install -r requirements.txt
-python scripts/validate.py --strict
-python scripts/generate.py
+python scripts/validate.py --strict   # check the data files
+python scripts/generate.py            # write the site's generated pages and JSON
 python -m unittest discover tests
-```
+python scripts/verify.py              # compare the data with upstream (set GITHUB_TOKEN to avoid rate limits)
 
-`generate.py` writes `docs/matrix.md`, one page per tool in `docs/tools/`, the JSON downloads in `docs/data/v2/` (and in the previous format, `docs/data/v1/`), and the schemas in `docs/schema/`.
-
-To preview the site (needs Python 3.11 or newer):
-
-```bash
 pip install -r requirements-site.txt
-zensical serve
+zensical serve                        # preview the site
 ```
-
-`python scripts/verify.py` re-reads every upstream statement through the GitHub API and reports where the recorded data no longer matches. Set `GITHUB_TOKEN` to avoid rate limits.
 
 ## How the data stays current
 
-Every day a workflow re-reads each tool's upstream statement. When a claim changes, it opens a pull request for that tool, listing old and new values with links to the source at the recorded commit. An automated review checks each change, including rows upstream has removed, against that upstream file before it can merge. A new Kubernetes minor joins the matrix once Kubernetes has published its release. Maintainers review anything the review or the checks flag. The same daily run refreshes the verification date of every entry that still matches upstream, and each page on the site shows when upstream was last checked. [docs/maintainers/automation.md](docs/maintainers/automation.md) has the details.
+A daily workflow re-reads each tool's upstream statement and opens a pull request when a claim has changed. An automated review checks it against the upstream source before it can merge, and maintainers review anything that is flagged. [docs/maintainers/automation.md](docs/maintainers/automation.md) has the details.
 
 ## Corrections
 

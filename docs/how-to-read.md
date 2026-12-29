@@ -8,41 +8,41 @@ Each cell answers one question: what have this tool's maintainers said about run
 
 | Level | Meaning |
 |---|---|
-| <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. Where they name the patch versions they tested, those are shown next to the label; the label alone means they named only the minor, not which patch. |
+| <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. Any patch versions they name are shown next to the label; the label alone means they named only the minor. |
 | <span class="k8s-level k8s-stated">stated</span> | The maintainers state it is supported or expected to work, but do not say they tested it. |
 | <span class="k8s-level k8s-unsupported">unsupported</span> | The maintainers explicitly state it does not work or is not supported. |
 | <span class="k8s-level k8s-unknown">unknown</span> | The maintainers say nothing that covers this combination. |
 
 ## What this means in practice
 
-- **tested** is the strongest evidence available from upstream. It still refers to specific patch versions, which may not be yours, or to a minor without saying which patch.
+- **tested** is the strongest evidence available from upstream, but the patch version they tested may not be yours.
 - **stated** is a claim, not a test result. Many projects publish a wide range such as "1.18 to latest" alongside a much shorter tested list. Treat these combinations as likely to work but unverified, and test them yourself.
 - **unknown** does not mean incompatible. It means there is no upstream statement to point to.
 
 ## Rows and versions
 
-- The [compatibility matrix](matrix.md) lists only tool versions that have an upstream statement covering one of the Kubernetes versions shown. The first table on a tool's page does the same, and the table below it lists every recorded version, including older ones, with what upstream stated for each.
-- Most rows are a release line such as 1.19. Where a project publishes its statement for each patch release, the rows are patch releases such as 1.33.8, because the claims can differ between them.
-- A row such as "0.18 and later" or "1.13 to 1.14" is a band of versions. It is used when the project states one claim for a whole band and not for each version.
-- On tool pages, "Stated range" is the range of Kubernetes versions the project says is supported or expected to work, and "Stated unsupported" is the range it explicitly says is not. "up to 1.20" means the project gave no lower bound; "latest" means it left the range open-ended.
-- Each tool page starts with a short note on how that project publishes its statement, including anything that could not be recorded.
-- A tool is in the matrix only if an upstream statement naming its versions and Kubernetes versions has been found. [Tools not listed](not-listed.md) names some widely used tools without one, and what was found for each.
+- The [compatibility matrix](matrix.md) and the first table on a tool's page list only versions with a statement covering the Kubernetes versions shown. The next table on a tool's page lists every recorded version, including older ones.
+- Most rows are a release line such as 1.19. Where a project publishes its statement for each patch release, the rows are patch releases such as 1.33.8.
+- A row such as "0.18 and later" or "1.13 to 1.14" is a band: the project states one claim for all of those versions.
+- "Stated range" is what the project says is supported or expected to work, and "Stated unsupported" is what it says is not. "up to 1.20" means it gave no lower bound; "latest" means it left the range open-ended.
+- The note under "What upstream states" says how the project publishes its statement, and what could not be recorded.
+- A tool is listed only if a statement was found that names both its versions and Kubernetes versions. [Tools not listed](not-listed.md) covers widely used tools without one.
 
 ## Where the data comes from
 
-Only from each tool's own repository, documentation or release notes. Every row on a tool page links to the upstream statement at the recorded commit, and the top of each tool page shows when upstream was last checked. The recorded commit is the one that last changed the upstream file (for release notes, the commit the release tag points to), so it only moves when the project edits that file. The link is permanent, so it keeps matching the row even after the project edits its page; follow it to GitHub to see the current version. Nothing is inferred from dependency versions, CI configuration or other people's data sets.
+Only from each tool's own repository, documentation or release notes, never from dependency versions, CI configuration or other people's data sets. Every row on a tool page links to the upstream statement at the recorded commit: the one that last changed the file or, for release notes, the one the release tag points to. The link is permanent, so it keeps matching the row after the project edits its page.
 
-The data is checked daily against each tool's own repository. When a project changes its statement, the change is proposed with links to the source. An automated review checks it against the upstream file at the recorded commit before it is published, including rows a project has removed. A new Kubernetes version is added to the matrix once Kubernetes has published its release. Maintainers review anything the review or the checks flag. The matrix page shows when upstream was last checked, and names any tool that is behind because its upstream statement changed or could not be read since.
+Every upstream statement is read again daily, and the matrix and tool pages show when that was last done. When a statement changes, an automated review checks the change against the source before it is published, and maintainers review anything that is flagged. A new Kubernetes version joins the matrix once Kubernetes has published its release.
 
 ## History
 
-Projects often drop older versions from their compatibility tables. When that happens the row is kept on the tool's page, with the last values that were published:
+When a project drops a version from its statement, the row stays on the tool's page with the last values published:
 
-- Under "Earlier patch releases", when the project replaced it with a newer patch release of the same minor version. Many projects list only the latest patch of each minor, so this happens with every patch release. The project still lists that minor, under its newer patch; the older row shows only what was stated for it.
+- Under "Earlier patch releases", when a newer patch release of the same minor version replaced it.
 - Under "No longer listed upstream", when the project stopped listing that version altogether.
 
-History starts when k8s-m8s started tracking a tool. Where earlier rows were recovered from the project's own history, the note at the top of the tool's page says so.
+History starts when k8s-m8s started tracking a tool, unless the tool's note says that earlier rows were recovered.
 
 ## Corrections
 
-If something is wrong or out of date, [open a data correction issue](https://github.com/k8s-m8s/k8s-m8s/issues/new/choose) or a pull request on the [repository](https://github.com/k8s-m8s/k8s-m8s), with a link to the upstream statement.
+If something is wrong or out of date, [open a data correction issue](https://github.com/k8s-m8s/k8s-m8s/issues/new/choose) or a pull request, with a link to the upstream statement.
