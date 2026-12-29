@@ -44,31 +44,9 @@ from pathlib import Path
 
 from common import KUBERNETES_FILE, load_yaml, release_label, tool_files, version_key, write_releases
 from extractors import EXTRACTORS, UpstreamChanged, kubernetes_window
+from findings import CLAIM_FIELDS, claims, finding, snapshot
 
-CLAIM_FIELDS = ("tested", "stated", "unsupported", "source")
 MODES = ("report", "write", "apply", "claims")
-
-
-def claims(release):
-    """The parts of a release entry that must match upstream, in comparable form."""
-    result = {field: release.get(field) for field in CLAIM_FIELDS if release.get(field)}
-    if "tested" in result:
-        result["tested"] = sorted(result["tested"], key=version_key)
-    return result
-
-
-def snapshot(release):
-    """An entry as a finding shows it: its key, claims, commit and delisted date."""
-    if release is None:
-        return None
-    key = {"version": release["version"]} if "version" in release else {"version_range": release["version_range"]}
-    extra = {k: release[k] for k in ("source_commit", "delisted") if k in release}
-    return {**key, **claims(release), **extra}
-
-
-def changed_fields(old, new):
-    old, new = old or {}, new or {}
-    return [f for f in (*CLAIM_FIELDS, "delisted") if old.get(f) != new.get(f)]
 
 
 def describe(recorded, upstream):
@@ -77,30 +55,6 @@ def describe(recorded, upstream):
         if recorded.get(field) != upstream.get(field):
             parts.append(f"{field}: recorded {recorded.get(field)!r}, upstream {upstream.get(field)!r}")
     return "; ".join(parts)
-
-
-def finding(tool, label, cls, message, old=None, new=None, fields=None, reason=None, removal=False, removed_commit=None):
-    """One classified finding. A removal (an entry becoming delisted) also names
-    `removed_commit`: the upstream commit where the row is gone, or None if no
-    commit read today shows it."""
-    after = new or old or {}
-    result = {
-        "id": f"{tool}/{label}",
-        "tool": tool,
-        "version": label,
-        "class": cls,
-        "fields": fields if fields is not None else changed_fields(old, new),
-        "source": after.get("source"),
-        "source_commit": after.get("source_commit"),
-        "old": old,
-        "new": new,
-        "message": message,
-    }
-    if removal:
-        result["removed_commit"] = removed_commit
-    if reason:
-        result["reason"] = reason
-    return result
 
 
 def current_commit(upstream, source):

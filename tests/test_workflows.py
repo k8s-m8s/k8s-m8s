@@ -3,6 +3,8 @@
 import json
 import re
 import shlex
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -104,6 +106,15 @@ class WorkflowRulesTest(unittest.TestCase):
                 self.assertNotEqual(step.get("working-directory", "").strip("./"), "pr", f"{file}:{name}")
                 self.assertNotRegex(script, r"(?<![\w-])\.?/?pr/", f"{file}:{name}: refers to a path under pr/")
                 self.assertNotRegex(script, r"\bcd\s+pr\b", f"{file}:{name}")
+
+    def test_secret_holding_jobs_never_load_the_parsers(self):
+        scripts = {name for _, _, _, job in every_job() if holds_secrets(job)
+                   for step in job.get("steps", []) for name in re.findall(r"scripts/(\w+)\.py", step.get("run", ""))}
+        self.assertLessEqual({"automerge", "publish_findings", "review_context"}, scripts)
+        for name in sorted(scripts):
+            code = f"import sys; sys.path.insert(0, 'scripts'); import {name}; print('extractors' in sys.modules)"
+            result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, capture_output=True, text=True)
+            self.assertEqual(result.stdout.strip(), "False", f"{name}.py loads extractors.py")
 
     def test_app_tokens_live_only_in_the_minting_and_next_step(self):
         for file, workflow, name, job in every_job():

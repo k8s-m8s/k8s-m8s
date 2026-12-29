@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 from common import dump_releases, ordered, release_label  # noqa: E402
-from verify import finding, snapshot  # noqa: E402
+from findings import finding, snapshot  # noqa: E402
 
 REPO = "https://github.com/example/demo"
 SHA_A, SHA_B = "a" * 40, "b" * 40
