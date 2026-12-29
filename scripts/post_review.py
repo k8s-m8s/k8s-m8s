@@ -28,19 +28,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ghapi  # noqa: E402
 import reviews  # noqa: E402
+from session_check import check_session, looks_like_credential  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "review.schema.json"
-ALLOWED_TOOLS = {"Read", "Glob", "Grep", "StructuredOutput"}
-READABLE = ("context/", "upstream/", "claude-review.md", "rules/")
-CREDENTIAL = re.compile(r"sk-ant-|gh[pousr]_[A-Za-z0-9]|github_pat_|-----BEGIN")
-LONG_TOKEN = re.compile(r"[A-Za-z0-9_-]{40,}")
-COMMIT = re.compile(r"[0-9a-f]{40}")
-
-
-def looks_like_credential(text):
-    """Known token prefixes, or a long unbroken token that is not a commit SHA."""
-    return bool(CREDENTIAL.search(text)) or any(not COMMIT.fullmatch(t) for t in LONG_TOKEN.findall(text))
 
 
 def check_verdict(verdict, ids):
@@ -66,49 +57,6 @@ def check_verdict(verdict, ids):
     return problems
 
 
-def tool_calls(log):
-    """Every tool_use block anywhere in the session log."""
-    if isinstance(log, dict):
-        if log.get("type") == "tool_use":
-            yield log
-        for value in log.values():
-            yield from tool_calls(value)
-    elif isinstance(log, list):
-        for value in log:
-            yield from tool_calls(value)
-
-
-def inside(path, workspace):
-    """True if a tool call's path stays within the review inputs in the workspace."""
-    if path is None or path == "":
-        return True
-    if not isinstance(path, str):
-        return False
-    resolved = (Path(workspace) / path).resolve()  # an absolute path replaces the workspace
-    try:
-        relative = resolved.relative_to(Path(workspace).resolve()).as_posix()
-    except ValueError:
-        return False
-    return relative == "." or any(relative == r.rstrip("/") or relative.startswith(r) for r in READABLE)
-
-
-def check_session(execution_file, workspace):
-    if not execution_file or not Path(execution_file).is_file():
-        return ["Claude's session log is missing, so the tools it used cannot be checked"]
-    try:
-        log = json.loads(Path(execution_file).read_text(encoding="utf-8"))
-    except ValueError:
-        return ["Claude's session log is not JSON"]
-    problems = set()
-    for call in tool_calls(log):
-        name, args = call.get("name"), call.get("input") or {}
-        if name not in ALLOWED_TOOLS:
-            problems.add(f"Claude used a tool that is not allowed: {name}")
-        elif not all(inside(args.get(key), workspace) for key in ("file_path", "path")):
-            problems.add(f"Claude's {name} call reached outside the review inputs")
-    return sorted(problems)
-
-
 def render(args):
     context = Path(args.context)
     pr = json.loads((context / "pr.json").read_text(encoding="utf-8"))
@@ -117,7 +65,7 @@ def render(args):
         verdict = json.loads(Path(args.verdict).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         verdict = None
-    problems = check_session(args.execution_file, args.workspace) + check_verdict(verdict, ids)
+    problems = check_session(args.execution_file, args.workspace, "claude-review.md") + check_verdict(verdict, ids)
     hide_reasons = any("credential" in p for p in problems)
     rows = [] if verdict is None or not isinstance(verdict, dict) or not isinstance(verdict.get("rows"), list) else [
         {"id": str(r.get("id")), "verdict": str(r.get("verdict")),
