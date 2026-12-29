@@ -53,11 +53,11 @@ Contributions based on inference, personal testing or third-party compilations c
 6. Run the commands above and check the generated page reads correctly. `generate.py` also updates the navigation in `zensical.toml`; commit that change with the tool.
 7. One tool per pull request.
 
-A daily workflow re-reads every upstream statement and opens one pull request per tool whose claims changed. The same rule applies to those pull requests as to any other: each change is checked against the linked upstream source before it is merged. An automated review does that check for routine changes, and maintainers do it for the rest. See [docs/maintainers/automation.md](docs/maintainers/automation.md).
+Pull requests opened by the daily workflow follow the same rule as any other: each change is checked against its upstream source before it is merged. See [docs/maintainers/automation.md](docs/maintainers/automation.md).
 
 ## Kubernetes window changes
 
-When a new Kubernetes minor is released, the daily workflow opens a pull request from `automated/window` that changes only `data/kubernetes.yaml`. It merges automatically once Kubernetes has published the minor's first release and every window gate in [docs/maintainers/automation.md](docs/maintainers/automation.md#merge-gates) passes. In the matrix, the new column starts as unknown, except where an existing open-ended `stated` range (`max: latest`) covers it. The dropped minor's data stays in the YAML and on each tool's page; nothing is deleted. Tools whose upstream statement names the new minor get their own claim pull requests from the daily run.
+When a new Kubernetes minor is released, the daily workflow opens a pull request from `automated/window` that changes only `data/kubernetes.yaml`. It merges automatically once Kubernetes has published the minor's first release and every [window gate](docs/maintainers/automation.md#merge-gates) passes. In the matrix, the new column starts as unknown, except where an existing open-ended `stated` range (`max: latest`) covers it. The dropped minor's data stays in the YAML and on each tool's page.
 
 If the pull request is labelled `human-merge`, review it by hand:
 
@@ -70,15 +70,13 @@ If the pull request is labelled `human-merge`, review it by hand:
 
 | Field | Use |
 |---|---|
-| `tested` | Kubernetes versions upstream says it tested, as precisely as upstream states them: a patch version such as `"1.37.1"`, or a minor such as `"1.37"` when upstream names no patch |
+| `tested` | Kubernetes versions upstream says it tested: patch versions (`"1.37.1"`), or a minor (`"1.37"`) when upstream names no patch |
 | `stated` | A range upstream says is supported or expected, with upstream's own short `wording`. Use `max: latest` for an open-ended range and omit `min` when upstream gives no lower bound |
 | `unsupported` | Kubernetes minors, or ranges of minors (`min`/`max`), upstream explicitly says are not supported |
 | `version` | The tool's release line (`"1.19"`), or a patch release only when upstream states its claim per patch release |
-| `version_range` | Used in place of `version` only when upstream states its claim for a band of tool versions, such as "0.18 and later" (`min: "0.18"`) |
-| `official_sources` | The project's own documentation sites or repositories, when the statement is not in its main repository. Every `source` must sit under `repo` or one of these, or validation fails |
-| `delisted` | Date a row was removed from the upstream source, including a patch release replaced by a newer patch of the same minor. Keep the entry; do not delete it |
-
-Anything not covered by these fields is shown as unknown.
+| `version_range` | Replaces `version` for a band of tool versions, such as "0.18 and later" (`min: "0.18"`); see rule 7 |
+| `official_sources` | The project's own documentation sites or repositories, when the statement is not in its main repository; see rule 1 |
+| `delisted` | Date a row was removed from the upstream source; see rule 8 |
 
 ## Conventions
 
@@ -95,12 +93,6 @@ Anything not covered by these fields is shown as unknown.
 In: Kubernetes compatibility of tool versions, for the latest four Kubernetes minors. Older data is kept as history.
 
 Out for now: Helm chart versions, image lists, release-note summaries, tool-to-tool compatibility, pre-release Kubernetes versions, pre-release tool versions (release candidates, previews and development branches), cloud-provider extended support, community reports.
-
-## Please don't
-
-- Paste upstream tables or paragraphs. Record the facts in the schema and link to the source.
-- Copy data from other compatibility data sets.
-- Change a `stated` claim to `tested` without an upstream statement that it was tested.
 
 ## Licensing of contributions
 
