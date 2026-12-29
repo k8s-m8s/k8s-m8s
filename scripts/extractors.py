@@ -14,8 +14,9 @@ listed it, `delisted`: the date of the commit that removed it, and
 `removed_commit`: that commit, for the review (it is never written to data).
 
 An extractor raises UpstreamChanged when the statement no longer looks the way
-it did when the parser was written. That is a prompt for a human to re-read
-the source, not something to work around.
+it did when the parser was written. That is a prompt to re-read the source, not
+something to work around: a repair, by hand or by repair.yml, must read the new
+page and still stop on anything it doesn't recognise.
 """
 
 import base64

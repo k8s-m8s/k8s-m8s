@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.k8s-m8s.io/schema/repair.schema.json",
+  "title": "k8s-m8s proposed parser repair",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decision", "parser", "explanation"],
+  "properties": {
+    "decision": {"enum": ["repair", "decline"]},
+    "parser": {"type": "string", "maxLength": 20000},
+    "explanation": {"type": "string", "minLength": 1, "maxLength": 800}
+  }
+}

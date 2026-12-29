@@ -257,7 +257,7 @@ def main():
             upstream = EXTRACTORS[path.stem]()
         except UpstreamChanged as exc:
             broken(path.stem, "extractor", "statement changed shape",
-                   f"statement changed shape, re-read it by hand: {exc}")
+                   f"statement changed shape: {exc}")
             continue
         except Exception as exc:  # network failure
             broken(path.stem, "extractor", "could not read upstream", f"could not read upstream: {exc}")

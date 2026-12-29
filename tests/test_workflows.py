@@ -169,9 +169,11 @@ class WorkflowRulesTest(unittest.TestCase):
         self.assertIn("python scripts/generate.py --require-history", [s.get("run") for s in steps])
 
 
-class ReviewJobTest(unittest.TestCase):
+class ClaudeJobRules:
+    """What holds for every job that runs Claude. Subclasses name the workflow, the job and the output schema."""
+
     def setUp(self):
-        self.job = load(ROOT / ".github/workflows/review.yml")["jobs"]["review"]
+        self.job = load(ROOT / ".github/workflows" / self.workflow)["jobs"][self.name]
         self.claude = next(s for s in self.job["steps"] if action(s) == CLAUDE)
 
     def args(self):
@@ -195,10 +197,32 @@ class ReviewJobTest(unittest.TestCase):
         self.assertIn("--max-turns", self.args())
 
     def test_the_inline_schema_is_the_published_one(self):
-        schema = json.loads((ROOT / "schema/review.schema.json").read_text())
+        schema = json.loads((ROOT / "schema" / self.schema).read_text())
         for key in ("$schema", "$id", "title"):
             schema.pop(key)
         self.assertEqual(json.loads(self.option("--json-schema")), schema)
+
+
+class RepairWorkflowTest(ClaudeJobRules, unittest.TestCase):
+    workflow, name, schema = "repair.yml", "propose", "repair.schema.json"
+
+    def test_a_proposed_parser_runs_only_without_secrets_and_with_read_access(self):
+        runs = [(file, job) for file, _, _, job in every_job() for step in job.get("steps", [])
+                if "repair.py try" in step.get("run", "")]
+        self.assertEqual([file for file, _ in runs], ["repair.yml"])
+        self.assertFalse(holds_secrets(runs[0][1]))
+        self.assertEqual(runs[0][1]["permissions"], {"contents": "read"})
+
+    def test_nothing_runs_in_the_job_after_claude(self):
+        self.assertIs(self.job["steps"][-1], self.claude)
+
+    def test_every_job_has_a_time_limit(self):
+        for name, job in load(ROOT / ".github/workflows/repair.yml")["jobs"].items():
+            self.assertLessEqual(job["timeout-minutes"], 20, name)
+
+
+class ReviewJobTest(ClaudeJobRules, unittest.TestCase):
+    workflow, name, schema = "review.yml", "review", "review.schema.json"
 
     def test_the_pull_request_is_deleted_before_claude_runs(self):
         steps = self.job["steps"]

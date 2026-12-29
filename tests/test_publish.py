@@ -44,7 +44,8 @@ class IssueTest(unittest.TestCase):
     def test_one_issue_per_tool_and_reason(self):
         report = {"checked": [], "findings": [needs_human("rook"), needs_human("rook")]}
         calls = self.run_issues(report, [])
-        self.assertEqual([(c[0], c[2]["title"]) for c in calls], [("POST", "[needs-human] rook: statement changed shape")])
+        self.assertEqual([(c[0], c[2]["title"]) for c in calls], [("POST", "rook: statement changed shape")])
+        self.assertEqual(calls[0][2]["labels"], ["parser-repair"])
 
     def test_an_open_issue_is_not_duplicated(self):
         report = {"checked": [], "findings": [needs_human("rook")]}
@@ -57,6 +58,35 @@ class IssueTest(unittest.TestCase):
         calls = self.run_issues({"checked": ["rook"], "findings": []}, existing)
         self.assertEqual([c[0] for c in calls], ["POST", "PATCH"])
         self.assertEqual(calls[1][2]["state"], "closed")
+
+    def test_other_problems_go_straight_to_a_maintainer(self):
+        for item in (needs_human("rook", "could not read upstream"), needs_human("kubernetes")):
+            calls = self.run_issues({"checked": [], "findings": [item]}, [])
+            self.assertEqual(calls[0][2]["labels"], ["needs-human"])
+
+    def repairing(self, created, pulls=(), closed=(), labels=("parser-repair",)):
+        """Labels added and removed for an open parser-repair issue on 10 December."""
+        issue = {"number": 3, "title": "rook: statement changed shape", "body": "b", "user": BOT, "created_at": created,
+                 "labels": [{"name": name} for name in labels]}
+        with mock.patch.object(publish.ghapi, "get", side_effect=lambda path, **k: list(pulls if k["state"] == "open" else closed)):
+            now = publish.datetime.datetime(2026, 12, 10, 6, tzinfo=publish.datetime.timezone.utc)
+            with mock.patch.object(publish, "publish_issues", side_effect=lambda r, real=publish.publish_issues: real(r, now)):
+                calls = self.run_issues({"checked": [], "findings": [needs_human("rook")]}, [issue])
+        return [(c[0], c[1].rsplit("/", 1)[-1]) for c in calls if "/labels" in c[1]]
+
+    def test_a_repair_that_takes_too_long_is_handed_over(self):
+        swapped = [("POST", "labels"), ("DELETE", "parser-repair")]
+        self.assertEqual(self.repairing("2026-12-08T05:46:00Z"), [])
+        self.assertEqual(self.repairing("2026-12-07T05:46:00Z"), swapped)
+        self.assertEqual(self.repairing("2026-12-07T05:46:00Z", pulls=[{"number": 9}]), [])  # its pull request is waiting
+        self.assertEqual(self.repairing("2026-12-07T05:46:00Z", labels=("needs-human",)), [])  # already handed over
+
+    def test_a_repair_closed_by_hand_is_not_tried_again(self):
+        pull = {"merged_at": None, "created_at": "2026-12-09T06:00:00Z", "title": "rook: repair the parser"}
+        self.assertEqual(len(self.repairing("2026-12-09T05:46:00Z", closed=[pull])), 2)
+        for other in ({"merged_at": "2026-12-09T08:15:00Z"}, {"created_at": "2026-12-01T06:00:00Z"},
+                      {"title": "[test fixture] rook: repair the parser"}):
+            self.assertEqual(self.repairing("2026-12-09T05:46:00Z", closed=[{**pull, **other}]), [], other)
 
     def test_issues_for_tools_not_run_stay_open(self):
         existing = [{"number": 3, "title": "[needs-human] rook: statement changed shape", "body": "b", "user": BOT}]
@@ -190,6 +220,73 @@ class BookkeepingPullTest(unittest.TestCase):
 
     def test_nothing_left_to_refresh_opens_nothing(self):
         self.run_bookkeeping(findings=[claim("velero"), claim("rook")]).assert_not_called()
+
+
+class RepairTest(unittest.TestCase):
+    PARSERS = (Path(__file__).resolve().parent.parent / "scripts/extractors.py").read_text(encoding="utf-8")
+    ISSUE = {"number": 3, "title": "velero: statement changed shape", "user": BOT, "labels": [{"name": "parser-repair"}]}
+
+    def run_repair(self, parsers=None, issues=(ISSUE,), **changes):
+        """(calls that were not commits, the pull request arguments or None)."""
+        new = {"version": "1.19", "tested": ["1.37.1"]}
+        result = {"tool": "velero", "fixture": False, "status": "passed", "problems": [], "handover": [], "error": "header changed",
+                  "explanation": "The header changed. See other/repo#1 and ```x```", "findings": [{"id": "velero/parser", "new": None},
+                  {"id": "velero/1.19", "new": new}], "summary": {"entries": 1, "matching": 1, "recorded": 2, "gone": ["1.18"], "compared": 4,
+                                                                 "repo": "o/r", "path": "README.md", "commit": "a" * 40}, **changes}
+        calls, opened = [], []
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, ENV), \
+                mock.patch.object(publish.ghapi, "paged", side_effect=lambda path, **k: list(issues) if k["labels"] == "parser-repair" else []), \
+                mock.patch.object(publish.ghapi, "call", side_effect=lambda *a, **k: calls.append(a) or {"number": 99}), \
+                mock.patch.object(publish, "upsert_pull", side_effect=lambda *a: opened.append(a)), \
+                redirect_stdout(io.StringIO()):
+            path = Path(tmp) / "extractors.py"
+            path.write_text(self.PARSERS if parsers is None else parsers, encoding="utf-8")
+            publish.publish_repair(result, path, "b" * 40)
+        return calls, opened[0] if opened else None
+
+    def test_a_passed_repair_changes_only_the_parsers_file(self):
+        calls, (branch, title, body, labels, _, base, files, _, allowed) = self.run_repair()
+        self.assertEqual((branch, title, base, list(files), allowed),
+                         ("automated/repair/velero", "velero: repair the parser", "b" * 40, ["scripts/extractors.py"], ("scripts/extractors.py",)))
+        self.assertIn("parser-repair", labels)
+        self.assertEqual(calls, [])
+        self.assertEqual(len(block.parse(body)), 2)
+        self.assertIn("for #3", body)
+        self.assertIn("Recorded entries it does not return: 1.18.", body)
+        self.assertNotRegex(body.lower(), r"(fix|clos|resolv)\w* #3")  # the daily run closes the issue, not the merge
+
+    def test_claudes_words_are_shown_as_plain_text(self):
+        body = self.run_repair()[1][2]
+        self.assertIn("````text\nThe header changed. See other/repo#1 and ```x```\n````", body)
+
+    def test_a_repair_that_touches_anything_else_is_not_published(self):
+        with self.assertRaises(SystemExit):
+            self.run_repair(parsers=self.PARSERS.replace("def rook():\n", "def rook():\n    return []\n"))
+
+    def test_a_failed_repair_is_explained_and_tried_again(self):
+        calls, opened = self.run_repair(status="failed", problems=["it stopped"])
+        self.assertIsNone(opened)
+        self.assertEqual([c[1].rsplit("/", 1)[-1] for c in calls], ["comments"])
+        self.assertIn("it stopped", calls[0][2]["body"])
+
+    def test_a_declined_repair_goes_to_a_maintainer(self):
+        calls, opened = self.run_repair(status="declined")
+        self.assertIsNone(opened)
+        self.assertEqual([c[1].rsplit("/", 1)[-1] for c in calls], ["labels", "parser-repair", "comments"])
+
+    def test_a_repair_that_is_no_longer_needed_is_closed(self):
+        def pull(ref, user=BOT):
+            return {"number": 9, "user": user, "head": {"ref": ref}}
+        pulls = [pull("automated/repair/velero"), pull("automated/repair/rook"), pull("automated/claim/velero"),
+                 pull("automated/repair/velero", {"login": "someone"}), pull("velero")]
+        with mock.patch.dict(os.environ, ENV), mock.patch.object(publish.ghapi, "paged", return_value=pulls), \
+                mock.patch.object(publish, "close_pull") as close:
+            publish.close_unneeded_repairs({"checked": ["velero"], "findings": []})
+        self.assertEqual([c.args[0] for c in close.call_args_list], pulls[:1])
+
+    def test_a_fixture_never_comments_on_an_issue(self):
+        self.assertEqual(self.run_repair(status="failed", problems=["x"], fixture=True), ([], None))
+        self.assertIn("[test fixture] ", self.run_repair(fixture=True)[1][1])
 
 
 if __name__ == "__main__":
