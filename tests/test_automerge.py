@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import automerge  # noqa: E402
+import check_diff  # noqa: E402
 import findings as block  # noqa: E402
 import reviews  # noqa: E402
 
@@ -86,7 +87,7 @@ class GateTest(unittest.TestCase):
                 mock.patch.object(automerge, "fetch_head", return_value=("b" * 40, HEAD)), \
                 mock.patch.object(automerge, "changed_paths", return_value=["data/tools/demo.yaml"]), \
                 mock.patch.object(automerge, "reader", return_value=lambda path: ROLLED), \
-                mock.patch.object(automerge, "check_claim", return_value=list(claim_problems)), \
+                mock.patch.dict(check_diff.REVIEWED, {k: lambda *a: list(claim_problems) for k in check_diff.REVIEWED}), \
                 mock.patch.object(automerge, "check_window", return_value=list(claim_problems)), \
                 mock.patch.object(automerge, "check_bookkeeping", return_value=list(claim_problems)), \
                 redirect_stdout(io.StringIO()):
@@ -196,6 +197,31 @@ class GateTest(unittest.TestCase):
 
     def test_other_automated_branches_never_merge(self):
         self.assertEqual(self.decide(pull(ref="automated/other"), [review()]), [])
+
+    def test_a_repair_merges_only_when_that_is_switched_on(self):
+        repair, on = pull(ref="automated/repair/demo"), {"REPAIR_AUTOMERGE": "true"}
+        self.assertEqual(self.kinds(self.decide(repair, [review()], env=on)), ["merge"])
+        for env in ({}, {"REPAIR_AUTOMERGE": "false"}, {"REPAIR_AUTOMERGE": ""}, {**on, "AUTOMERGE_DRY_RUN": "true"}):
+            actions = self.decide(repair, [review()], env=env)
+            self.assertEqual(self.kinds(actions), ["comment"], env)
+            self.assertIn("Would merge (dry run)", actions[0]["comment"])
+        self.assertEqual(self.kinds(self.decide(pull(), [review()])), ["merge"])  # claims don't depend on it
+
+    def test_a_repair_passes_the_same_gates_as_a_claim(self):
+        on, ref = {"REPAIR_AUTOMERGE": "true"}, "automated/repair/demo"
+        for case, (the_pull, comments, options) in {
+            "diff": (pull(ref=ref), [review()], {"claim_problems": ["bad"]}),
+            "review": (pull(ref=ref), [review(verdict="rejected")], {}),
+            "rows": (pull(ref=ref), [review(rows=[{"id": "demo/9.9", "verdict": "confirmed", "reason": "ok"}])], {}),
+            "check": (pull(ref=ref), [review()], {"checks": [check(conclusion="failure")]}),
+            "author": (pull(ref=ref, user={"login": "someone", "type": "User"}), [review()], {}),
+            "fixture": (pull(ref=ref, title="[test fixture] demo: repair the parser"), [review()], {}),
+        }.items():
+            self.assertEqual(self.kinds(self.decide(the_pull, comments, env=on, **options)), ["label", "comment"], case)
+        human = pull(ref=ref, labels=[{"name": "human-merge"}])
+        self.assertEqual(self.decide(human, [review()], env=on), [])
+        self.assertEqual(self.decide(pull(ref=ref, created_at=stamp(1)), [review()], env=on), [])  # too young
+        self.assertEqual(self.decide(pull(ref=ref), [], env=on), [])  # no review yet
 
     def test_a_window_roll_passing_every_gate_merges(self):
         actions = self.decide(pull(ref="automated/window", title="Kubernetes window: 1.38, 1.37, 1.36, 1.35"))

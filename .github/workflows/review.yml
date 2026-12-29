@@ -1,7 +1,7 @@
 name: Review claim changes
 
-# Checks each automated claim pull request against the upstream files at the
-# recorded commits, and posts the verdict as the reviewer App. Runs only from
+# Checks each automated claim or parser repair pull request against the upstream
+# files at the recorded commits, and posts the verdict as the reviewer App. Runs only from
 # main (never on pull_request). Scripts and instructions come from main's
 # checkout in rules/; the pull request is checked out into pr/ as data, read
 # with git, and deleted before Claude starts. Claude reads only the workspace,
@@ -13,7 +13,7 @@ on:
   workflow_run:
     workflows: ["Validate data"]
     types: [completed]
-    branches: ["automated/claim/**"]
+    branches: ["automated/claim/**", "automated/repair/**"]
   workflow_dispatch:
     inputs:
       pr:

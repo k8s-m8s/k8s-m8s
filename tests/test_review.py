@@ -158,9 +158,9 @@ class ContextTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def pull(self, body=None, head=None):
+    def pull(self, body=None, head=None, ref="automated/claim/demo"):
         return {"number": 7, "title": "demo: upstream claim change", "body": body if body is not None else block.render(self.items),
-                "head": {"sha": head or self.head}, "base": {"sha": self.base}}
+                "head": {"sha": head or self.head, "ref": ref}, "base": {"sha": self.base}}
 
     def build(self, pull, out=None, tools=None):
         return build(pull, self.repo, self.head, out or Path(self.tmp.name) / "c", tools or self.tools)
@@ -174,6 +174,21 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(json.loads((out / "tool.json").read_text()), {
             "name": "demo", "title": "Demo", "repo": REPO,
             "official_sources": ["https://demo.example.invalid/docs/"], "notes": "Only the newest table is recorded."})
+
+    def test_a_repair_is_checked_as_a_repair(self):
+        path, out = "scripts/extractors.py", Path(self.tmp.name) / "context"
+        old = '@extractor("demo")\ndef demo():\n    return []\n\n\ndef need(a):\n    return a\n'
+        self.base = commit(self.repo, {path: old}, "parsers")
+        item = {"tool": "demo", "class": "repair", "new": {"version": "1.3", "tested": ["1.33"]}}
+        self.items = [{**item, "id": "demo/parser", "new": None}, {**item, "id": "demo/1.3"}]
+        self.head = commit(self.repo, {path: old.replace("return []", "return [need(1)]")}, "repair")
+        pull = self.pull(ref="automated/repair/demo")
+        self.assertEqual(self.build(pull, out), [])
+        self.assertIn("+    return [need(1)]", (out / "diff.patch").read_text())
+        self.assertTrue(self.build(self.pull()))  # the same change on a claim branch
+        self.assertTrue(self.build(self.pull(ref="automated/other/demo")))
+        self.head = commit(self.repo, {path: old.replace("return a", "return True")}, "a helper")
+        self.assertIn("something other than the demo parser changed", " ".join(self.build(self.pull(ref="automated/repair/demo"))))
 
     def test_stops_if_the_head_moved(self):
         self.assertTrue(self.build(self.pull(head="e" * 40)))

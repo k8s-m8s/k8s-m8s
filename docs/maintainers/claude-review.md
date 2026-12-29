@@ -11,7 +11,7 @@ You are checking proposed changes to k8s-m8s, a data set that records what each 
 All inputs are in the current directory. Read them with Read, Glob and Grep only.
 
 - `context/findings.json`: the changes. Each finding has an `id`, the `tool`, the tool `version` (or band of versions), the `fields` that changed, the `old` and `new` values, and the `source` and `source_commit`.
-- `context/diff.patch`: the change to `data/tools/<tool>.yaml` as a diff.
+- `context/diff.patch`: the change to `data/tools/<tool>.yaml` as a diff. For a parser repair, the change to the parser instead.
 - `context/pr.json`: the pull request number, head commit and title.
 - `context/tool.json`: the tool's `name`, `title`, `repo`, `official_sources` and `notes`, as the project's main branch records them (not from the pull request). The `notes` describe, in the project's words, how upstream publishes its statement: which part of the source the data records, how it is read, and which parts are not recorded. Use them to find the statement. They don't replace any check: every value must still match the upstream file.
 - `upstream/index.json`: for each finding `id`, the local `file` holding the upstream source at `source_commit` (and the `url` it came from), or `missing` with the reason it could not be fetched. For a removal it also gives `removed_file`, the source at the finding's `removed_commit` (where the script found the row gone), `removed_date`, that commit's date, and `removed_diff`, a unified diff from `file` to `removed_file`; or `removed_missing` with the reason.
@@ -50,6 +50,22 @@ A finding whose `new` has `delisted` and whose `old` does not is a removal: the 
 6. The diff only adds `delisted`, and for a row read from history moves `source`, `source_commit` and `verified` as the finding says.
 
 If check 3 or 4 fails, the row may have moved: mark it `ambiguous`. Mark a removal `ambiguous` if `removed_file` is missing.
+
+## Checks for a parser repair
+
+Findings with `class` `repair` propose no change to the data. The page changed format, and the script that reads it, the parser, was rewritten. Each finding's `new` is an entry the new parser reads from the page now, without its `source` and `source_commit`, which the finding itself gives. The finding `<tool>/parser` stands for the parser as a whole.
+
+First check every entry against the upstream file, before you open `context/diff.patch`: checks 1 to 4 above. An entry that matches the recorded one (its `message` says so) still needs every check, because the page changed. If the sentence that gave the claim its level now says something else, the level is wrong.
+
+Then judge `<tool>/parser`:
+
+1. Nothing is missing. Every claim the statement makes for a released tool version is an entry, unless the `notes` say that part is not recorded. The finding's `message` names the recorded entries the parser does not return: check that the page really no longer states each of them. Name what is missing.
+2. The parser stops, with `need(...)` or `raise UpstreamChanged(...)`, on a row, cell or sentence it doesn't recognise. It doesn't skip one silently, unless the `notes` say that part is not recorded.
+3. It uses everything it matches. For example, a pattern that accepts an upper bound must let the bound change the result.
+4. Every tool version and Kubernetes version comes from the page. None is written into the code to make an entry come out right.
+5. It checks for the wording that gives the claim its level, so that it would stop if upstream reworded it.
+
+`rules/scripts/extractors.py` has the other parsers and the helpers they share. Mark `<tool>/parser` `mismatch` if one of these fails, and `ambiguous` if you can't tell.
 
 ## Verdicts
 

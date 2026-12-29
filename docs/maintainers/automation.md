@@ -12,7 +12,7 @@ How k8s-m8s keeps its data in step with upstream without routine maintainer work
 |---|---|---|
 | `detect.yml`<br>Detect upstream changes | Dispatched daily at 05:43 UTC, manual | The only workflow that reads every upstream source: each tool's compatibility statement and Kubernetes' release schedule (`verify.py --claims-only`). Opens one claim pull request per tool, a window pull request, and `needs-human` issues, and closes them when they no longer apply. From the same reading it opens one bookkeeping pull request, which refreshes `verified` and moved `source_commit` values on entries that still match. |
 | `validate.yml`<br>Validate data | Every pull request, push to `main`, manual | Validates the data, runs the tests (including the upgrade check's JavaScript, with `node --test`) and builds the site. No secrets, read-only. The only workflow that runs pull request code. |
-| `review.yml`<br>Review claim changes | After `validate.yml` on `automated/claim/**`, daily at 07:13 UTC, manual | Claude checks each claim change against the upstream file at the recorded commit; `k8s-m8s-reviewer[bot]` posts the verdict. |
+| `review.yml`<br>Review claim changes | After `validate.yml` on `automated/claim/**` and `automated/repair/**`, daily at 07:13 UTC, manual | Claude checks each claim change, and each entry a repaired parser reads, against the upstream file at the recorded commit; `k8s-m8s-reviewer[bot]` posts the verdict. |
 | `repair.yml`<br>Repair parsers | After `detect.yml`, manual | When an upstream page changed format, Claude proposes a new version of the one parser that stopped, and scripts test it: see [Parser repairs](#parser-repairs). Does nothing on other days. |
 | `automerge.yml`<br>Merge automated pull requests | After `validate.yml` or `review.yml`, on reviewer comments, dispatched at 08:15, 14:15 and 20:15 UTC, manual | Checks the [merge gates](#merge-gates), then merges, comments, or labels the pull request `human-merge`. |
 | `pages.yml`<br>Deploy site | Push to `main`, manual | Builds and deploys the site. Each day's bookkeeping merge deploys that day's "Upstream last checked" date. |
@@ -80,6 +80,7 @@ One credential lives outside GitHub: the dispatch App's private key, held by the
 | `AUTOMATION_LOGIN` | `k8s-m8s-automation[bot]` |
 | `AUTOMERGE_ENABLED` | `true` |
 | `AUTOMERGE_DRY_RUN` | `false` (see [dry run](#dry-run)) |
+| `REPAIR_AUTOMERGE` | `true` to merge [parser repairs](#parser-repairs) automatically. With any other value, or none, they stay in dry run |
 
 ## Repository configuration
 
@@ -139,7 +140,7 @@ The settings are under **Settings → Actions → General → Actions permission
 
 ## The review
 
-`review.yml` runs for a pull request only if it is open, its head branch is `automated/claim/*` in this repository, its author is `AUTOMATION_LOGIN`, it has no `human-merge` label, and `validate.yml` passed on its head.
+`review.yml` runs for a pull request only if it is open, its head branch is `automated/claim/*` or `automated/repair/*` in this repository, its author is `AUTOMATION_LOGIN`, it has no `human-merge` label, and `validate.yml` passed on its head.
 
 1. `main` is checked out to `rules/` and the pull request head to `pr/`.
 2. `review_context.py` writes `context/findings.json` (from the pull request body's findings block), `context/diff.patch`, `context/pr.json` and `context/tool.json` (the tool's name, title, `repo`, `official_sources` and notes, from `main`). It stops the review if the head moved, if the diff and the findings disagree, or if `main` has no file for the tool.
@@ -161,7 +162,8 @@ When a page changes format, `detect.yml` opens an issue labelled `parser-repair`
     - it reads the page and returns valid entries;
     - on every other version of the page, up to 20 back, that the current parser can read, it returns the same entries;
     - with every Kubernetes version on the page raised by 60, it returns the same entries raised by 60, so it takes them from the page and none is written into the code.
-4. **publish** checks the code again without running it, and opens a pull request that changes only `scripts/extractors.py`. A maintainer merges it.
+4. **publish** checks the code again without running it, and opens a pull request that changes only `scripts/extractors.py`. It is labelled `human-merge` if a recorded claim would change level or source, or if more than 2 recorded entries are no longer found.
+5. **The review** checks every entry the new parser returns against the page, then the parser itself: that it misses nothing, and stops on what it doesn't recognise. The [merge gates](#merge-gates) decide the rest.
 
 A repair that fails is explained in a comment on the issue, and tried again after the next daily run. The issue is relabelled `needs-human` if Claude declines, if a repair is closed by hand, or after 3 days without a repair pull request. If the parser reads the page again in the meantime, the daily run closes the issue and any open repair.
 
@@ -197,6 +199,11 @@ Every automated pull request needs every check on its head commit to have passed
 8. The pull request has been open for at least 2 hours.
 9. It is not a `[test fixture]` pull request. This is checked last, so a rehearsal still shows the review's own verdict.
 
+**Parser repairs (`automated/repair/*`)** merge only if `REPAIR_AUTOMERGE` is `true`, and when the same gates pass, with two differences:
+
+- Gate 1 expects `automated/repair/*`.
+- Gate 4 is `check_diff.py repair`: only `scripts/extractors.py` changed, in it only the parser of the one tool the findings name, and that parser uses only the code `scripts/parser_check.py` allows. The findings are the entries the parser returned, and the parser itself.
+
 **Window changes (`automated/window`)** merge only when every gate passes:
 
 1. The author is `AUTOMATION_LOGIN` (a Bot account), and the head branch is `automated/window` in this repository.
@@ -212,7 +219,7 @@ A claim or window pull request that gate 4 or the window check would refuse is l
 
 ### Dry run
 
-With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge" or "Would not merge, reason: …" comment instead of a merge, and are still labelled `human-merge` on refusal. Bookkeeping pull requests merge either way. Dry run was on until late November 2026, while maintainers merged by hand and compared with the comments; they never disagreed. Turn it on again to watch a change to the gates without merging.
+With `AUTOMERGE_DRY_RUN=true`, claim, repair and window pull requests get a "Would merge" or "Would not merge, reason: …" comment instead of a merge, and are still labelled `human-merge` on refusal. Bookkeeping pull requests merge either way. Dry run was on until late November 2026, while maintainers merged by hand and compared with the comments; they never disagreed. Turn it on again to watch a change to the gates without merging. Repairs have their own switch, `REPAIR_AUTOMERGE`, and stay in dry run until it is `true`.
 
 ## Routine operations
 
@@ -222,7 +229,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 
 **A `needs-human` issue.** Fix the extractor or the data in a pull request, as for any other change. The issue closes itself on the first daily run where the problem is gone. An issue labelled only `parser-repair` needs nothing yet. To have Claude try again, run `repair.yml` with the tool's name.
 
-**A pull request labelled `human-merge`.** Its comment or description gives the reason. For a window pull request, follow the window roll runbook in `CONTRIBUTING.md`. For a removal, check both linked commits: the row is listed at the first and gone at the second. If the reason is "still waiting after 24 hours", fix what it waits for: re-run the review (`review.yml` with the pull request number) or the check, or renew the token, then remove the label.
+**A pull request labelled `human-merge`.** Its comment or description gives the reason. For a window pull request, follow the window roll runbook in `CONTRIBUTING.md`. For a removal, check both linked commits: the row is listed at the first and gone at the second. If the reason is "still waiting after 24 hours", fix what it waits for: re-run the review (`review.yml` with the pull request number) or the check, or renew the token, then remove the label. For a parser repair, read the new parser next to the linked page, and check that no entry is missing.
 
 **Renew tokens.**
 
@@ -231,7 +238,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim and window pull requests get a "Would merge
 
 **Rehearse end to end.** Run `detect.yml` manually with the `fixture` input set to a tool name (for example `velero`). With `fixture_kind` `claim`, it opens a `[test fixture]` claim pull request that adds a `tested` patch version upstream does not state (`<newest minor>.99`). With `removal`, it marks the newest entry delisted, naming as the commit where the row is gone a commit that still lists it. Either way the review must mark it `mismatch`, and `automerge.yml` must say "Not merging" (or "Would not merge" in dry run) and add `human-merge`. Gate 9 refuses a fixture even if the review were wrong. Close the pull request afterwards. The next `detect.yml` run deletes its branch, as it does for any automated branch whose pull request was closed by hand.
 
-**Rehearse a repair.** Run `repair.yml` with a tool's name and `fixture` on. It goes back to the newest version of the tool's page that today's parser can't read, and has Claude repair the parser for it. With `publish` off it stops after the tests, with the result in the `try` job's log. Otherwise it opens a `[test fixture]` pull request. Close that one afterwards.
+**Rehearse a repair.** Run `repair.yml` with a tool's name and `fixture` on. It goes back to the newest version of the tool's page that today's parser can't read, and has Claude repair the parser for it. With `publish` off it stops after the tests, with the result in the `try` job's log. Otherwise it opens a `[test fixture]` pull request, which goes through the review and which gate 9 refuses. With `plant` on as well, the repair drops its last entry, and the review must reject it. Close the pull request afterwards.
 
 **Update the actions.** Dependabot proposes action and pip updates monthly, grouped. They never merge automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run the fixture rehearsal.
 

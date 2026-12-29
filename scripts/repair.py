@@ -7,7 +7,8 @@ Usage (repair.yml, in jobs without secrets, with a read-only GH_TOKEN):
     python scripts/repair.py try --tool T --proposal P --out DIR     # DIR/result.json and, if it passed, DIR/extractors.py
 
 --fixture rehearses on a past format change: it takes the page back to the newest version that the
-current parser can't read. Nothing here writes to GitHub or to the repository.
+current parser can't read. --plant makes that rehearsal's repair drop its last entry, to check that
+the review notices. Nothing here writes to GitHub or to the repository.
 
 try accepts a proposal only if:
   1. it changes that one parser and nothing else, and
@@ -45,7 +46,7 @@ from check_diff import MAX_REMOVALS  # noqa: E402
 from common import SCHEMA_FILE, TOOLS_DIR, dump_releases, load_yaml, ordered, release_label  # noqa: E402
 from fetch_sources import download  # noqa: E402
 from findings import CLAIM_FIELDS, claims, finding, snapshot  # noqa: E402
-from parser_check import PARSERS_FILE, check_parser, parser_source, replace  # noqa: E402
+from parser_check import PARSERS_FILE, check_parser, parser_source, registered, replace, split  # noqa: E402
 from publish_findings import REPAIR_BRANCH, REPAIR_LABEL, is_ours, issue_tool, open_pull  # noqa: E402
 from validate import check_tool, is_under  # noqa: E402
 
@@ -284,7 +285,20 @@ def handover_reasons(entries, recorded, fixture):
     return reasons
 
 
-def try_proposal(tool, proposal, fixture=False, pages=None):
+def drop_last_entry(parser, tool):
+    """The parser with a planted mistake: every list it returns loses its last entry."""
+    main = next(node for node in split(parser, tool)[0] if registered(node))
+    lines = [line.encode("utf-8") for line in parser.split("\n")]  # ast counts columns in bytes
+    values = [n.value for n in ast.walk(main) if isinstance(n, ast.Return) and n.value]
+    for value in sorted(values, key=lambda v: (v.lineno, v.col_offset), reverse=True):
+        last = lines[value.end_lineno - 1]
+        lines[value.end_lineno - 1] = last[:value.end_col_offset] + b")[:-1]" + last[value.end_col_offset:]
+        first = lines[value.lineno - 1]
+        lines[value.lineno - 1] = first[:value.col_offset] + b"(" + first[value.col_offset:]
+    return b"\n".join(lines).decode("utf-8")
+
+
+def try_proposal(tool, proposal, fixture=False, pages=None, plant=False):
     """(result, extractors.py with the repair or None)."""
     result = {"tool": tool, "fixture": fixture, "status": "failed", "problems": [], "handover": [], "findings": [],
               "explanation": ""}
@@ -301,7 +315,8 @@ def try_proposal(tool, proposal, fixture=False, pages=None):
 
     main = (ROOT / PARSERS_FILE).read_text(encoding="utf-8")
     try:
-        text = replace(main, tool, proposal["parser"].strip("\n") + "\n")
+        parser = proposal["parser"].strip("\n") + "\n"
+        text = replace(main, tool, drop_last_entry(parser, tool) if plant else parser)
     except ValueError as exc:
         return failed(exc)
     problems = check_parser(main, text, tool)
@@ -328,7 +343,7 @@ def try_proposal(tool, proposal, fixture=False, pages=None):
         return failed(*problems)
 
     compared = 0
-    for other in range(VERSIONS + 1):
+    for other in range(0 if plant else VERSIONS + 1):  # a planted mistake is for the review to find
         if other == back:
             continue
         if other > pages.longest():
@@ -344,7 +359,7 @@ def try_proposal(tool, proposal, fixture=False, pages=None):
             return failed(f"it cannot read the page {other} version(s) back, which the current parser can: {after.error}")
         if comparable(after.entries) != comparable(before.entries):
             return failed(f"it reads the page {other} version(s) back differently from the current parser")
-    if not compared:
+    if not compared and not plant:
         return failed("no other version of the page is readable by the current parser, so there is nothing to compare with")
     problem = versions_problem(pages, repaired, tool, back, entries)
     if problem:
@@ -363,11 +378,11 @@ def try_proposal(tool, proposal, fixture=False, pages=None):
         # the finding names the source and commit already, and a tool can have over a hundred entries
         items.append({**item, "new": {k: v for k, v in item["new"].items() if k not in ("source", "source_commit")}})
     gone = [label for label in recorded if label not in {i["version"] for i in items}]
-    whole = "the parser as a whole; " + (f"recorded entries it does not return: {', '.join(gone)}" if gone else
-                                         "it returns every recorded entry")
-    parser = {**finding(tool, "parser", "repair", whole, fields=[]),
+    note = "the parser as a whole; " + (f"recorded entries it does not return: {', '.join(gone)}" if gone else
+                                        "it returns every recorded entry")
+    whole = {**finding(tool, "parser", "repair", note, fields=[]),
               "source": items[0]["source"], "source_commit": items[0]["source_commit"]} if items else None
-    result["findings"] = [parser, *items] if items else []
+    result["findings"] = [whole, *items] if items else []
     result["handover"] = handover_reasons(entries, recorded, fixture)
     written = written_versions(parser_source(text, tool)) - written_versions(parser_source(main, tool))
     if written:
@@ -385,6 +400,7 @@ def main():
     parser.add_argument("command", choices=["select", "context", "try"])
     parser.add_argument("--tool")
     parser.add_argument("--fixture", action="store_true", help="rehearse on the newest past page the parser can't read")
+    parser.add_argument("--plant", action="store_true", help="with --fixture: drop the repair's last entry")
     parser.add_argument("--proposal", help="JSON file with Claude's structured output")
     parser.add_argument("--out")
     args = parser.parse_args()
@@ -393,6 +409,8 @@ def main():
         return 0
     if not (args.tool and args.out) or args.tool not in extractors.EXTRACTORS:
         parser.error("context and try need --out and a known --tool")
+    if args.plant and not args.fixture:
+        parser.error("--plant is only for --fixture, so that its pull request can never merge")
     if args.command == "context":
         print(f"needed={'true' if write_context(args.tool, args.out, args.fixture) else 'false'}")
         return 0
@@ -400,7 +418,7 @@ def main():
         proposal = json.loads(Path(args.proposal).read_text(encoding="utf-8"))
     except (OSError, TypeError, ValueError):
         proposal = None
-    result, text = try_proposal(args.tool, proposal, args.fixture)
+    result, text = try_proposal(args.tool, proposal, args.fixture, plant=args.plant)
     out = Path(args.out)
     save(out, "result.json", json.dumps(result, indent=2) + "\n")
     if text:
