@@ -16,8 +16,8 @@ import unicodedata
 
 PARSERS_FILE = "scripts/extractors.py"
 MAX_LINES = 150
-HELPERS = {"UpstreamChanged", "commit_sha", "contiguous", "file_commit", "has_tag", "listdir", "minor_list", "minor_range", "minors",
-           "need", "paged", "plain", "read", "released_branches", "stable_releases", "table_rows", "table_under",
+HELPERS = {"UpstreamChanged", "commit_sha", "contiguous", "file_commit", "has_tag", "listdir", "minor_list", "minor_range", "need",
+           "paged", "plain", "read", "released_branches", "stable_releases", "table_rows", "table_under",
            "tables_under", "version_key", "versioned"}
 MODULES = {"re", "urllib", "yaml"}
 BUILTINS = {"all", "any", "bool", "dict", "enumerate", "filter", "int", "isinstance", "len", "list", "map", "max", "min",

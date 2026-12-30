@@ -85,6 +85,17 @@ CASES = {
             "an unknown range": ("1.18-1.35", "1.18 nonsense"),
             "an unknown tested version": ("1.36.5 and 1.37.1", "1.36.5 and 1.37.1 (nonsense)"),
         }),
+    "rook": Case(
+        files={f"release-{branch}:Documentation/Getting-Started/Prerequisites/prerequisites.md":
+               f"\nKubernetes versions **v{low}** through **v{high}** are supported.\n"
+               for branch, low, high in (("1.30", "1.31", "1.36"), ("3.0", "1.32", "1.37"))},
+        branches=["master", "release-1.14", "release-1.30", "release-3.0", "release-3.1"],
+        untagged=("v3.1.0",),
+        entries={"3.0": 'stated 1.32 to 1.37 ("are supported")', "1.30": 'stated 1.31 to 1.36 ("are supported")'},
+        stops={
+            "the sentence": ("are supported", "are nonsense"),
+            "an unknown version": ("**v1.37**", "**v1.37** (nonsense)"),
+        }),
     "longhorn": Case(
         files={f"content/docs/{folder}/best-practices.md": f"""
 The following versions have been tested with Longhorn v{{{{< current-version >}}}}.
@@ -106,6 +117,29 @@ Referenced to nothing.
             "an unknown Kubernetes version": ("| 1.33 ", "| 1.33 (nonsense) "),
             "a folder with another kind of name": {"folders": {"content/docs": ["3.13.1", "nonsense-3.15"], "content/docs/archives": []}},
             "no documentation of a release": {"folders": {"content/docs": ["nonsense"], "content/docs/archives": []}},
+        }),
+    "cilium": Case(
+        files={f"v{branch}:Documentation/network/kubernetes/compatibility.rst": f"""
+All Kubernetes versions listed are e2e tested.
+
++------------------------+---------------------------+----------------------------------+
+| k8s Version            | k8s NetworkPolicy API     | CiliumNetworkPolicy              |
++------------------------+---------------------------+----------------------------------+
+|                        |                           | ``demo`` has a                   |
+| {versions} | * `demo`_                 | :term:`Demo`                     |
++------------------------+---------------------------+----------------------------------+
+
+Something else.
+""" for branch, versions in (("1.30", "1.34, 1.35, 1.36, 1.37"), ("3.0", "1.35, 1.36, 1.37      "))},
+        branches=["main", "v1.14", "v1.30", "v3.0", "v3.1"],
+        untagged=("v3.1.0",),
+        entries={"3.0": "tested on 1.35, 1.36 and 1.37", "1.30": "tested on 1.34, 1.35, 1.36 and 1.37"},
+        stops={
+            "the sentence on tested versions": ("are e2e tested", "are nonsense"),
+            "the header": ("| k8s Version ", "| Nonsense "),
+            "an unknown version": ("1.35, 1.36, 1.37 ", "1.35, 1.36, nonsense "),
+            "a second row": ("\n\nSomething else.", "\n| 1.38                   | * `demo`_                 |                                  |\n\n"),
+            "a list that goes on in the next line": ("|                        |", "| 1.33,                  |"),
         }),
     "contour": Case(
         files={"site/content/resources/compatibility-matrix.md": """
@@ -137,6 +171,31 @@ This is unlike the Kubernetes column, which lists a range of tested versions.
             "the header": ("| Kubernetes version ", "| Nonsense "),
             "an unknown version": ("| v3.10 ", "| nonsense "),
             "an unknown Kubernetes version": ("v1.35, v1.36, v1.37", "v1.35, v1.36, v1.37 (nonsense)"),
+        }),
+    "nginx-gateway-fabric": Case(
+        files={"README.md": """
+## Technical Specifications
+
+The following table lists the software versions NGINX Gateway Fabric supports. Only the latest patch release for each minor version is shown.
+
+| NGINX Gateway Fabric | Gateway API | Kubernetes | NGINX OSS  |
+|----------------------|-------------|------------|------------|
+| Edge                 | 1.7.1       | 1.33+      | 1.31.11    |
+| 3.10.2               | 1.7.0       | 1.32+      | 1.31.11    |
+| 3.9.1                | 1.6.3       | 1.25+      | 1.31.7     |
+
+## Something else
+"""},
+        entries={"3.10.2": 'stated 1.32 to latest ("software versions NGINX Gateway Fabric supports")',
+                 "3.9.1": 'stated 1.25 to latest ("software versions NGINX Gateway Fabric supports")'},
+        stops={
+            "the section's heading": ("## Technical Specifications", "## Nonsense"),
+            "the sentence above the table": ("lists the software versions", "lists the nonsense"),
+            "the header": ("| Kubernetes |", "| Nonsense   |"),
+            "an unknown version": ("| 3.10.2 ", "| 3.10 nonsense "),
+            "an unknown Kubernetes version": ("| 1.32+ ", "| 1.32+ nonsense "),
+            "a row cut short": ("| 3.9.1                | 1.6.3       | 1.25+      | 1.31.7     |", "| 3.9.1 |"),
+            "a row without its leading pipe": ("| 3.9.1 ", "3.9.1 "),
         }),
     "external-dns": Case(
         files={"README.md": """
@@ -220,6 +279,58 @@ We test $[prodname] $[version] against the following Kubernetes versions. Other 
             "no list": ("* 1.34\n* 1.36\n", ""),
             "what it will not work on": ("v1.20 or below", "nonsense"),
             "a folder with another kind of name": {"folders": {"calico_versioned_docs": ["version-3.32", "nonsense-3.34"]}},
+        }),
+    "aws-load-balancer-controller": Case(
+        files={"docs/deploy/installation.md": """
+## Supported Kubernetes versions
+* AWS Load Balancer Controller v3.0.0~v3.1.3 requires Kubernetes 1.15-1.21
+* AWS Load Balancer Controller v3.4.0+ requires Kubernetes 1.19+
+* AWS Load Balancer Controller v3.6.0+ requires Kubernetes 1.22+
+
+## Deployment considerations
+"""},
+        entries={"3.6 and later": 'stated 1.22 to latest ("Supported Kubernetes versions")',
+                 "3.4 to 3.5": 'stated 1.19 to latest ("Supported Kubernetes versions")',
+                 "3.0.0 to 3.1.3": 'stated 1.15 to 1.21 ("Supported Kubernetes versions")'},
+        stops={
+            "the section's heading": ("## Supported Kubernetes versions", "## Nonsense"),
+            "an unknown line": ("v3.6.0+ requires", "v3.6.0+ nonsense"),
+            "an unknown Kubernetes version": ("1.22+", "1.22+ (nonsense)"),
+            "a line with another bullet": ("* AWS Load Balancer Controller v3.6.0+", "- AWS Load Balancer Controller v3.6.0+"),
+            "lines out of order": ("v3.6.0+", "v3.2.0+"),
+        }),
+    "kong-ingress-controller": Case(
+        files={"app/kubernetes-ingress-controller/version-compatibility.md": """
+### General
+
+The following table presents the general compatibility of {{site.kic_product_name}} with specific Kubernetes versions.
+
+{% version_compatibility_table %}
+product: "Demo"
+versions:
+  - "3.90"
+  - "3.91"
+  - "3.92"
+compatible_product: Kubernetes
+compatible_versions:
+  "1.36": ["3.91", "3.92"]
+  "1.35": ["3.90", "3.91"]
+  "1.34": ["3.90"]
+{% endversion_compatibility_table %}
+
+### Something else
+"""},
+        untagged=("v3.92.0",),
+        entries={"3.91": 'stated 1.35 to 1.36 ("general compatibility")', "3.90": 'stated 1.34 to 1.35 ("general compatibility")'},
+        stops={
+            "the section's heading": ("### General", "### Nonsense"),
+            "the sentence above the table": ("presents the general compatibility", "presents nonsense"),
+            "the table's tags": ("{% version_compatibility_table %}", "{% nonsense %}"),
+            "a table for something else": ("compatible_product: Kubernetes", "compatible_product: Nonsense"),
+            "an unknown Kubernetes version": ('"1.36":', '"1.36 nonsense":'),
+            "an unknown version": ('- "3.91"', '- "3.91 nonsense"'),
+            "a version missing from the list of versions": ('["3.91", "3.92"]', '["3.91", "3.92", "3.99"]'),
+            "a gap in the Kubernetes versions": ('"1.35":', '"1.99":'),
         }),
     "argo-cd": Case(
         files={f"release-{branch}:docs/operator-manual/tested-kubernetes-versions.md": f"""
@@ -342,6 +453,43 @@ This release is compatible with the following Kubernetes versions:
             "an unknown range": ("1.35-1.36", "1.35 nonsense"),
             "a row cut off from the table": ("| 3.4.1 ", "\n| 3.4.1 "),
         }),
+    "vault-secrets-operator": Case(
+        files={"CHANGELOG.md": """
+## 3.7.0 (January 3rd, 2027)
+
+Build:
+* Test with K8s 1.38.0
+
+## 3.6.0 (September 23rd, 2026)
+
+Build:
+* Test with Vault 2.1.1, 1.21.11
+* Test with K8s 1.37.0, 1.36.4, 1.35.8
+
+## 3.5.1 (August 11th, 2026)
+
+Build:
+* Test with Vault 2.0.4
+
+## 3.5.0 (July 23rd, 2026)
+
+Build:
+* Test with K8s 1.36.1, 1.35.5
+
+## 3.2.0 (January 12th, 2026)
+
+* CI: test against k8s 1.35 + update changelog
+"""},
+        untagged=("v3.7.0",),
+        entries={"3.6.0": "tested on 1.35.8, 1.36.4 and 1.37.0", "3.5.0": "tested on 1.35.5 and 1.36.1"},  # the others have no such line
+        stops={
+            "an unknown Kubernetes version": ("1.37.0, 1.36.4", "1.37.0 (nonsense), 1.36.4"),
+            "other words for the same line": ("* Test with K8s 1.37.0", "* Tested nonsense on Kubernetes 1.37.0"),
+            "the line under another heading": ("Build:", "Nonsense:"),
+            "the line twice": ("* Test with Vault 2.1.1, 1.21.11", "* Test with K8s 1.33.1"),
+            "an unknown heading": ("## 3.6.0 (September 23rd, 2026)", "## 3.6.0 nonsense"),
+            "no such line in any release": ("Test with K8s", "Nonsense"),
+        }),
     "keda": Case(
         files={f"content/docs/{folder}/operate/cluster.md": f"""
 This compatibility matrix shows the Kubernetes versions tested for each KEDA version:
@@ -390,6 +538,45 @@ Quantity | Cluster threshold
             "an unknown range": ("1.34+", "1.34+ nonsense"),
             "the footnote on marked versions": ("*Kubernetes versions lower than", "*Nonsense lower than"),
         }),
+    "prometheus-operator": Case(
+        files={"Documentation/getting-started/compatibility.md": """
+## Kubernetes
+
+Due to something, prometheus-operator >= v0.84.0 requires Kubernetes >= v1.25.0 (or v1.23.0 with a feature gate).
+
+Releases before v0.84.0 require Kubernetes >= v1.16.0.
+
+Something else about Kubernetes.
+
+## Prometheus
+"""},
+        entries={"0.84 and later": 'stated 1.25 to latest ("requires Kubernetes")',
+                 "0.83 and earlier": 'stated 1.16 to latest ("require Kubernetes")'},
+        stops={
+            "the section's heading": ("## Kubernetes", "## Nonsense"),
+            "the sentence on current releases": ("prometheus-operator >= v0.84.0", "prometheus-operator >= v0.99.0"),
+            "the sentence on earlier releases": ("Releases before v0.84.0", "Releases before nonsense"),
+            "an unknown Kubernetes version": (">= v1.16.0.", ">= nonsense."),
+            "a sentence on other releases": ("Something else about", "Version 99 requires"),
+        }),
+    "tekton-pipelines": Case(
+        files={"README.md": """
+### Required Kubernetes Version
+
+- Starting from the v3.24.x release of Tekton: **Kubernetes version 1.18 or later**
+- Starting from the v3.27.x release of Tekton: **Kubernetes version 1.19 or later**
+
+### Read the docs
+"""},
+        entries={"3.27 and later": 'stated 1.19 to latest ("Required Kubernetes Version")',
+                 "3.24 to 3.26": 'stated 1.18 to latest ("Required Kubernetes Version")'},
+        stops={
+            "the section's heading": ("### Required Kubernetes Version", "### Nonsense"),
+            "an unknown line": ("- Starting from the v3.27.x release", "- Nonsense from the v3.27.x release"),
+            "an unknown Kubernetes version": ("1.19 or later", "1.19 or nonsense"),
+            "a line with another bullet": ("- Starting from the v3.27.x", "* Starting from the v3.27.x"),
+            "lines out of order": ("v3.27.x", "v3.9.x"),
+        }),
     "cluster-autoscaler": Case(
         files={"cluster-autoscaler/README.md": """
 The below combinations have been tested on GCP.
@@ -410,6 +597,56 @@ The below combinations have been tested on GCP.
             "an unknown Kubernetes version": ("| 1.37.x ", "| 1.37 nonsense "),
             "an unknown version": ("| 0.6.X ", "| 0.6 nonsense "),
             "a second version with the footnote": ("| 0.6.X ", "| 0.6.X<sup>*</sup> "),
+        }),
+    "kserve": Case(
+        files={f"versioned_docs/version-{folder}/admin-guide/kubernetes-deployment.md": f"""
+KServe has the following minimum requirements:
+
+- **Kubernetes**: Version {minimum}+
+- **Cert Manager**: Version 1.15.0+
+""" for folder, minimum in (("3.9", "1.31"), ("3.10", "1.32"), ("3.11", "1.33"))},
+        folders={"versioned_docs": ["version-3.9", "version-3.10", "version-3.11"]},
+        untagged=("v3.11.0",),
+        entries={"3.9": 'stated 1.31 to latest ("minimum requirements")', "3.10": 'stated 1.32 to latest ("minimum requirements")'},
+        stops={
+            "the line above the list": ("has the following minimum requirements", "has nonsense"),
+            "an unknown version": ("Version 1.32+", "Version 1.32+ (nonsense)"),
+            "something else first": ("- **Kubernetes**", "- **Nonsense**"),
+            "a folder with another kind of name": {"folders": {"versioned_docs": ["version-3.10", "nonsense-3.12"]}},
+        }),
+    "kueue": Case(
+        files={f"site/content/en/v{folder}/docs/getting-started/installation.md":
+               f"\n- A Kubernetes cluster is running; Version {minimum} or newer version is recommended as only such versions "
+               "are officially supported and tested. Something else.\n"
+               for folder, minimum in (("3.20", "1.34"), ("3.21", "1.35"), ("3.22", "1.36"))},
+        folders={"site/content/en": ["docs", "v3.20", "v3.21", "v3.22"]},
+        untagged=("v3.22.0",),
+        entries={"3.20": 'stated 1.34 to latest ("officially supported and tested")',
+                 "3.21": 'stated 1.35 to latest ("officially supported and tested")'},
+        stops={
+            "the sentence": ("are officially supported and tested", "are nonsense"),
+            "an unknown version": ("1.35 or newer", "1.35 (nonsense) or newer"),
+            "a folder with another kind of name": {"folders": {"site/content/en": ["docs", "v3.20", "nonsense-3.23"]}},
+        }),
+    "talos": Case(
+        files={f"public/talos/v{folder}/getting-started/support-matrix.mdx": f"""
+| Talos Version | {folder}             | 3.1        |
+| ------------- | ---------------- | ---------- |
+| Release Date  | 2026-12-15       | 2026-04-30 |
+| Kubernetes    | {versions} | 1.33, 1.32 |
+| etcd          | 3.6              | 3.5        |
+""" for folder, versions in (("3.10", "1.37, 1.36, 1.35"), ("3.11", "1.38, 1.37, 1.36"), ("3.12", "1.38, 1.37, 1.36"))},
+        folders={"public/talos": ["overview", "v1.9", "v3.10", "v3.11", "v3.12"]},
+        untagged=("v3.12.0",),
+        entries={"3.10": 'stated 1.35 to 1.37 ("Support Matrix")', "3.11": 'stated 1.36 to 1.38 ("Support Matrix")'},
+        stops={
+            "another version in the first column": ("| 3.11             |", "| 3.99             |"),
+            "no Kubernetes row": ("| Kubernetes ", "| Nonsense "),
+            "a second Kubernetes row": ("| etcd          | 3.6 ", "| Kubernetes    | 1.31 "),
+            "an unknown Kubernetes version": ("1.37, 1.36, 1.35", "1.37 (nonsense), 1.36, 1.35"),
+            "a gap in the Kubernetes versions": ("1.37, 1.36, 1.35", "1.37, 1.99, 1.35"),
+            "a row without its leading pipe": ("| Kubernetes ", "Kubernetes "),
+            "a folder with another kind of name": {"folders": {"public/talos": ["v3.10", "nonsense-3.13"]}},
         }),
 }
 
