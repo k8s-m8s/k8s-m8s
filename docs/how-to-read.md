@@ -32,7 +32,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 
 Only from each tool's own repository, documentation or release notes, never from dependency versions, CI configuration or other people's data sets. Every row on a tool page links to the upstream statement at the recorded commit: the one that last changed the file or, for release notes, the one the release tag points to. The link is permanent, so it keeps matching the row after the project edits its page.
 
-Every upstream statement is read again daily, and the matrix and tool pages show when that was last done. When a statement changes, an automated review checks the change against the source before it is published, and maintainers review anything that is flagged. A new Kubernetes version joins the matrix once Kubernetes has published its release.
+Every upstream statement is read again daily, and the matrix and tool pages show when that was last done. When a statement changes, Claude, an AI model, checks the change against the source. A change it confirms is published without a person checking it; maintainers see only what is flagged. A new Kubernetes version joins the matrix once Kubernetes has published its release.
 
 ## History
 

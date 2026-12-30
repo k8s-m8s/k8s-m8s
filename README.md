@@ -39,7 +39,7 @@ zensical serve                        # preview the site
 
 ## How the data stays current
 
-A daily workflow re-reads each tool's upstream statement and opens a pull request when a claim has changed. An automated review checks it against the upstream source before it can merge, and maintainers review anything that is flagged. [docs/maintainers/automation.md](docs/maintainers/automation.md) has the details.
+A daily workflow re-reads each tool's upstream statement and opens a pull request when a claim has changed. Claude, an AI model, checks each change against the upstream source. A change it confirms is published without a person checking it; maintainers see only what is flagged. [docs/maintainers/automation.md](docs/maintainers/automation.md) has the details.
 
 ## Corrections
 
