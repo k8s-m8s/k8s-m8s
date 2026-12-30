@@ -1,12 +1,19 @@
 """Unit tests for the logic that decides what every cell shows."""
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from jsonschema import Draft202012Validator
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from helpers import entry, tool_text  # noqa: E402
 from common import (  # noqa: E402
+    SCHEMA_FILE,
     cell,
     dump_releases,
     format_range,
@@ -17,7 +24,7 @@ from common import (  # noqa: E402
     tool_files,
 )
 from extractors import UpstreamChanged, kyverno_statement  # noqa: E402
-from validate import bands_overlap, date_problem, is_under  # noqa: E402
+from validate import bands_overlap, check_tool, date_problem, is_under  # noqa: E402
 from verify import reconcile  # noqa: E402
 
 WINDOW = ["1.37", "1.36", "1.35", "1.34"]
@@ -107,6 +114,26 @@ class ValidationTest(unittest.TestCase):
         self.assertTrue(is_under(repo + "/blob/main/README.md", repo))
         self.assertFalse(is_under("https://github.com/velero-io/velero-fork", repo))
         self.assertFalse(is_under("https://example.com/velero", repo))
+
+
+    def test_a_wording_is_a_phrase_without_markup_or_invisible_characters(self):
+        validator = Draft202012Validator(json.loads(SCHEMA_FILE.read_text(encoding="utf-8")))
+        with tempfile.TemporaryDirectory() as tmp:
+            for wording, problem in {
+                "Supported Postgres & K8s versions": None,
+                "1.19 → 1.31, [as tested] | *expected*": None,  # odd, but the site shows it as it is
+                "versions <script>alert(1)</script>": "contains '<'",
+                "a\nb": "invisible character",
+                "a\x07b": "invisible character",
+                "a\u202eb": "invisible character",  # turns the text direction around
+                "a\u200bb": "invisible character",  # a space without width
+            }.items():
+                with self.subTest(wording):
+                    path = Path(tmp) / "demo.yaml"
+                    path.write_text(tool_text([entry("1.1", ["1.35"], stated={"min": "1.30", "max": "1.35", "wording": wording})]),
+                                    encoding="utf-8")
+                    errors = " ".join(check_tool(path, validator, strict=True))
+                    self.assertIn(problem, errors) if problem else self.assertEqual(errors, "")
 
 
 class DataFileLayoutTest(unittest.TestCase):

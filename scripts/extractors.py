@@ -234,8 +234,8 @@ def velero():
     repo, path = "velero-io/velero", "README.md"
     sha = commit_sha(repo)
     rows = table_rows(read(repo, sha, path))
-    header = next((r for r in rows if r[0] == "Velero version"), None)
-    need(header and len(header) == 3 and header[2].startswith("Tested on"), "README table header changed")
+    header = ["Velero version", "Expected Kubernetes version compatibility", "Tested on Kubernetes version"]
+    need(header in rows, "README table header changed")
     releases = []
     for row in rows:
         if len(row) != 3 or not re.fullmatch(r"\d+\.\d+", row[0]):
@@ -882,6 +882,7 @@ def cert_manager():
         entry = {"version": version.group(1)}
         stated = re.match(r"(1\.\d+) → (1\.\d+)", row[3])
         if header[4] == "Tested Kubernetes Versions":
+            need(header[3] == "Supported Kubernetes / OpenShift Versions", "the supported versions column changed")
             tested = re.fullmatch(r"(1\.\d+) → (1\.\d+)", row[4])
             if not stated and not tested:
                 continue  # upcoming release, still TBD
@@ -1065,8 +1066,8 @@ def metrics_server():
     sha = commit_sha(repo)
     # this table is written without leading pipes
     rows = [[cell.strip() for cell in line.split("|")] for line in read(repo, sha, path).splitlines() if "|" in line]
-    header = next((r for r in rows if r[0] == "Metrics Server"), None)
-    need(header and len(header) == 3, "compatibility matrix header changed")
+    header = ["Metrics Server", "Metrics API group/version", "Supported Kubernetes version"]
+    need(header in rows, "compatibility matrix header changed")
     releases = []
     for row in rows:
         version = re.fullmatch(r"(\d+\.\d+)\.x", row[0])

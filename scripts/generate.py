@@ -39,6 +39,7 @@ from common import (
     format_range,
     load_window,
     load_yaml,
+    md,
     release_key,
     replaced,
     tool_files,
@@ -172,7 +173,7 @@ def stated_cell(release):
     stated = release.get("stated")
     if not stated:
         return "none stated"
-    return f"{format_range(stated)}<br><span class=\"k8s-wording\">\"{stated['wording']}\"</span>"
+    return f"{format_range(stated)}<br><span class=\"k8s-wording\">\"{md(stated['wording'])}\"</span>"
 
 
 def date_cell(date):

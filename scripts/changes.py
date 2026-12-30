@@ -16,7 +16,6 @@ Nothing depends on the build date, so a rebuild at the same commit writes identi
 (a shallow clone, or no git), the page says so and the feed has no entries.
 """
 
-import html
 import re
 import subprocess
 import tomllib
@@ -29,6 +28,7 @@ from common import (
     ROOT,
     format_range,
     is_patch,
+    md,
     minor_of,
     parse_yaml,
     release_key,
@@ -412,11 +412,6 @@ def collect(repo, tools, page_days=PAGE_DAYS, page_max=PAGE_MAX, feed_max=FEED_M
 
 
 # Output
-
-
-def md(text):
-    """Text from the data as Markdown that shows it as it is."""
-    return re.sub(r"([\\`*_\[\]])", r"\\\1", html.escape(text, quote=False))
 
 
 def page_url(page):
