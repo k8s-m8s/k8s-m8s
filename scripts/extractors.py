@@ -194,17 +194,16 @@ def stable_releases(repo):
 # --- parsing helpers ---------------------------------------------------------
 
 def table_rows(text):
-    """Cells of every Markdown table row in text, in order."""
-    rows = []
+    """Cells of every Markdown table row in text, in order. Stops on a line that a table runs into without its
+    leading pipe: Markdown shows it as a row all the same, and here it would go missing."""
+    rows, inside = [], False
     for line in text.splitlines():
         line = line.strip()
-        if line.startswith("|"):
+        need(not inside or not line or line.startswith("|"), f"a line in a table has no leading pipe: '{line[:60]}'")
+        inside = line.startswith("|")
+        if inside:
             rows.append([cell.strip() for cell in line.strip("|").split("|")])
     return rows
-
-
-def minors(text):
-    return sorted(set(re.findall(r"(?<![\d.])1\.\d+(?![\d.])", text)), key=version_key)
 
 
 def minor_range(low, high):
@@ -373,7 +372,7 @@ def rook():
     repo = "rook/rook"
     path = "Documentation/Getting-Started/Prerequisites/prerequisites.md"
     releases = []
-    for version, sha in released_branches(repo, r"release-(1\.\d+)", "v{}.0", "1.15"):
+    for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "1.15"):
         match = re.search(
             r"Kubernetes versions \*\*v(1\.\d+)\*\* through \*\*v(1\.\d+)\*\* (are supported)",
             read(repo, sha, path),
@@ -461,17 +460,22 @@ def cloudnative_pg_rows(text, repo, path, commit):
 
 @extractor("cilium")
 def cilium():
+    """The "k8s Version" column of the compatibility table on each release branch. The table has one row, written
+    over several lines, so the column holds one list of versions and otherwise blanks."""
     repo = "cilium/cilium"
     path = "Documentation/network/kubernetes/compatibility.rst"
     releases = []
-    for version, sha in released_branches(repo, r"v(1\.\d+)", "v{}.0", "1.15"):
+    for version, sha in released_branches(repo, r"v(\d+\.\d+)", "v{}.0", "1.15"):
         text = read(repo, sha, path)
         need("All Kubernetes versions listed are e2e tested" in text, f"testing sentence changed on v{version}")
-        row = re.search(r"^\|\s*((?:1\.\d+,?\s*)+)\|", text, re.MULTILINE)
-        need(row, f"version row not found on v{version}")
+        body = re.search(r"(?m)^\| k8s Version +\|.*\n\+[-+=]+\n((?:[|+].*\n)+)", text)
+        need(body, f"compatibility table not found on v{version}")
+        listed = [line.split("|")[1].strip() for line in body.group(1).splitlines() if line.startswith("|")]
+        listed = [cell for cell in listed if cell]
+        need(len(listed) == 1, f"expected one list of versions on v{version}, found {listed}")
         releases.append({
             "version": version,
-            "tested": minors(row.group(1)),
+            "tested": minor_list(listed[0]),
             "source": f"https://github.com/{repo}/blob/v{version}/{path}",
             "source_commit": file_commit(repo, sha, path),
         })
@@ -539,6 +543,7 @@ def nginx_gateway_fabric():
     commit = file_commit(repo, sha, path)
     releases = []
     for row in rows[2:]:
+        need(len(row) == len(rows[0]), f"unexpected row {row[:3]}")
         if row[0] == "Edge":
             continue  # unreleased main branch
         version = re.fullmatch(r"\d+\.\d+\.\d+", row[0])
@@ -750,9 +755,9 @@ def aws_load_balancer_controller():
     text = read(repo, sha, path)
     section = re.search(r"(?ms)^## (Supported Kubernetes versions)\n(.*?)(?=^#)", text)
     need(section, "Supported Kubernetes versions section not found")
-    bullets = [line for line in section.group(2).splitlines() if line.startswith("* ")]
     lines = [re.fullmatch(r"\* AWS Load Balancer Controller v(\d+\.\d+\.\d+)(?:~v(\d+\.\d+\.\d+)|\+) "
-                          r"requires Kubernetes (1\.\d+)(?:-(1\.\d+)|\+)", line) for line in bullets]
+                          r"requires Kubernetes (1\.\d+)(?:-(1\.\d+)|\+)", line)
+             for line in section.group(2).splitlines() if line.strip()]
     need(lines and all(lines), "a line under Supported Kubernetes versions changed")
     open_starts = [version_key(m.group(1)) for m in lines if not m.group(2)]
     need(open_starts == sorted(set(open_starts)) and all(key[2] == 0 for key in open_starts),
@@ -829,7 +834,8 @@ def kong_ingress_controller():
     grid = data.get("compatible_versions")
     need(isinstance(grid, dict) and all(isinstance(k, str) and re.fullmatch(r"1\.\d+", k) for k in grid)
          and all(isinstance(v, str) and re.fullmatch(r"\d+\.\d+", v) for v in data.get("versions", []))
-         and all(isinstance(lines, list) for lines in grid.values()), "unexpected table contents")
+         and all(isinstance(lines, list) and set(lines) <= set(data["versions"]) for lines in grid.values()),
+         "unexpected table contents")
     commit = file_commit(repo, sha, path)
     releases = []
     for version in data["versions"]:
@@ -992,7 +998,9 @@ def vault_secrets_operator():
     for section in sections:
         heading, _, body = section.partition("\n")
         version = re.fullmatch(r"(\d+\.\d+\.\d+) \([A-Z][a-z]+ \d+[a-z]{2}, \d{4}\)", heading.strip())
-        lines = [line for line in body.splitlines() if re.search(r"test with k8s", line, re.I)]
+        # also a line with other words: anything about tests that gives Kubernetes patch versions
+        lines = [line for line in body.splitlines()
+                 if re.search(r"test with k8s|\btest\w*\b.*\b(k8s|kubernetes)\b.*\b1\.\d+\.\d+", line, re.I)]
         if not lines:
             continue
         need(version and len(lines) == 1, f"unexpected Kubernetes test line in section {heading.strip()!r}")
@@ -1156,7 +1164,8 @@ def prometheus_operator():
     current = re.search(r"prometheus-operator >= v0\.84\.0 (requires Kubernetes) >= v(1\.\d+)\.0 \(or v1\.\d+\.0 with",
                         section.group(1))
     earlier = re.search(r"Releases before v0\.84\.0 (require Kubernetes) >= v(1\.\d+)\.0\.", section.group(1))
-    need(current and earlier, "the sentences giving the minimum Kubernetes versions changed")
+    need(current and earlier and len(re.findall(r"requires? Kubernetes", section.group(1))) == 2,
+         "the sentences giving the minimum Kubernetes versions changed")
     source = f"https://github.com/{repo}/blob/main/{path}#kubernetes"
     commit = file_commit(repo, sha, path)
     return [
@@ -1181,9 +1190,9 @@ def tekton_pipelines():
     text = read(repo, sha, path)
     section = re.search(r"(?ms)^### (Required Kubernetes Version)\n(.*?)(?=^#)", text)
     need(section, "Required Kubernetes Version section not found")
-    bullets = [line for line in section.group(2).splitlines() if line.startswith("- ")]
     lines = [re.fullmatch(r"- Starting from the v(\d+)\.(\d+)\.x release of Tekton: "
-                          r"\*\*Kubernetes version (1\.\d+) or later\*\*", line) for line in bullets]
+                          r"\*\*Kubernetes version (1\.\d+) or later\*\*", line)
+             for line in section.group(2).splitlines() if line.strip()]
     need(lines and all(lines), "a line under Required Kubernetes Version changed")
     starts = [(int(m.group(1)), int(m.group(2))) for m in lines]
     need(starts == sorted(set(starts)), "the starting release lines are not in increasing order")
@@ -1574,17 +1583,16 @@ def kserve():
     repo, docs = "kserve/website", "versioned_docs"
     sha = commit_sha(repo)
     releases = []
-    for folder in listdir(repo, sha, docs):
-        version = re.fullmatch(r"version-(\d+\.\d+)", folder)
-        if not version or not has_tag("kserve/kserve", f"v{version.group(1)}.0"):
+    for version, folder in versioned(listdir(repo, sha, docs), r"version-(\d+\.\d+)").items():
+        if not has_tag("kserve/kserve", f"v{version}.0"):
             continue
         path = f"{docs}/{folder}/admin-guide/kubernetes-deployment.md"
         _, phrase, after = read(repo, sha, path).partition("KServe has the following minimum requirements:")
-        need(phrase, f"minimum requirements sentence not found for {version.group(1)}")
+        need(phrase, f"minimum requirements sentence not found for {version}")
         match = re.match(r"\s*- \*\*Kubernetes\*\*: Version (1\.\d+)\+\n", after)
-        need(match, f"Kubernetes requirement not found first under minimum requirements for {version.group(1)}")
+        need(match, f"Kubernetes requirement not found first under minimum requirements for {version}")
         releases.append({
-            "version": version.group(1),
+            "version": version,
             "stated": {"min": match.group(1), "max": "latest", "wording": "minimum requirements"},
             "source": f"https://github.com/{repo}/blob/main/{path}",
             "source_commit": file_commit(repo, sha, path),
@@ -1647,16 +1655,15 @@ def kueue():
     repo, docs = "kubernetes-sigs/kueue", "site/content/en"
     sha = commit_sha(repo)
     releases = []
-    for folder in listdir(repo, sha, docs):
-        version = re.fullmatch(r"v(\d+\.\d+)", folder)
-        if not version or not has_tag(repo, f"{folder}.0"):
+    for version, folder in versioned(listdir(repo, sha, docs), r"v(\d+\.\d+)").items():
+        if not has_tag(repo, f"{folder}.0"):
             continue
         path = f"{docs}/{folder}/docs/getting-started/installation.md"
         match = re.search(r"A Kubernetes cluster is running; Version (1\.\d+) or newer version is recommended as "
                           r"only such versions are (officially supported and tested)\.", read(repo, sha, path))
-        need(match, f"Kubernetes prerequisite sentence not found for {version.group(1)}")
+        need(match, f"Kubernetes prerequisite sentence not found for {version}")
         releases.append({
-            "version": version.group(1),
+            "version": version,
             "stated": {"min": match.group(1), "max": "latest", "wording": match.group(2)},
             "source": f"https://github.com/{repo}/blob/main/{path}",
             "source_commit": file_commit(repo, sha, path),
@@ -1672,21 +1679,15 @@ def talos():
     repo, docs = "siderolabs/docs", "public/talos"
     sha = commit_sha(repo)
     releases = []
-    for folder in listdir(repo, sha, docs):
-        version = re.fullmatch(r"v(\d+\.\d+)", folder)
-        if not version or version_key(version.group(1)) < version_key("1.10"):
-            continue
-        version = version.group(1)
-        if not has_tag("siderolabs/talos", f"v{version}.0"):
+    for version, folder in versioned(listdir(repo, sha, docs), r"v(\d+\.\d+)").items():
+        if version_key(version) < version_key("1.10") or not has_tag("siderolabs/talos", f"v{version}.0"):
             continue
         path = f"{docs}/{folder}/getting-started/support-matrix.mdx"
-        rows = {row[0]: row[1:] for row in table_rows(read(repo, sha, path)) if row}
-        need(rows.get("Talos Version", [None])[0] == version, f"the first column of the {version} support matrix is not {version}")
-        kubernetes = rows.get("Kubernetes")
-        need(kubernetes, f"no Kubernetes row in the {version} support matrix")
-        listed = [item.strip() for item in kubernetes[0].split(",")]
-        need(all(re.fullmatch(r"1\.\d+", item) for item in listed), f"unexpected Kubernetes versions for {version}")
-        listed = sorted(listed, key=version_key)
+        rows = table_rows(read(repo, sha, path))
+        own, kubernetes = ([row[1:] for row in rows if row[0] == name] for name in ("Talos Version", "Kubernetes"))
+        need(len(own) == 1 and own[0][:1] == [version], f"the first column of the {version} support matrix is not {version}")
+        need(len(kubernetes) == 1 and kubernetes[0], f"no one Kubernetes row in the {version} support matrix")
+        listed = minor_list(kubernetes[0][0])
         need(contiguous(listed), f"Kubernetes versions for {version} are not one range")
         releases.append({
             "version": version,
