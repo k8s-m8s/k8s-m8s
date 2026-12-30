@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import extractors  # noqa: E402
 from changes import claims  # noqa: E402
 from common import TOOLS_DIR, load_yaml, release_label  # noqa: E402
-from extractors import UpstreamChanged  # noqa: E402
+from extractors import UpstreamChanged, minor_list, table_under, tables_under, versioned  # noqa: E402
 from validate import is_under  # noqa: E402
 
 
@@ -26,26 +26,42 @@ from validate import is_under  # noqa: E402
 class Case:
     """What a parser finds upstream, the entries it makes of it, and the changes it must stop on."""
 
-    files: dict  # path: text
+    files: dict  # path: text, or "branch:path" for a file that differs between branches
     entries: dict  # an entry's label: its claims, in the words changes.claims() uses
-    stops: dict  # what changes: (text in the files, its replacement)
+    stops: dict  # what changes: (text upstream, its replacement), or the fields of the case to replace
+    folders: dict = dataclasses.field(default_factory=dict)  # path: the names in that folder
+    branches: list = dataclasses.field(default_factory=list)
+    releases: list = dataclasses.field(default_factory=list)  # {"tag_name": ..., "body": ...}
+    untagged: tuple = ()  # the tags that don't exist yet
 
 
 def run(tool, case):
-    """The entries the tool's parser returns, reading the case's files instead of GitHub."""
+    """The entries the tool's parser returns, reading the case instead of GitHub."""
     def read(repo, sha, path):
-        if path not in case.files:
-            raise urllib.error.HTTPError(path, 404, "Not Found", None, None)
-        return case.files[path]
-    with mock.patch.multiple(extractors, read=read, commit_sha=lambda repo, ref="HEAD": ref,
-                             file_commit=lambda *_: "c" * 40):
+        for name in (f"{sha}:{path}", path):
+            if name in case.files:
+                return case.files[name]
+        raise urllib.error.HTTPError(path, 404, "Not Found", None, None)
+
+    def paged(path):
+        if path.endswith("/branches"):
+            return [{"name": name, "commit": {"sha": name}} for name in case.branches]
+        return [{"prerelease": False, "draft": False, **release} for release in case.releases]
+    with mock.patch.multiple(extractors, read=read, paged=paged, commit_sha=lambda repo, ref="HEAD": ref,
+                             file_commit=lambda *_: "c" * 40, has_tag=lambda repo, tag: tag not in case.untagged,
+                             listdir=lambda repo, sha, path: case.folders[path]):
         return extractors.EXTRACTORS[tool]()
 
 
 def changed(case, change):
+    if isinstance(change, dict):
+        return dataclasses.replace(case, **change)
     old, new = change
-    assert any(old in text for text in case.files.values()), f"no file has {old!r}"
-    return dataclasses.replace(case, files={path: text.replace(old, new) for path, text in case.files.items()})
+    bodies = [release.get("body", "") for release in case.releases]
+    assert any(old in text for text in [*case.files.values(), *bodies]), f"nothing upstream has {old!r}"
+    return dataclasses.replace(
+        case, files={path: text.replace(old, new) for path, text in case.files.items()},
+        releases=[{**release, "body": body.replace(old, new)} for release, body in zip(case.releases, bodies)])
 
 
 CASES = {
@@ -64,23 +80,6 @@ CASES = {
             "the expected column's header": ("Expected Kubernetes version compatibility", "<b>Nonsense</b>"),
             "the tested column's header": ("Tested on Kubernetes version", "Tested on nonsense"),
             "an unknown range": ("1.18-latest", "1.18 nonsense"),
-        }),
-    "metrics-server": Case(
-        files={"README.md": """
-Metrics Server | Metrics API group/version | Supported Kubernetes version
----------------|---------------------------|-----------------------------
-3.9.x          | `metrics.k8s.io/v1beta1`  | 1.34+
-3.5.x          | `metrics.k8s.io/v1beta1`  | *1.8+
-3.3.x          | `metrics.k8s.io/v1beta1`  | 1.8-1.21
-"""},
-        entries={
-            "3.9": 'stated 1.34 to latest ("Supported Kubernetes version")',
-            "3.5": 'stated 1.8 to latest ("Supported Kubernetes version")',
-            "3.3": 'stated 1.8 to 1.21 ("Supported Kubernetes version")',
-        },
-        stops={
-            "the Kubernetes column's header": ("Supported Kubernetes version", "<b>Nonsense</b>"),
-            "an unknown range": ("1.34+", "1.34 nonsense"),
         }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
@@ -118,6 +117,23 @@ Metrics Server | Metrics API group/version | Supported Kubernetes version
             "the supported column's header": ("Supported Kubernetes / OpenShift Versions", "Nonsense"),
             "an unknown range": ("1.32 → 1.35", "1.32 nonsense"),
         }),
+    "metrics-server": Case(
+        files={"README.md": """
+Metrics Server | Metrics API group/version | Supported Kubernetes version
+---------------|---------------------------|-----------------------------
+3.9.x          | `metrics.k8s.io/v1beta1`  | 1.34+
+3.5.x          | `metrics.k8s.io/v1beta1`  | *1.8+
+3.3.x          | `metrics.k8s.io/v1beta1`  | 1.8-1.21
+"""},
+        entries={
+            "3.9": 'stated 1.34 to latest ("Supported Kubernetes version")',
+            "3.5": 'stated 1.8 to latest ("Supported Kubernetes version")',
+            "3.3": 'stated 1.8 to 1.21 ("Supported Kubernetes version")',
+        },
+        stops={
+            "the Kubernetes column's header": ("Supported Kubernetes version", "<b>Nonsense</b>"),
+            "an unknown range": ("1.34+", "1.34 nonsense"),
+        }),
 }
 
 
@@ -136,6 +152,57 @@ class ParserTest(unittest.TestCase):
             for what, change in case.stops.items():
                 with self.subTest(tool=tool, change=what), self.assertRaises(UpstreamChanged):
                     run(tool, changed(case, change))
+
+
+class TableTest(unittest.TestCase):
+    """The helpers that read one table and nothing else, and every row of it."""
+
+    PAGE = """
+| Other | B |
+|---|---|
+| x | y |
+
+| [A][1] | `B` |
+|:---|---:|
+| 1 | |
+| 2 | 3 |
+
+Text.
+"""
+
+    def test_the_rows_of_the_table_with_that_header(self):
+        self.assertEqual(table_under(self.PAGE, ["A", "B"]), [["1", ""], ["2", "3"]])
+        self.assertEqual(table_under("A | B\n--|--\n1 | 2", ["A", "B"]), [["1", "2"]])  # GitHub needs no outer pipes
+        self.assertEqual(tables_under(self.PAGE * 2, ["A", "B"]), [[["1", ""], ["2", "3"]]] * 2)
+        self.assertEqual(tables_under(self.PAGE, ["A", "C"]), [])
+
+    def test_anything_but_whole_rows_stops(self):
+        for case, text in {
+            "no such table": self.PAGE.replace("[A][1]", "C"),
+            "two such tables": self.PAGE * 2,
+            "no rows": "| A | B |\n|---|---|\n",
+            "no delimiter": self.PAGE.replace("|:---|---:|\n", ""),
+            "a short row": self.PAGE.replace("| 2 | 3 |", "| 2 |"),
+            "a long row": self.PAGE.replace("| 2 | 3 |", "| 2 | 3 | 4 |"),
+            "text that runs on": self.PAGE.replace("| 2 | 3 |\n\n", "| 2 | 3 |\n"),
+            "a row cut off by a blank line": self.PAGE.replace("| 2 | 3 |", "\n| 2 | 3 |"),
+        }.items():
+            with self.subTest(case), self.assertRaises(UpstreamChanged):
+                table_under(text, ["A", "B"])
+
+    def test_every_item_of_a_list_is_a_minor(self):
+        self.assertEqual(minor_list("1.10, 1.9,1.11"), ["1.9", "1.10", "1.11"])
+        self.assertEqual(minor_list("v1.37", "v"), ["1.37"])
+        for text in ("", "1.37,", "1.37 (preview)", "1.37.1", "v1.37", "2.0", "1.37, 1.37", "1.37 1.36"):
+            with self.subTest(text), self.assertRaises(UpstreamChanged):
+                minor_list(text)
+
+    def test_a_version_folder_with_another_kind_of_name_stops(self):
+        names = [".gitkeep", "_index.md", "archives", "logo-2.png", "v1.9", "v1.10"]
+        self.assertEqual(versioned(names, r"v(\d+\.\d+)"), {"1.9": "v1.9", "1.10": "v1.10"})
+        for name in ("1.11", "v1.11.x", "version-1.11", "v2"):
+            with self.subTest(name), self.assertRaises(UpstreamChanged):
+                versioned([*names, name], r"v(\d+\.\d+)")
 
 
 if __name__ == "__main__":

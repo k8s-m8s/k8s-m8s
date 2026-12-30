@@ -227,6 +227,56 @@ def plain(cell):
     return re.sub(r"[*`]|<[^>]+>", "", cell).strip()
 
 
+def tables_under(text, header):
+    """The rows of every Markdown table whose header row is exactly `header`, markup aside.
+
+    Stops on a line in such a table that is not a row with a cell for each column. A table ends at a blank line,
+    and a row that one cuts off would go missing, so that stops too."""
+    lines = [[cell.strip() for cell in line.strip().removeprefix("|").removesuffix("|").split("|")]
+             for line in text.splitlines()]
+
+    def delimiter(cells):
+        return all(re.fullmatch(r":?-+:?", cell) for cell in cells)
+    found = []
+    for start, cells in enumerate(lines):
+        if [plain(cell) for cell in cells] != header:
+            continue
+        end = next((i for i in range(start, len(lines)) if lines[i] == [""]), len(lines))
+        rows, after = lines[start + 1:end], [cells for cells in lines[end:] if cells != [""]][:2]
+        need(rows and delimiter(rows[0]) and all(len(row) == len(header) for row in rows),
+             f"a line in the table headed {header[:2]} is not one of its rows")
+        need(not after or len(after[0]) == 1 or delimiter(after[-1]), f"a row is cut off from the table headed {header[:2]}")
+        found.append(rows[1:])
+    return found
+
+
+def table_under(text, header):
+    """The rows of the one table with this header: see tables_under()."""
+    found = tables_under(text, header)
+    need(len(found) == 1 and found[0], f"expected one table headed {header}, found {len(found)}")
+    return found[0]
+
+
+def versioned(names, pattern):
+    """{version: name} for the names in a folder of versioned docs that match pattern. Stops on another name with a
+    number in it, unless it is a file: a version under a new kind of name would go missing."""
+    found = {}
+    for name in names:
+        match = re.fullmatch(pattern, name)
+        need(match or not re.search(r"\d", name) or re.search(r"\.[a-z]{2,}$", name), f"unexpected folder '{name}'")
+        if match:
+            found[match.group(1)] = name
+    return found
+
+
+def minor_list(text, prefix=""):
+    """The Kubernetes minors in a list such as "1.37, 1.36", oldest first. Stops on an item that is not one."""
+    items = [item.strip() for item in text.split(",")]
+    need(all(re.fullmatch(prefix + r"1\.\d+", item) for item in items) and len(set(items)) == len(items),
+         f"unexpected Kubernetes versions '{text}'")
+    return sorted((item.removeprefix(prefix) for item in items), key=version_key)
+
+
 # --- backup and storage ------------------------------------------------------
 
 @extractor("velero")
