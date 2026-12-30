@@ -107,6 +107,20 @@ Referenced to nothing.
             "a folder with another kind of name": {"folders": {"content/docs": ["3.13.1", "nonsense-3.15"], "content/docs/archives": []}},
             "no documentation of a release": {"folders": {"content/docs": ["nonsense"], "content/docs/archives": []}},
         }),
+    "contour": Case(
+        files={"site/content/resources/compatibility-matrix.md": """
+| Contour Version | Tested Envoy Version | Tested Kubernetes Versions | Gateway API Version |
+| --------------- | :------------------- | -------------------------- | --------------------|
+| main            | [1.41.0][86]         | 1.38, 1.37, 1.36    | [1.3.0][113]        |
+| 3.34.0          | [1.40.2][85]         | 1.37, 1.36, 1.35    | [1.3.0][113]        |
+| 3.9.1           | [1.15.1][2]          | 1.18, 1.17, 1.16    | N/A                 |
+"""},
+        entries={"3.34.0": "tested on 1.35, 1.36 and 1.37", "3.9.1": "tested on 1.16, 1.17 and 1.18"},
+        stops={
+            "the header": ("Tested Kubernetes Versions", "Nonsense"),
+            "an unknown version": ("| 3.34.0 ", "| 3.34 nonsense "),
+            "an unknown Kubernetes version": ("1.37, 1.36, 1.35", "1.37 (nonsense), 1.36, 1.35"),
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases

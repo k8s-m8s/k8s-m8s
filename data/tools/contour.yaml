@@ -6,8 +6,9 @@ upstream_license: Apache-2.0
 notes: >-
   The compatibility matrix in the repository lists, for every Contour patch
   release, the Kubernetes minor versions it was tested with in CI. Upstream
-  names minors only. Entries are per patch release because the tested
-  versions can differ between patches of the same Contour minor.
+  names minors only. Entries are per patch release because the tested versions
+  can differ between patches of the same Contour minor. The row for main, the
+  development branch, is not recorded.
 releases:
   - version: "1.34.0"
     tested: ["1.35", "1.36", "1.37"]

@@ -482,18 +482,21 @@ def cilium():
 def contour():
     repo, path = "projectcontour/contour", "site/content/resources/compatibility-matrix.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    need(any(len(r) > 2 and r[2] == "Tested Kubernetes Versions" for r in rows), "table header changed")
-    return [
-        {
-            "version": row[0],
-            "tested": minors(row[2]),
+    rows = table_under(read(repo, sha, path),
+                 ["Contour Version", "Tested Envoy Version", "Tested Kubernetes Versions", "Gateway API Version"])
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for version, _, kubernetes, _ in rows:
+        if version == "main":
+            continue  # development branch, no release
+        need(re.fullmatch(r"\d+\.\d+\.\d+", version), f"unexpected version '{version}'")
+        releases.append({
+            "version": version,
+            "tested": minor_list(kubernetes),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        }
-        for row in rows
-        if len(row) > 2 and re.fullmatch(r"\d+\.\d+\.\d+", row[0])
-    ]
+            "source_commit": commit,
+        })
+    return releases
 
 
 @extractor("envoy-gateway")
