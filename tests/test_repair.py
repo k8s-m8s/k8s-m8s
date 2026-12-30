@@ -197,6 +197,10 @@ class TryTest(DemoTest):
         self.record([{**entry("1.3", []), "stated": {"min": "1.33", "max": "1.33", "wording": "supported"}},
                      *(entry(a, [b]) for a, b in ROWS[1:])])
         self.assertEqual(self.attempt()[0]["handover"], ["1.3: the claim level changes"])
+        # a level that is only lost too, unlike in a claim change: the repaired parser may be what lost it
+        self.record([{**entry("1.3", ["1.33"]), "stated": {"min": "1.33", "max": "1.33", "wording": "supported"}},
+                     *(entry(a, [b]) for a, b in ROWS[1:])])
+        self.assertEqual(self.attempt()[0]["handover"], ["1.3: the claim level changes"])
         self.record([{**entry("1.3", ["1.33"]), "source": "https://github.com/example/demo/blob/main/OLD.md"}])
         self.assertIn("1.3: the source changes to", self.attempt()[0]["handover"][0])
         self.record([entry(a, [b]) for a, b in [*ROWS, ("0.9", "1.29"), ("0.8", "1.28"), ("0.7", "1.27")]])
