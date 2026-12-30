@@ -1016,32 +1016,33 @@ def vault_secrets_operator():
 
 @extractor("keda")
 def keda():
+    """The table of tested versions in the newest documentation whose own row is filled in."""
     repo = "kedacore/keda-docs"
     sha = commit_sha(repo)
-    folders = [name for name in listdir(repo, sha, "content/docs") if re.fullmatch(r"\d+\.\d+", name)]
-    # the newest documentation version whose own row is filled in
-    for folder in sorted(folders, key=version_key, reverse=True):
+    for folder in sorted(versioned(listdir(repo, sha, "content/docs"), r"(\d+\.\d+)"), key=version_key, reverse=True):
         path = f"content/docs/{folder}/operate/cluster.md"
         text = read(repo, sha, path)
-        rows = [r for r in table_rows(text) if len(r) == 2 and re.fullmatch(r"v\d+\.\d+", r[0])]
-        own = next((r for r in rows if r[0] == f"v{folder}"), None)
-        if own and re.fullmatch(r"v1\.\d+ - v1\.\d+", own[1]):
+        need("shows the Kubernetes versions tested for each KEDA version" in text, "testing sentence changed")
+        ranges = {}
+        for version, kubernetes in table_under(text, ["KEDA", "Kubernetes"]):
+            span = re.fullmatch(r"v(1\.\d+) - v(1\.\d+)", kubernetes)
+            need(re.fullmatch(r"v\d+\.\d+", version) and version[1:] not in ranges and (span or kubernetes == "TBD"),
+                 f"unexpected row {[version, kubernetes]}")
+            ranges[version[1:]] = span
+        if ranges.get(folder):
             break
     else:
         raise UpstreamChanged("no documentation version with a filled-in row")
-    need("shows the Kubernetes versions tested for each KEDA version" in text, "testing sentence changed")
-    releases = []
-    for row in rows:
-        span = re.fullmatch(r"v(1\.\d+) - v(1\.\d+)", row[1])
-        if not span:
-            continue  # TBD
-        releases.append({
-            "version": row[0][1:],
+    commit = file_commit(repo, sha, path)
+    return [
+        {
+            "version": version,
             "tested": minor_range(*span.groups()),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        })
-    return releases
+            "source_commit": commit,
+        }
+        for version, span in ranges.items() if span
+    ]
 
 
 KYVERNO_WORDING = "Kubernetes Versions Supported"

@@ -342,6 +342,29 @@ This release is compatible with the following Kubernetes versions:
             "an unknown range": ("1.35-1.36", "1.35 nonsense"),
             "a row cut off from the table": ("| 3.4.1 ", "\n| 3.4.1 "),
         }),
+    "keda": Case(
+        files={f"content/docs/{folder}/operate/cluster.md": f"""
+This compatibility matrix shows the Kubernetes versions tested for each KEDA version:
+
+| KEDA  | Kubernetes    |
+| ----- | ------------- |
+{own}| v3.10 | v1.34 - v1.36 |
+| v3.9  | v1.33 - v1.35 |
+
+| Deployment | CPU |
+| ---------- | --- |
+| Demo       | 1   |
+""" for folder, own in (("3.11", "| v3.11 | TBD |\n"), ("3.10", ""), ("3.9", "nonsense that is never read"))},
+        folders={"content/docs": ["3.9", "3.10", "3.11", "_index.md"]},  # the row for 3.11 is not filled in yet
+        entries={"3.10": "tested on 1.34, 1.35 and 1.36", "3.9": "tested on 1.33, 1.34 and 1.35"},
+        stops={
+            "the sentence on tested versions": ("versions tested for each", "nonsense for each"),
+            "the header": ("| KEDA  |", "| Nonsense |"),
+            "an unknown version": ("| v3.9 ", "| nonsense "),
+            "an unknown range": ("v1.33 - v1.35", "v1.33 to nonsense"),
+            "a folder with another kind of name": {"folders": {"content/docs": ["3.10", "nonsense-3.12"]}},
+            "no row that is filled in": {"folders": {"content/docs": ["3.11"]}},
+        }),
     "metrics-server": Case(
         files={"README.md": """
 Metrics Server | Metrics API group/version | Supported Kubernetes version
