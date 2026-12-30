@@ -13,9 +13,10 @@ updates:
       actions:
         patterns: ["*"]
 
-  # requirements.txt, requirements-site.txt and requirements.lock (the
-  # hash-pinned file the workflows that hold secrets install from). Zensical is
-  # held below 0.2 by requirements-site.txt.
+  # requirements.txt and requirements-site.txt, the hash-pinned files every
+  # workflow installs from, recompiled from the version ranges in the .in files
+  # of the same names. Dependabot reads only .in and .txt files.
+  # requirements-site.in holds Zensical below 0.2.
   - package-ecosystem: pip
     directory: /
     schedule:

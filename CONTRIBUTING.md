@@ -35,7 +35,7 @@ Contributions based on inference, personal testing or third-party compilations c
 2. Set `source` to the upstream URL, `source_commit` to the upstream commit that last changed the source file, and `verified` to today's date. `python scripts/verify.py --write <tool>` fills in the last two for entries that match upstream.
 3. Run:
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements.in
    python scripts/validate.py --strict
    python scripts/generate.py
    python -m unittest discover tests

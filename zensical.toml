@@ -1,5 +1,5 @@
 # Site configuration for Zensical (https://zensical.org).
-# Preview locally:  pip install -r requirements-site.txt && zensical serve
+# Preview locally:  pip install -r requirements-site.in && zensical serve
 # Run scripts/generate.py first: docs/matrix.md and docs/tools/ are build output.
 
 [project]

@@ -1,0 +1,3 @@
+# All that, and what builds and previews the site. Requires Python 3.11 or newer.
+-r requirements.in
+zensical>=0.1.1,<0.2

@@ -27,13 +27,13 @@ Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k
 Needs Python 3.11 or newer.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.in
 python scripts/validate.py --strict   # check the data files
 python scripts/generate.py            # write the site's generated pages and JSON
 python -m unittest discover tests
 python scripts/verify.py              # compare the data with upstream (set GITHUB_TOKEN to avoid rate limits)
 
-pip install -r requirements-site.txt
+pip install -r requirements-site.in
 zensical serve                        # preview the site
 ```
 
