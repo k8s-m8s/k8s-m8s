@@ -606,32 +606,36 @@ def linkerd():
 
 @extractor("consul-k8s")
 def consul_k8s():
-    """The Kubernetes compatibility table in HashiCorp's docs for the newest Consul docs
-    version, per consul-k8s release. Rows are keyed by Consul version; a cell can list
-    several consul-k8s releases, each with its own Kubernetes range."""
-    repo = "hashicorp/web-unified-docs"
+    """The Kubernetes compatibility table that the newest Consul docs include, per consul-k8s
+    release. Rows are keyed by Consul version. A cell can list several consul-k8s releases, each
+    with its own Kubernetes range or all with one. A release with a different range for each
+    Consul version is left out, because no one claim covers it (see the tool's notes), and so
+    is one whose .0 release is not tagged yet."""
+    repo, file = "hashicorp/web-unified-docs", "tables/compatibility/k8s/version.mdx"
     sha = commit_sha(repo)
-    docs = [name for name in listdir(repo, sha, "content/consul") if re.fullmatch(r"v1\.\d+\.x", name)]
-    need(docs, "no versioned Consul docs found")
+    docs = [name for name in listdir(repo, sha, "content/consul") if name != "global"]
+    need(docs and all(re.fullmatch(r"v\d+\.\d+\.x", name) for name in docs), "the Consul docs folders changed")
     latest = max(docs, key=lambda name: version_key(name[1:-2]))
-    page = f"content/consul/{latest}/content/docs/upgrade/k8s/compatibility.mdx"
-    need("@include 'tables/compatibility/k8s/version.mdx'" in read(repo, sha, page), "the page no longer includes the table")
-    path = f"content/consul/{latest}/content/partials/tables/compatibility/k8s/version.mdx"
+    text = read(repo, sha, f"content/consul/{latest}/content/docs/upgrade/k8s/compatibility.mdx")
+    included = re.findall(rf"(?m)^@include '(.*){re.escape(file)}'$", text)
+    folders = {"": f"content/consul/{latest}/content/partials/",
+               "../../../global/partials/": "content/consul/global/partials/"}
+    need(len(included) == 1 and included[0] in folders, "the page no longer includes the table")
+    path = folders[included[0]] + file
     rows = [[cell.replace("`", "") for cell in row] for row in table_rows(read(repo, sha, path))]
     wording = "Compatible Kubernetes versions"
     need(rows and rows[0][:3] == ["Consul version", "Compatible consul-k8s versions", wording], "table header changed")
-    commit = file_commit(repo, sha, path)
     found = {}
     for row in rows[2:]:
-        versions = [v.strip() for v in row[1].split("<br />")]
-        ranges = [r.strip() for r in row[2].split("<br />")]
-        need(len(versions) == len(ranges), f"cells for Consul {row[0]} don't pair up")
-        for version, text in zip(versions, ranges):
-            v = re.fullmatch(r"(\d+\.\d+)\.x", version)
-            r = re.fullmatch(r"(1\.\d+)\.x - (1\.\d+)\.x", text)
-            need(v and r, f"unexpected cell '{version}' / '{text}'")
-            need(found.get(v.group(1), r.groups()) == r.groups(), f"consul-k8s {v.group(1)} has two ranges")
-            found[v.group(1)] = r.groups()
+        need(len(row) == len(rows[0]) and re.fullmatch(r"\d+\.\d+\.x( CE)?", row[0]), f"unexpected row {row[:3]}")
+        versions = [re.fullmatch(r"(\d+\.\d+)\.x", version.strip()) for version in row[1].split("<br />")]
+        ranges = [re.fullmatch(r"(1\.\d+)\.x - (1\.\d+)\.x", span.strip()) for span in row[2].split("<br />")]
+        need(all(versions) and all(ranges) and len(ranges) in (1, len(versions)), f"unexpected row {row[:3]}")
+        for index, version in enumerate(versions):
+            low, high = ranges[index if len(ranges) > 1 else 0].groups()
+            need(version_key(low) <= version_key(high), f"a range for Consul {row[0]} runs backwards")
+            found.setdefault(version.group(1), set()).add((low, high))
+    commit = file_commit(repo, sha, path)
     return [
         {
             "version": version,
@@ -639,7 +643,8 @@ def consul_k8s():
             "source": f"https://github.com/{repo}/blob/main/{path}",
             "source_commit": commit,
         }
-        for version, (low, high) in found.items()
+        for version, spans in found.items() if len(spans) == 1 and has_tag("hashicorp/consul-k8s", f"v{version}.0")
+        for low, high in spans
     ]
 
 
