@@ -19,7 +19,17 @@ from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, md, tool_files  # noqa: E402
+from common import (  # noqa: E402
+    KUBERNETES_FILE,
+    ROOT,
+    cell,
+    load_window,
+    load_yaml,
+    md,
+    minimum_only,
+    tool_files,
+    version_cell,
+)
 from generate import (  # noqa: E402
     CATEGORY_TITLES,
     LEVEL_KEY,
@@ -269,10 +279,9 @@ class WordingTest(unittest.TestCase):
                 self.assertNotRegex(shown, r"[<>|]|(?<!\\)\]\(|://|www\.|@")
                 self.assertEqual(html.unescape(re.sub(r"\\([\\`*_\[\]])", r"\1", shown)), wording)
 
-    def test_the_wordings_in_the_data_look_as_before(self):
-        wordings = {r["stated"]["wording"] for path in tool_files() for r in load_yaml(path)["releases"] if r.get("stated")}
-        self.assertIn("Supported Postgres & K8s versions", wordings)
-        self.assertEqual([w for w in wordings if md(w) != html.escape(w, quote=False)], [])
+    def test_an_ordinary_wording_is_left_as_it_is(self):
+        for wording in ("Supported Postgres & K8s versions", "Supported Kubernetes / OpenShift Versions", "tested with 1.37"):
+            self.assertEqual(md(wording), html.escape(wording, quote=False))
 
     @unittest.skipUnless(importlib.util.find_spec("zensical"), "Zensical is not installed")
     def test_a_built_page_shows_them_as_plain_text(self):
@@ -300,7 +309,8 @@ def validator(name, version=None):
 
 class JsonDownloadsTest(unittest.TestCase):
     """The data as JSON under docs/data/v2/, and docs/data/v1/ in the previous format, from the repository's real
-    data."""
+    data. That changes all the time, so these tests check only what holds for any valid data. One that relied on what
+    a tool says today would fail the pull request that updates it."""
 
     @classmethod
     def setUpClass(cls):
@@ -366,19 +376,17 @@ class JsonDownloadsTest(unittest.TestCase):
         self.assertEqual(self.index["kubernetes"]["window"], self.window)
 
     def test_the_matrix_is_the_sites_matrix(self):
-        tool = next(t for t in self.tools if t["name"] == "velero")
-        rows = next(t for t in self.index["tools"] if t["name"] == "velero")["matrix"]
-        current = [r for r in tool["releases"] if "delisted" not in r]
-        self.assertEqual(len(rows), len(current))
-        for row in rows:
-            release = next(r for r in current if r.get("version") == row["version"])
-            for minor in self.window:
-                level, detail = cell(release, minor, self.window)
-                expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
-                if level == "stated" and release["stated"]["max"] == "latest":
-                    expected["minimum"] = release["stated"]["min"]
-                self.assertEqual(row["kubernetes"][minor], expected)
-        self.assertIn("minimum", rows[0]["kubernetes"][self.window[0]])  # the newest Velero: "1.18-latest"
+        listed = {t["name"]: t["matrix"] for t in self.index["tools"]}
+        for tool in self.tools:
+            current = {version_cell(r): r for r in tool["releases"] if "delisted" not in r}
+            self.assertEqual(sorted(row["label"] for row in listed[tool["name"]]), sorted(current), tool["name"])
+            for row in listed[tool["name"]]:
+                for minor in self.window:
+                    level, detail = cell(current[row["label"]], minor, self.window)
+                    expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
+                    if minimum := minimum_only(current[row["label"]], minor, self.window):
+                        expected["minimum"] = minimum
+                    self.assertEqual(row["kubernetes"][minor], expected, f"{tool['name']} {row['label']} on {minor}")
 
     def test_a_band_entry_keeps_its_version_range(self):
         bands = [r for t in self.index["tools"] for r in t["matrix"] if "version_range" in r]
