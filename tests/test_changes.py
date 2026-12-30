@@ -443,6 +443,10 @@ class WordsTest(unittest.TestCase):
 
     def test_data_text_shows_as_it_is_in_markdown(self):
         self.assertEqual(changes.md("a *b* [c] <d> e_f"), r"a \*b\* \[c\] &lt;d&gt; e\_f")
+        self.assertEqual(changes.md("a|b https://c.example www.d.example e@f :g:"),
+                         "a&#124;b https&#58;//c.example www&#46;d.example e&#64;f &#58;g:")
+        plain = '1.20 added: tested on 1.35, 1.36.2; stated 1.18 to latest ("Expected") → up to 1.30.'
+        self.assertEqual(changes.md(plain), plain)
 
 
 if __name__ == "__main__":

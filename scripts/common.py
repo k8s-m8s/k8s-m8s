@@ -1,6 +1,8 @@
 """Shared helpers for k8s-m8s scripts."""
 
+import html
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -127,6 +129,23 @@ def release_key(release):
         return version_key(release["version"])
     band = release["version_range"]
     return version_key(band["max"]) if "max" in band else (float("inf"),)
+
+
+# What the site's Markdown gives a meaning. A backslash stops the basic characters. The others belong to extensions
+# that Zensical turns on by default (tables, autolinks, emoji, math, keys, highlights), and only a character
+# reference stops all of those.
+MARKUP = re.compile(r"[\\`*_\[\]<>&{}|~^=+$@#!]|:(?=\S)|(?<=www)\.", re.I)
+
+
+def md(text):
+    """Text from the data as Markdown that shows it as it is, also inside a table cell. Some of it is copied from
+    upstream's pages, which anyone upstream can edit."""
+    def escape(match):
+        char = match[0]
+        if char in "<>&":
+            return html.escape(char)
+        return f"\\{char}" if char in "\\`*_[]" else f"&#{ord(char)};"
+    return MARKUP.sub(escape, text)
 
 
 def ordered(releases):

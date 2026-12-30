@@ -10,6 +10,7 @@ import argparse
 import datetime
 import json
 import sys
+import unicodedata
 from collections import Counter
 
 from jsonschema import Draft202012Validator
@@ -68,6 +69,16 @@ def date_problem(value):
         return f"'{value}' is not a real date"
     if date > datetime.date.today():
         return f"'{value}' is in the future"
+    return None
+
+
+def wording_problem(wording):
+    """Why a wording can't be a short phrase from upstream's page, or None. The site also escapes it, but markup
+    or an invisible character here means that something other than a phrase was copied."""
+    if "<" in wording:
+        return "contains '<'"
+    if any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") for char in wording):
+        return "contains a control or invisible character"
     return None
 
 
@@ -150,6 +161,9 @@ def check_tool(path, validator, strict):
         if stated and "min" in stated and stated["max"] != "latest":
             if version_key(stated["min"]) > version_key(stated["max"]):
                 errors.append(f"{label}: stated.min is newer than stated.max")
+        problem = wording_problem(stated["wording"]) if stated else None
+        if problem:
+            errors.append(f"{label}: stated.wording {problem}")
 
         for field in ("verified", "delisted"):
             problem = date_problem(release.get(field))

@@ -3,6 +3,8 @@
 import copy
 import filecmp
 import html
+import html.parser
+import importlib.util
 import json
 import re
 import shutil
@@ -17,7 +19,7 @@ from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, tool_files  # noqa: E402
+from common import KUBERNETES_FILE, ROOT, cell, load_window, load_yaml, md, tool_files  # noqa: E402
 from generate import (  # noqa: E402
     CATEGORY_TITLES,
     LEVEL_KEY,
@@ -206,6 +208,87 @@ class MatrixCalloutTest(unittest.TestCase):
         self.assertIn("For the other 4,", callout)
         self.assertNotIn("Old0", callout)
         self.assertEqual(callout.count("\n"), 2)  # still a title and one paragraph
+
+
+HOSTILE = [
+    "Expected <script>alert(1)</script> versions",
+    "<img src=x onerror=alert(1)>",
+    "see [here](https://evil.example)",
+    "Kubernetes | versions",
+    "https://evil.example www.evil.example a@evil.example",
+    ":smile: **b** _i_ `c` ~~d~~ ==m== ^^u^^ ++ctrl+c++ $x$",
+    "&lt;b&gt; a\\|b \\",
+]
+
+
+class WordingCells(html.parser.HTMLParser):
+    """The cells of each table row of a rendered page, and the text and tags inside each quoted wording."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.rows, self.wordings, self.depth = [], [], 0
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        wording = dict(attrs).get("class") == "k8s-wording"
+        if tag == "tr":
+            self.rows.append(0)
+        elif tag == "td":
+            self.rows[-1] += 1
+        if wording:
+            self.wordings.append(["", []])
+        elif self.depth:
+            self.wordings[-1][1].append(tag)
+        if wording or self.depth:
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        self.depth = max(0, self.depth - 1)
+
+    def handle_data(self, data):
+        if self.depth:
+            self.wordings[-1][0] += data
+
+
+class WordingTest(unittest.TestCase):
+    """A stated wording is copied from upstream's page, which anyone upstream can edit, so it shows as plain text."""
+
+    def table(self):
+        demo = tool()["releases"][0]
+        del demo["tested"]
+        return provenance_table([{**demo, "version": f"1.{n}", "stated": {"min": "1.32", "max": "1.37", "wording": wording}}
+                                 for n, wording in enumerate(HOSTILE)])
+
+    def test_a_wording_stays_in_its_cell_as_plain_text(self):
+        lines = self.table().splitlines()
+        self.assertEqual(len(lines), 2 + len(HOSTILE))
+        for wording, line in zip(HOSTILE, lines[2:]):
+            with self.subTest(wording):
+                self.assertEqual(line.count("|"), 4)  # three cells
+                shown = re.search(r'<span class="k8s-wording">"(.*)"</span>', line).group(1)
+                self.assertNotRegex(shown, r"[<>|]|(?<!\\)\]\(|://|www\.|@")
+                self.assertEqual(html.unescape(re.sub(r"\\([\\`*_\[\]])", r"\1", shown)), wording)
+
+    def test_the_wordings_in_the_data_look_as_before(self):
+        wordings = {r["stated"]["wording"] for path in tool_files() for r in load_yaml(path)["releases"] if r.get("stated")}
+        self.assertIn("Supported Postgres & K8s versions", wordings)
+        self.assertEqual([w for w in wordings if md(w) != html.escape(w, quote=False)], [])
+
+    @unittest.skipUnless(importlib.util.find_spec("zensical"), "Zensical is not installed")
+    def test_a_built_page_shows_them_as_plain_text(self):
+        """With the site's own settings, so this also covers what Zensical's default extensions make of a wording."""
+        config = (ROOT / "zensical.toml").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site / "zensical.toml").write_text(re.sub(r"(?s)# BEGIN generated nav.*# END generated nav", "", config),
+                                                encoding="utf-8")
+            shutil.copytree(ROOT / "overrides", site / "overrides")
+            (site / "docs").mkdir()
+            (site / "docs" / "index.md").write_text(f"# Demo\n\n{self.table()}\n", encoding="utf-8")
+            subprocess.run([sys.executable, "-m", "zensical", "build"], cwd=site, check=True, capture_output=True)
+            page = WordingCells((site / "site" / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(page.wordings, [[f'"{wording}"', []] for wording in HOSTILE])
+        self.assertEqual(page.rows[-len(HOSTILE):], [3] * len(HOSTILE))
 
 
 def validator(name, version=None):
