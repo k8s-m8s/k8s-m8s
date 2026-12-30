@@ -6,8 +6,9 @@ upstream_license: Apache-2.0
 notes: >-
   The README pairs each Cluster Autoscaler release line with one Kubernetes
   minor and says these combinations were tested on GCP only, with no
-  cross-version testing or testing in other environments. Upstream names
-  minors only, not patch versions.
+  cross-version testing or testing in other environments. Upstream names minors
+  only, not patch versions. A footnote says that 0.6 had only basic tests with
+  Kubernetes 1.6.
 releases:
   - version: "1.37"
     tested: ["1.37"]

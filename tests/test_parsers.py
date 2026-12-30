@@ -390,6 +390,27 @@ Quantity | Cluster threshold
             "an unknown range": ("1.34+", "1.34+ nonsense"),
             "the footnote on marked versions": ("*Kubernetes versions lower than", "*Nonsense lower than"),
         }),
+    "cluster-autoscaler": Case(
+        files={"cluster-autoscaler/README.md": """
+The below combinations have been tested on GCP.
+
+| Kubernetes Version | CA Version               | Chart Version |
+|--------------------|--------------------------|---------------|
+| 1.37.x             | 1.37.x                   |9.60.0+        |
+| 1.29.X             | 1.29.X                   |               |
+| 1.7.X              | 0.6.X                    |               |
+| 1.6.X              | 0.5.X, 0.6.X<sup>*</sup> |               |
+
+<sup>*</sup>A footnote.
+"""},
+        entries={"1.37": "tested on 1.37", "1.29": "tested on 1.29", "0.6": "tested on 1.6 and 1.7", "0.5": "tested on 1.6"},
+        stops={
+            "the sentence on tested combinations": ("have been tested on GCP", "are nonsense"),
+            "the header": ("| CA Version ", "| Nonsense "),
+            "an unknown Kubernetes version": ("| 1.37.x ", "| 1.37 nonsense "),
+            "an unknown version": ("| 0.6.X ", "| 0.6 nonsense "),
+            "a second version with the footnote": ("| 0.6.X ", "| 0.6.X<sup>*</sup> "),
+        }),
 }
 
 

@@ -1247,25 +1247,29 @@ def kube_prometheus():
 
 @extractor("cluster-autoscaler")
 def cluster_autoscaler():
+    """The README's table of Kubernetes and Cluster Autoscaler versions, with or without its chart column.
+    One old version carries a footnote on how it was tested, and no other may."""
     repo, path = "kubernetes/autoscaler", "cluster-autoscaler/README.md"
     sha = commit_sha(repo)
     text = read(repo, sha, path)
     need("The below combinations have been tested on GCP" in text, "testing sentence changed")
+    columns = ["Kubernetes Version", "CA Version"]
+    rows = table_under(text, [*columns, "Chart Version"] if tables_under(text, [*columns, "Chart Version"]) else columns)
+    need(text.count("<sup>*</sup>") == 2, "the footnote changed")  # its mark in the table, and the footnote itself
     tested = {}
-    for row in table_rows(text):
+    for row in rows:
         kubernetes = re.fullmatch(r"(\d+\.\d+)\.[xX]", row[0])
-        if not kubernetes or len(row) < 2:
-            continue
-        for item in plain(row[1]).split(","):
-            version = re.fullmatch(r"(\d+\.\d+)\.[xX]", item.strip())
-            need(version, f"unexpected Cluster Autoscaler version '{item}'")
+        versions = [re.fullmatch(r"(\d+\.\d+)\.[xX](?:<sup>\*</sup>)?", item.strip()) for item in row[1].split(",")]
+        need(kubernetes and all(versions), f"unexpected row {row[:2]}")
+        for version in versions:
             tested.setdefault(version.group(1), []).append(kubernetes.group(1))
+    commit = file_commit(repo, sha, path)
     return [
         {
             "version": version,
             "tested": sorted(kubernetes, key=version_key),
             "source": f"https://github.com/{repo}/blob/master/{path}#releases",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         }
         for version, kubernetes in tested.items()
     ]
