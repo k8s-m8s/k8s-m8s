@@ -961,21 +961,19 @@ def cert_manager():
 def external_secrets():
     repo, path = "external-secrets/external-secrets", "docs/introduction/stability-support.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    start = next((i for i, r in enumerate(rows) if r[0] == "ESO Version"), None)
-    need(start is not None and rows[start][1] == "Kubernetes Version", "support table header changed")
+    wording = "Kubernetes Version"
+    rows = table_under(read(repo, sha, path), ["ESO Version", wording, "Release Date", "End of Life"])
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows[start + 2:]:
-        version = re.fullmatch(r"(\d+\.\d+(?:\.\d+)?)(\.x)?", row[0])
-        if not version:
-            break
-        span = re.fullmatch(r"(1\.\d+)(?:\s*(?:-|→)\s*(1\.\d+))?", row[1])
-        need(span, f"unexpected Kubernetes version '{row[1]}' for {row[0]}")
+    for name, kubernetes, _, _ in rows:
+        version = re.fullmatch(r"(\d+\.\d+(?:\.\d+)?)(?:\.x)?", name)
+        span = re.fullmatch(r"(1\.\d+)(?:\s*(?:-|→)\s*(1\.\d+))?", kubernetes)
+        need(version and span, f"unexpected row {[name, kubernetes]}")
         releases.append({
             "version": version.group(1),
-            "stated": {"min": span.group(1), "max": span.group(2) or span.group(1), "wording": rows[start][1]},
+            "stated": {"min": span.group(1), "max": span.group(2) or span.group(1), "wording": wording},
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 

@@ -321,6 +321,27 @@ This release is compatible with the following Kubernetes versions:
             "an unknown old version": ("[3.20][]", "[3.20][] nonsense"),
             "an unknown old range": ("1.32 → 1.35", "1.32 nonsense"),
         }),
+    "external-secrets": Case(
+        files={"docs/introduction/stability-support.md": """
+| ESO Version | Kubernetes Version | Release Date | End of Life    |
+|-------------|--------------------|--------------|----------------|
+| 3.10        | 1.37               | Dec 18, 2026 | Next release   |
+| 3.8         | 1.35-1.36          | Jul 18, 2026 | Aug 07, 2026   |
+| 3.4.1       | 1.34-1.35          | Apr 28, 2026 | May 15, 2026   |
+| 3.3.x       | 1.19 → 1.31        | Jan 21, 2025 | Feb 4, 2025    |
+
+| Provider | Stability |
+|----------|----------:|
+| Demo     |    stable |
+"""},
+        entries={"3.10": 'stated 1.37 ("Kubernetes Version")', "3.8": 'stated 1.35 to 1.36 ("Kubernetes Version")',
+                 "3.4.1": 'stated 1.34 to 1.35 ("Kubernetes Version")', "3.3": 'stated 1.19 to 1.31 ("Kubernetes Version")'},
+        stops={
+            "the header": ("| Kubernetes Version ", "| Nonsense "),
+            "an unknown version": ("| 3.8 ", "| 3.8 nonsense "),
+            "an unknown range": ("1.35-1.36", "1.35 nonsense"),
+            "a row cut off from the table": ("| 3.4.1 ", "\n| 3.4.1 "),
+        }),
     "metrics-server": Case(
         files={"README.md": """
 Metrics Server | Metrics API group/version | Supported Kubernetes version
