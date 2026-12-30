@@ -897,30 +897,26 @@ def argo_cd():
 
 @extractor("flux")
 def flux():
+    """The table of compatible Kubernetes versions in the release notes of each minor from 2.0 on."""
     repo = "fluxcd/flux2"
     wording = "compatible with the following Kubernetes versions"
     releases = []
     for release in stable_releases(repo):
-        tag = re.fullmatch(r"v(2\.\d+)\.0", release["tag_name"])
-        if not tag:
-            continue
+        tag = re.fullmatch(r"v(\d+\.\d+)\.(\d+)(-[a-z]+\.\d+)?", release["tag_name"])
+        need(tag, f"unexpected release tag {release['tag_name']!r}")
+        if tag.group(2) != "0" or tag.group(3) or version_key(tag.group(1)) < version_key("2.0"):
+            continue  # a patch release, a pre-release, or older than Flux 2.0
         _, phrase, after = (release["body"] or "").partition(wording)
         need(phrase, f"compatibility statement not found in {release['tag_name']} release notes")
-        listed = []
-        for row in table_rows(after):
-            if re.fullmatch(r"`v1\.\d+`.*", row[0]):
-                listed.append(row[0])
-            elif listed:
-                break
-        versions = minors(" ".join(listed))
-        need(versions and contiguous(versions), f"unexpected version list in {release['tag_name']}")
+        rows = table_under(after, ["Kubernetes version", "Minimum required"])
+        versions = [re.fullmatch(r"`v(1\.\d+)`", row[0]) for row in rows]
+        need(all(versions) and all(re.fullmatch(r"`>= 1\.\d+\.\d+`", row[1]) for row in rows),
+             f"unexpected Kubernetes version in {release['tag_name']} release notes")
+        versions = sorted((version.group(1) for version in versions), key=version_key)
+        need(contiguous(versions), f"the Kubernetes versions in {release['tag_name']} are not one range")
         releases.append({
             "version": tag.group(1),
-            "stated": {
-                "min": versions[0],
-                "max": "latest" if any("later" in cell for cell in listed) else versions[-1],
-                "wording": wording,
-            },
+            "stated": {"min": versions[0], "max": versions[-1], "wording": wording},
             "source": f"https://github.com/{repo}/releases/tag/{release['tag_name']}",
             "source_commit": commit_sha(repo, release["tag_name"]),
         })

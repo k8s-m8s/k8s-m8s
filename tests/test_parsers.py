@@ -237,6 +237,40 @@ We test $[prodname] $[version] against the following Kubernetes versions. Other 
             "an unknown version": ("| 2.14 |", "| nonsense |"),
             "an unknown Kubernetes version": ("v1.37, v1.36", "v1.37 (nonsense), v1.36"),
         }),
+    "flux": Case(
+        files={},
+        releases=[{"tag_name": tag, "body": body} for tag, body in (
+            ("v3.0.0", """
+This release is compatible with the following Kubernetes versions:
+
+| Kubernetes version | Minimum required |
+|--------------------|------------------|
+| `v1.36`            | `>= 1.36.1`      |
+| `v1.37`            | `>= 1.37.0`      |
+
+| Type | Project |
+|------|---------|
+| Demo | Demo    |
+"""),
+            ("v2.10.1", "A patch release."), ("v2.10.0", """
+This release is compatible with the following Kubernetes versions:
+
+| Kubernetes version | Minimum required |
+|--------------------|------------------|
+| `v1.33`            | `>= 1.32.0`      |
+| `v1.34`            | `>= 1.34.1`      |
+| `v1.35`            | `>= 1.35.0`      |
+"""), ("v2.0.0-rc.5", "A release candidate."), ("v0.41.0", "Older."))],
+        entries={"3.0": 'stated 1.36 to 1.37 ("compatible with the following Kubernetes versions")',
+                 "2.10": 'stated 1.33 to 1.35 ("compatible with the following Kubernetes versions")'},
+        stops={
+            "the sentence before the table": ("compatible with the following", "nonsense with the following"),
+            "the header": ("Kubernetes version |", "Nonsense |"),
+            "an unknown Kubernetes version": ("`v1.37` ", "`v1.37` nonsense "),
+            "an unknown minimum": ("`>= 1.37.0`", "nonsense"),
+            "a gap in the Kubernetes versions": ("`v1.34` ", "`v1.99` "),
+            "an unknown release tag": {"releases": [{"tag_name": "nonsense-3.1.0", "body": ""}]},
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases
