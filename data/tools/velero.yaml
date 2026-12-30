@@ -13,7 +13,7 @@ notes: >-
   ambiguous as written.
 releases:
   - version: "1.19"
-    tested: ["1.36.5", "1.37.1"]
+    tested: ["1.36.5", "1.37.1", "1.38.99"]
     stated:
       min: "1.18"
       max: latest
