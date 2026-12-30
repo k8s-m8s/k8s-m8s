@@ -6,7 +6,8 @@ name: Review claim changes
 # checkout in rules/; the pull request is checked out into pr/ as data, read
 # with git, and deleted before Claude starts. Claude reads only the workspace,
 # has no shell, no network tools and a read-only token, and returns its
-# verdict as structured output; post_review.py validates it and posts it.
+# verdict as structured output; post_review.py reads it from the session log,
+# validates it and posts it.
 # See docs/maintainers/automation.md.
 
 on:
@@ -116,16 +117,16 @@ jobs:
             --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Agent,mcp__github,mcp__github_ci,mcp__github_comment,mcp__github_inline_comment,mcp__github_file_ops"
             --json-schema '{"type":"object","additionalProperties":false,"required":["rows"],"properties":{"rows":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","verdict","reason"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"verdict":{"enum":["confirmed","mismatch","ambiguous"]},"reason":{"type":"string","minLength":1,"maxLength":300}}}}}}'
 
+      # The script reads the verdict from the session log: a step's env is printed
+      # in the public log before the step runs, so before the verdict is checked.
       - name: Validate the verdict and render the comment
         if: ${{ !cancelled() && steps.context.outcome == 'success' }}
         env:
-          VERDICT: ${{ steps.claude.outputs.structured_output }}
+          NO_VERDICT: ${{ steps.claude.outputs.structured_output == '' && '--no-verdict' || '' }}
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          mkdir -p out
-          printf '%s' "$VERDICT" > out/verdict.json
-          python rules/scripts/post_review.py render --context context --verdict out/verdict.json \
+          python rules/scripts/post_review.py render --context context $NO_VERDICT \
             --execution-file "$EXECUTION_FILE" --run-url "$RUN_URL" --out comment.md
 
       - id: app
