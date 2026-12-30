@@ -105,6 +105,67 @@ class KarpenterTest(unittest.TestCase):
                 self.rows(text)
 
 
+CONSUL_PAGE = "#### Standard releases\n\n@include '../../../global/partials/tables/compatibility/k8s/version.mdx'\n"
+CONSUL = """
+| Consul version | Compatible `consul-k8s` versions | Compatible Kubernetes versions       | Compatible OpenShift versions |
+| -------------- | -------------------------------- | ------------------------------------ | ----------------------------- |
+| 3.1.x          | 3.1.x                            | 1.32.x - 1.37.x                      | 4.19.x - 4.22.x<br />*4.18.x  |
+| 2.5.x          | 2.5.x<br />2.4.x                 | 1.30.x - 1.35.x<br />1.30.x - 1.33.x | TBD                           |
+| 2.4.x          | 2.3.x<br />2.2.x                 | 1.28.x - 1.31.x                      | 4.13.x - 4.15.x               |
+| 2.3.x CE       | 2.2.x                            | 1.27.x - 1.29.x                      | 4.13.x - 4.15.x               |
+"""
+
+
+class ConsulTest(unittest.TestCase):
+    def rows(self, table=CONSUL, page=CONSUL_PAGE, folders=("global", "v1.22.x", "v3.1.x", "v2.10.x"), unreleased=()):
+        """{version: (min, max)}, and the files the parser read."""
+        read = []
+
+        def fake_read(repo, sha, path):
+            read.append(path.removeprefix("content/consul/"))
+            return page if path.endswith("compatibility.mdx") else table
+        with mock.patch.multiple(extractors, read=fake_read, listdir=lambda *_: list(folders), commit_sha=lambda *_: COMMIT,
+                                 file_commit=lambda *_: COMMIT, has_tag=lambda _, tag: tag not in unreleased):
+            releases = extractors.EXTRACTORS["consul-k8s"]()
+        self.assertTrue(all(r["source"].endswith(read[-1]) for r in releases))
+        return {r["version"]: (r["stated"]["min"], r["stated"]["max"]) for r in releases}, read
+
+    def test_each_release_with_one_range(self):
+        # 2.2 has a different range for each Consul version, so no one claim covers it
+        self.assertEqual(self.rows()[0], {"3.1": ("1.32", "1.37"), "2.5": ("1.30", "1.35"), "2.4": ("1.30", "1.33"),
+                                          "2.3": ("1.28", "1.31")})
+
+    def test_the_newest_docs_of_any_major_version_are_read(self):
+        shared, own = "global/partials/tables/compatibility/k8s/version.mdx", "tables/compatibility/k8s/version.mdx"
+        self.assertEqual(self.rows()[1], ["v3.1.x/content/docs/upgrade/k8s/compatibility.mdx", shared])
+        page = f"@include '{own}'\n@include 'tables/compatibility/k8s/lts.mdx'\n"
+        self.assertEqual(self.rows(page=page, folders=("global", "v1.9.x", "v1.22.x"))[1],
+                         ["v1.22.x/content/docs/upgrade/k8s/compatibility.mdx", f"v1.22.x/content/partials/{own}"])
+
+    def test_a_release_that_is_not_tagged_yet_is_left_out(self):
+        self.assertNotIn("3.1", self.rows(unreleased=("v3.1.0",))[0])
+
+    def test_anything_else_needs_a_human(self):
+        changed = {
+            "a docs folder with another name": {"folders": ("global", "v3.1.x", "next")},
+            "no docs folder": {"folders": ("global",)},
+            "the page includes no table": {"page": "@include 'tables/other.mdx'"},
+            "a table from somewhere else": {"page": CONSUL_PAGE.replace("global", "elsewhere")},
+            "two tables": {"page": CONSUL_PAGE * 2},
+            "a changed header": {"table": CONSUL.replace("Compatible Kubernetes versions", "Other versions")},
+            "no table": {"table": "gone"},
+            "an unknown Consul version": {"table": CONSUL.replace("| 2.4.x          |", "| next           |")},
+            "an unknown release": {"table": CONSUL.replace("2.3.x<br />", "2.3 beta<br />")},
+            "an unknown range": {"table": CONSUL.replace("1.32.x - 1.37.x", "*1.32.x - 1.37.x")},
+            "a range that runs backwards": {"table": CONSUL.replace("1.32.x - 1.37.x", "1.37.x - 1.32.x")},
+            "cells that don't pair up": {"table": CONSUL.replace("2.5.x<br />2.4.x", "2.5.x<br />2.4.x<br />2.1.x")},
+            "a row cut short": {"table": CONSUL + "| 2.2.x | 2.1.x |\n"},
+        }
+        for case, options in changed.items():
+            with self.subTest(case), self.assertRaises(UpstreamChanged):
+                self.rows(**options)
+
+
 class ApiCacheTest(unittest.TestCase):
     RELEASES = [{"tag_name": "v1.19.0", "prerelease": False, "draft": False, "assets": [{"name": "a"}]}]
 
