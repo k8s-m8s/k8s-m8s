@@ -49,7 +49,7 @@ Contributions based on inference, personal testing or third-party compilations c
 2. Note the upstream repository's license in `upstream_license`.
 3. If the statement lives in the project's documentation and not in its main repository, add that location to `official_sources`. Only the project's own sites and repositories belong there, and the pull request must show that it is the project's (for example, it is linked from the main repository's README).
 4. Read the statement from the upstream repository at its head commit and write `data/tools/<name>.yaml`. The file name must match `name`. Copy an existing file as a starting point.
-5. Add an extractor for the tool to `scripts/extractors.py`, so the entry can be re-checked automatically, and confirm `python scripts/verify.py <name>` reports every entry as matching.
+5. Add an extractor for the tool to `scripts/extractors.py`, so the entry can be re-checked automatically, and a `Case` to `tests/test_parsers.py` that shows what it reads and what it must stop on. Confirm `python scripts/verify.py <name>` reports every entry as matching.
 6. Run the commands above and check the generated page reads correctly. `generate.py` also updates the navigation in `zensical.toml`; commit that change with the tool.
 7. One tool per pull request.
 
