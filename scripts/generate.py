@@ -40,6 +40,7 @@ from common import (
     load_window,
     load_yaml,
     md,
+    minimum_only,
     release_key,
     replaced,
     tool_files,
@@ -90,15 +91,15 @@ def badge(level):
     return f'<span class="k8s-level k8s-{level}">{level}</span>'
 
 
-def format_cell(level, detail, minor):
-    """One table cell on a Kubernetes minor: the level's badge, and for tested the patch versions upstream named.
+def format_cell(level, detail, minor, minimum=None):
+    """One table cell on a Kubernetes minor: the level's badge, and next to it the patch versions upstream tested, or
+    the minimum if that is all it stated (see minimum_only).
 
     A bare minor is left out, because it only repeats the column's Kubernetes version. cell() still returns it.
     """
     patches = [v for v in detail.split(", ") if v != minor] if level == "tested" else []
-    if patches:
-        return f'{badge(level)} <span class="k8s-detail">{", ".join(patches)}</span>'
-    return badge(level)
+    shown = f"{minimum}+" if minimum else ", ".join(patches)
+    return f'{badge(level)} <span class="k8s-detail">{shown}</span>' if shown else badge(level)
 
 
 def current(releases):
@@ -140,7 +141,7 @@ def matrix_table(title, releases, window):
         "|---|" + "---|" * len(window),
     ]
     for release in releases:
-        cells = [format_cell(*cell(release, minor, window), minor) for minor in window]
+        cells = [format_cell(*cell(release, minor, window), minor, minimum_only(release, minor, window)) for minor in window]
         lines.append(f"| {version_cell(release)} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
@@ -299,7 +300,8 @@ def categories(tools):
 # maintainers have stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
 LEVEL_KEY = {
     "tested": "they tested it",
-    "stated": "supported or expected to work, but not said to be tested",
+    "stated": "supported or expected to work, but not said to be tested; 1.16+ means they gave only that minimum and "
+              "did not name this Kubernetes version",
     "unsupported": "not supported or does not work",
     "unknown": "nothing stated, which does not mean incompatible",
 }
@@ -429,15 +431,18 @@ def data_url(path, version=DATA_VERSION):
     return f"{SITE_URL}data/{version}/{path}"
 
 
-def matrix_rows(tool, window):
+def matrix_rows(tool, window, version=DATA_VERSION):
     """Each current entry's level on each window minor, newest entry first, from the same cell() as the site,
-    with the link to its upstream statement that the tool page shows."""
+    with the link to its upstream statement that the tool page shows. LEGACY_VERSION has no `minimum`."""
     rows = []
     for release in current(tool["releases"]):
         cells = {}
         for minor in window:
             level, detail = cell(release, minor, window)
             cells[minor] = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
+            minimum = minimum_only(release, minor, window)
+            if minimum and version != LEGACY_VERSION:
+                cells[minor]["minimum"] = minimum
         key = {"version": release["version"]} if "version" in release else {"version_range": dict(release["version_range"])}
         rows.append({**key, "label": version_cell(release), "kubernetes": cells, "source_url": source_link(release)})
     return rows
@@ -462,7 +467,7 @@ def index_data(tools, window, version=DATA_VERSION):
                 "data_url": data_url(f"tools/{tool['name']}.json", version),
                 "page_url": f"{SITE_URL}tools/{tool['name']}/",
                 "last_checked": last_checked(tool),
-                "matrix": matrix_rows(tool, window),
+                "matrix": matrix_rows(tool, window, version),
             }
             for tool in sorted(tools, key=lambda t: t["name"])
         ],

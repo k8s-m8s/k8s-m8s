@@ -156,6 +156,25 @@ test("tested versions are shown as on the site: a bare minor is left out", () =>
   assert.deepEqual(core.shownTested(tool("alpha").matrix[0].kubernetes["1.37"], "1.37"), []);
 });
 
+test("a cell shows its tested versions, or the minimum if that is all upstream gave", () => {
+  const later = tool("beta").matrix[0].kubernetes;
+  assert.equal(core.shownDetail(later["1.37"], "1.37"), "1.34+");
+  assert.equal(core.shownDetail(later["1.34"], "1.34"), "");  // upstream names the minimum itself
+  assert.equal(core.shownDetail(tool("alpha").matrix[1].kubernetes["1.37"], "1.37"), "1.37.1");
+  assert.equal(core.shownDetail(tool("gamma").matrix[1].kubernetes["1.37"], "1.37"), "");
+});
+
+test("a minimum on its own is counted apart, after the others of its level", () => {
+  const summary = core.summarize([result("beta", "0.18 and later"), result("gamma", "2.9"), result("alpha", "2.0")]);
+  assert.deepEqual(summary.counts, [
+    { level: "tested", count: 1 },
+    { level: "stated", count: 1 },
+    { level: "stated", count: 1, minimumOnly: true },
+  ]);
+  assert.equal(core.summaryText(summary, "1.37"),
+    "At the versions you run, on Kubernetes 1.37: 1 tested, 1 stated, 1 stated as a minimum only.");
+});
+
 test("the summary is plain counts per level, in the key's order", () => {
   const results = [
     result("alpha", "1.9"),            // unsupported
@@ -197,6 +216,9 @@ test("built index: every level shown is the index's own cell object", (t) => {
   }
   const built = load(BUILT);
   checkLookups(built);
+  const cells = built.tools.flatMap((x) => x.matrix.flatMap((row) => Object.values(row.kubernetes)));
+  assert.ok(cells.some((c) => c.minimum));
+  assert.ok(cells.filter((c) => c.minimum).every((c) => c.level === "stated"));
   const listed = core.groupTools(built).flatMap((g) => g.tools.map((x) => x.name));
   assert.deepEqual([...listed].sort(), built.tools.map((x) => x.name).sort());
   assert.equal(new Set(listed).size, listed.length);

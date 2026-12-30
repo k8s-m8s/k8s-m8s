@@ -135,13 +135,17 @@
     };
   }
 
-  // Plain counts for the summary: how many picked versions have each level, in the key's order.
+  // Plain counts for the summary: how many picked versions have each level, in the key's order. Cells for which
+  // upstream gave only a minimum are counted on their own, after the others of their level.
   function summarize(results) {
     const chosen = results.filter(function (r) { return r.cell; });
     return {
       chosen: chosen.length,
-      counts: LEVELS.map(function (level) {
-        return { level: level, count: chosen.filter(function (r) { return r.cell.level === level; }).length };
+      counts: LEVELS.flatMap(function (level) {
+        const all = chosen.filter(function (r) { return r.cell.level === level; });
+        const open = all.filter(function (r) { return r.cell.minimum; });
+        return [{ level: level, count: all.length - open.length },
+          { level: level, count: open.length, minimumOnly: true }];
       }).filter(function (c) { return c.count > 0; }),
       unchosen: results.filter(function (r) { return !r.label; }).length,
       missing: results.filter(function (r) { return r.missing; }).length,
@@ -156,7 +160,7 @@
     const parts = [];
     if (summary.chosen > 0) {
       parts.push("At the versions you run, on Kubernetes " + minor + ": " + summary.counts.map(function (c) {
-        return c.count + " " + c.level;
+        return c.count + " " + c.level + (c.minimumOnly ? " as a minimum only" : "");
       }).join(", ") + ".");
       if (summary.unchosen > 0) {
         parts.push(plural(summary.unchosen, "tool has", "tools have") + " no version chosen.");
@@ -181,6 +185,12 @@
     return (cell.tested || []).filter(function (v) { return v !== minor; });
   }
 
+  // What a cell shows next to its level, as on the site: the tested versions, or the minimum if that is all
+  // upstream gave.
+  function shownDetail(cell, minor) {
+    return cell.minimum ? cell.minimum + "+" : shownTested(cell, minor).join(", ");
+  }
+
   const core = {
     LEVELS: LEVELS,
     buildQuery: buildQuery,
@@ -189,6 +199,7 @@
     matches: matches,
     parseQuery: parseQuery,
     resultsLabel: resultsLabel,
+    shownDetail: shownDetail,
     shownTested: shownTested,
     siteOrder: siteOrder,
     summarize: summarize,
@@ -242,13 +253,13 @@
     return el("a", Object.assign({ href: href, text: text }, attrs || {}));
   }
 
-  // A cell as the site shows it: the level's badge (docs/stylesheets/extra.css), and for tested the versions.
+  // A cell as the site shows it: the level's badge (docs/stylesheets/extra.css), and what goes next to it.
   function claim(cell, minor) {
-    const versions = shownTested(cell, minor);
+    const detail = shownDetail(cell, minor);
     return el("span", { class: "k8s-upgrade-claim" }, [
       el("span", { class: "k8s-level k8s-" + cell.level, text: cell.level }),
-      versions.length ? " " : null,
-      versions.length ? el("span", { class: "k8s-detail", text: versions.join(", ") }) : null,
+      detail ? " " : null,
+      detail ? el("span", { class: "k8s-detail", text: detail }) : null,
     ]);
   }
 
