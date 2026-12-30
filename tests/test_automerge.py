@@ -16,6 +16,7 @@ import automerge  # noqa: E402
 import check_diff  # noqa: E402
 import findings as block  # noqa: E402
 import reviews  # noqa: E402
+from helpers import claim_findings, entry, releases, tool_text  # noqa: E402
 
 REPO = "k8s-m8s/k8s-m8s"
 AUTOMATION, REVIEWER = "k8s-m8s-automation[bot]", "k8s-m8s-reviewer[bot]"
@@ -58,8 +59,11 @@ def check(name="validate", status="completed", conclusion="success", cid=1, app=
 
 class GateTest(unittest.TestCase):
     def decide(self, the_pull, comments=(), validate="success", claim_problems=(), committed_hours_ago=2.5, env=None,
-               checks=None, statuses=(), release=RELEASED):
+               checks=None, statuses=(), release=RELEASED, diff=None):
+        """diff: the data file before and after, to run the real diff check on. Without it, a stub finds claim_problems."""
         checks = [check()] if checks is None else checks
+        texts = dict(zip(("b" * 40, HEAD), diff or (ROLLED, ROLLED)))
+        stubs = {} if diff else {k: lambda *a: list(claim_problems) for k in check_diff.REVIEWED}
 
         def get(path, **params):
             if path.endswith("validate.yml/runs"):
@@ -86,8 +90,8 @@ class GateTest(unittest.TestCase):
                 mock.patch.object(automerge.ghapi, "paged", side_effect=paged), \
                 mock.patch.object(automerge, "fetch_head", return_value=("b" * 40, HEAD)), \
                 mock.patch.object(automerge, "changed_paths", return_value=["data/tools/demo.yaml"]), \
-                mock.patch.object(automerge, "reader", return_value=lambda path: ROLLED), \
-                mock.patch.dict(check_diff.REVIEWED, {k: lambda *a: list(claim_problems) for k in check_diff.REVIEWED}), \
+                mock.patch.object(automerge, "reader", side_effect=lambda root, ref: lambda path: texts[ref]), \
+                mock.patch.dict(check_diff.REVIEWED, stubs), \
                 mock.patch.object(automerge, "check_window", return_value=list(claim_problems)), \
                 mock.patch.object(automerge, "check_bookkeeping", return_value=list(claim_problems)), \
                 redirect_stdout(io.StringIO()):
@@ -137,6 +141,24 @@ class GateTest(unittest.TestCase):
     def test_diff_problems_are_refused(self):
         actions = self.decide(pull(), [review()], claim_problems=["entries removed: 1.1"])
         self.assertEqual(self.kinds(actions), ["label", "comment"])
+
+    def test_a_dropped_claim_level_merges_once_confirmed_but_a_gained_one_never(self):
+        """On the real diff check, because a stub would pass whatever the rule says."""
+        old = [entry("1.3", ["1.33"], stated={"min": "1.33", "max": "1.36", "wording": "supported"}), *releases(2)]
+        dropped = {key: value for key, value in old[0].items() if key != "tested"}
+        for case, before, after, comments, expected, reason in (
+            ("dropped and confirmed", old[0], dropped, [review()], ["merge"], "every gate passed"),
+            ("dropped, not reviewed yet", old[0], dropped, [], [], None),
+            ("dropped, but upstream still states it", old[0], dropped, [review(verdict="rejected")], ["label", "comment"], "rejected"),
+            ("gained and confirmed", dropped, old[0], [review()], ["label", "comment"], "1.3: gains a claim level (tested)"),
+        ):
+            with self.subTest(case):
+                was, now = [before, *old[1:]], [after, *old[1:]]
+                actions = self.decide(pull(body=block.render(claim_findings("demo", was, now))), comments,
+                                      diff=(tool_text(was), tool_text(now)))
+                self.assertEqual(self.kinds(actions), expected)
+                if reason:
+                    self.assertIn(reason, actions[-1]["comment"])
 
     def test_forks_and_other_authors_are_refused(self):
         fork = pull(head={"sha": HEAD, "ref": "automated/claim/demo", "repo": {"full_name": "someone/k8s-m8s"}})

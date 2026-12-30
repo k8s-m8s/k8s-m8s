@@ -33,13 +33,17 @@ def snapshot(release):
     return {**key, **claims(release), **extra}
 
 
+def levels_gained(old, new):
+    """The claim levels an entry did not have before. In a claim change, a maintainer decides on them (check_diff.py):
+    the site then says something new about a version it lists already. A level that upstream no longer states just goes."""
+    return [level for level in LEVELS if new.get(level) and not old.get(level)]
+
+
 def level_change(old, new):
     """The claim levels an entry loses and gains, in words ("no longer tested"), or "" if it keeps the same ones.
-
-    Upstream's claim then changes in kind, not in its versions, so a maintainer decides on it: in a claim change
-    (check_diff.py) as in a parser repair (repair.py)."""
+    A maintainer decides on both in a parser repair (repair.py), because the new parser may be what lost a level."""
     lost = [f"no longer {level}" for level in LEVELS if old.get(level) and not new.get(level)]
-    return ", ".join(lost + [f"now {level}" for level in LEVELS if new.get(level) and not old.get(level)])
+    return ", ".join(lost + [f"now {level}" for level in levels_gained(old, new)])
 
 
 def changed_fields(old, new):

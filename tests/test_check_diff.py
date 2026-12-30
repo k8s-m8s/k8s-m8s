@@ -177,26 +177,28 @@ class ClaimGateTest(unittest.TestCase):
         self.assertTrue(any("source_commit" in p for p in check("claim", files(**{PATH: text}), items)))
 
 
-    def test_a_recorded_entry_that_gains_or_loses_a_level_is_refused(self):
+    def test_a_recorded_entry_that_gains_a_level_is_refused(self):
         stated = {"min": "1.33", "max": "1.36", "wording": "supported"}
         base = [entry("1.3", ["1.33"], stated=stated), *releases(2)]
         for case, fn, words in (
-            ("lost", lambda r: r[0].pop("tested"), "no longer tested"),
-            ("gained", lambda r: r[1].update(unsupported=["1.30"]), "now unsupported"),
-            ("swapped", lambda r: (r[1].pop("tested"), r[1].update(stated=stated)), "no longer tested, now stated"),
-            ("lost in a row read from history", lambda r: (r[0].pop("stated"), r[0].update(delisted="2026-11-20")), "no longer stated"),
+            ("one", lambda r: r[1].update(unsupported=["1.30"]), "unsupported"),
+            ("two", lambda r: r[1].update(unsupported=["1.30"], stated=stated), "stated, unsupported"),
+            ("one for another", lambda r: (r[1].pop("tested"), r[1].update(stated=stated)), "stated"),
+            ("one in a row read from history", lambda r: r[1].update(stated=stated, delisted="2026-11-20"), "stated"),
         ):
             with self.subTest(case):
                 text, items = changed(fn, base=base)
                 self.assertEqual([p for p in check("claim", files(**{PATH: text}), items, files(**{PATH: tool_text(base)}))],
-                                 [f"{items[0]['version']}: the claim level changes ({words})"])
+                                 [f"{items[0]['version']}: gains a claim level ({words})"])
 
-    def test_a_new_entry_or_a_change_within_the_levels_passes(self):
+    def test_a_new_entry_a_change_within_the_levels_or_a_dropped_level_passes(self):
         stated = {"min": "1.33", "max": "1.36", "wording": "supported"}
         base = [entry("1.3", ["1.33"], stated=stated), *releases(2)]
         for case, fn in (
             ("a new entry with several levels", lambda r: r.append(entry("1.4", ["1.36"], stated=stated, unsupported=["1.30"]))),
             ("other versions and wording", lambda r: r[0].update(tested=["1.34", "1.35"], stated={**stated, "max": "1.37", "wording": "expected"})),
+            ("a level upstream no longer states", lambda r: r[0].pop("tested")),
+            ("one in a row read from history", lambda r: (r[0].pop("stated"), r[0].update(delisted="2026-11-20"))),
         ):
             with self.subTest(case):
                 text, items = changed(fn, base=base)

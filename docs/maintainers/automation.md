@@ -188,7 +188,7 @@ Every automated pull request needs every check on its head commit to have passed
     - exactly one `data/tools/<tool>.yaml` changed, and nothing else (so nothing under `.github/`, `scripts/`, `schema/`, `docs/`, `.claude/`, `CLAUDE.md`, `zensical.toml` or `requirements*`);
     - the file's header (name, repo, `official_sources`, notes) is unchanged;
     - no entry was deleted, and at most 10 entries changed;
-    - no recorded entry gains or loses a claim level (`tested`, `stated` or `unsupported`). Upstream's claim then changes in kind, so a maintainer decides on it, as in a [parser repair](#parser-repairs). A new entry, or a change within the same levels, can merge;
+    - no recorded entry gains a claim level (`tested`, `stated` or `unsupported`). The site would then say something new about a version it lists already, so a maintainer decides. A new entry, a change within the same levels, and a level that upstream no longer states can merge;
     - an entry becomes delisted (a removal) only if its finding names a full `removed_commit`, the upstream commit where the row is gone. A plain removal changes nothing but `delisted`; a row read from upstream's history may also take the last values upstream listed. At most 2 removals per pull request, and at least one current entry must remain;
     - no entry that is already delisted changes, and no entry is added already delisted;
     - every changed entry has a source under the tool's `repo` or `official_sources` (as `main` records them) and a full `source_commit`;
@@ -230,7 +230,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim, repair and window pull requests get a "Wou
 
 **A `needs-human` issue.** Fix the extractor or the data in a pull request, as for any other change. The issue closes itself on the first daily run where the problem is gone. An issue labelled only `parser-repair` needs nothing yet. To have Claude try again, run `repair.yml` with the tool's name. If Claude's proposal was withheld, first see why in the log of the `propose` job, and check the upstream page for planted instructions.
 
-**A pull request labelled `human-merge`.** Its comment or description gives the reason. For a window pull request, follow the window roll runbook in `CONTRIBUTING.md`. For a removal, check both linked commits: the row is listed at the first and gone at the second. For a changed claim level, check at the linked commit what upstream says now: it may have stopped making the claim, or only moved the row to a table without that column. The other changes to that tool wait in the same pull request. Claude reviews no labelled pull request; to have its verdict too, remove the label and run `review.yml` with the number, after which gate 4 puts the label back. If the reason is "still waiting after 24 hours", fix what it waits for: re-run the review (`review.yml` with the pull request number) or the check, or renew the token, then remove the label. For a parser repair, read the new parser next to the linked page, and check that no entry is missing.
+**A pull request labelled `human-merge`.** Its comment or description gives the reason. For a window pull request, follow the window roll runbook in `CONTRIBUTING.md`. For a removal, check both linked commits: the row is listed at the first and gone at the second. For a gained claim level, check at the linked commit that upstream makes that claim now, then merge. The other changes to that tool wait in the same pull request. If the reason is "still waiting after 24 hours", fix what it waits for: re-run the review (`review.yml` with the pull request number) or the check, or renew the token, then remove the label. For a parser repair, read the new parser next to the linked page, and check that no entry is missing.
 
 **Renew tokens.**
 
@@ -241,7 +241,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim, repair and window pull requests get a "Wou
 
 **Rehearse a repair.** Run `repair.yml` with a tool's name and `fixture` on. It goes back to the newest version of the tool's page that today's parser can't read, and has Claude repair the parser for it. With `publish` off it stops after the tests, with the result in the `try` job's log. Otherwise it opens a `[test fixture]` pull request, which goes through the review and which gate 9 refuses. With `plant` on as well, the repair drops its last entry, and the review must reject it. Close the pull request afterwards.
 
-**Update the actions.** Dependabot proposes action and pip updates monthly, grouped. They never merge automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run both rehearsals.
+**Update the actions.** Dependabot proposes action and pip updates once a month, in one pull request. It never merges automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run both rehearsals.
 
 ## Design notes
 
