@@ -194,11 +194,14 @@ def stable_releases(repo):
 # --- parsing helpers ---------------------------------------------------------
 
 def table_rows(text):
-    """Cells of every Markdown table row in text, in order."""
-    rows = []
+    """Cells of every Markdown table row in text, in order. Stops on a line that a table runs into without its
+    leading pipe: Markdown shows it as a row all the same, and here it would go missing."""
+    rows, inside = [], False
     for line in text.splitlines():
         line = line.strip()
-        if line.startswith("|"):
+        need(not inside or not line or line.startswith("|"), f"a line in a table has no leading pipe: '{line[:60]}'")
+        inside = line.startswith("|")
+        if inside:
             rows.append([cell.strip() for cell in line.strip("|").split("|")])
     return rows
 

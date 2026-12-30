@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import extractors  # noqa: E402
 from changes import claims  # noqa: E402
 from common import TOOLS_DIR, load_yaml, release_label  # noqa: E402
-from extractors import UpstreamChanged, minor_list, table_under, tables_under, versioned  # noqa: E402
+from extractors import UpstreamChanged, minor_list, table_rows, table_under, tables_under, versioned  # noqa: E402
 from validate import is_under  # noqa: E402
 
 
@@ -473,6 +473,12 @@ Text.
         }.items():
             with self.subTest(case), self.assertRaises(UpstreamChanged):
                 table_under(text, ["A", "B"])
+
+    def test_table_rows_stops_on_a_line_without_its_leading_pipe(self):
+        self.assertEqual(table_rows("text\n| 1 | |\n|2|3|\n\ntext | with a pipe\n"), [["1", ""], ["2", "3"]])
+        for text in ("| 1 | 2 |\n3 | 4 |\n", "| 1 | 2 |\ntext that runs on\n"):
+            with self.subTest(text), self.assertRaises(UpstreamChanged):
+                table_rows(text)
 
     def test_every_item_of_a_list_is_a_minor(self):
         self.assertEqual(minor_list("1.10, 1.9,1.11"), ["1.9", "1.10", "1.11"])
