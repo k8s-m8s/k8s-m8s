@@ -882,11 +882,13 @@ def argo_cd():
     repo, path = "argoproj/argo-cd", "docs/operator-manual/tested-kubernetes-versions.md"
     releases = []
     for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "3.0"):
-        row = next((r for r in table_rows(read(repo, sha, path)) if r[0] == version), None)
-        need(row and len(row) == 2, f"no row for {version} on its release branch")
+        rows = table_under(read(repo, sha, path), ["Argo CD version", "Kubernetes versions"])
+        need(all(re.fullmatch(r"\d+\.\d+", row[0]) for row in rows), f"unexpected version in the table on release-{version}")
+        tested = {row[0]: minor_list(row[1], "v") for row in rows}
+        need(version in tested and len(tested) == len(rows), f"no one row for {version} on its release branch")
         releases.append({
             "version": version,
-            "tested": minors(row[1]),
+            "tested": tested[version],
             "source": f"https://github.com/{repo}/blob/release-{version}/{path}",
             "source_commit": file_commit(repo, sha, path),
         })

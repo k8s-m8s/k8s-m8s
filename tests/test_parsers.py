@@ -221,6 +221,22 @@ We test $[prodname] $[version] against the following Kubernetes versions. Other 
             "what it will not work on": ("v1.20 or below", "nonsense"),
             "a folder with another kind of name": {"folders": {"calico_versioned_docs": ["version-3.32", "nonsense-3.34"]}},
         }),
+    "argo-cd": Case(
+        files={f"release-{branch}:docs/operator-manual/tested-kubernetes-versions.md": f"""
+| Argo CD version | Kubernetes versions |
+|-----------------|---------------------|
+| {branch} | {versions} |
+| 2.14 | v1.31, v1.30 |
+""" for branch, versions in (("3.10", "v1.37, v1.36, v1.35"), ("3.0", "v1.32, v1.31"))},
+        branches=["master", "release-2.14", "release-3.0", "release-3.10", "release-3.11"],
+        untagged=("v3.11.0",),
+        entries={"3.10": "tested on 1.35, 1.36 and 1.37", "3.0": "tested on 1.31 and 1.32"},
+        stops={
+            "the header": ("Kubernetes versions", "Nonsense"),
+            "no row of its own": ("| 3.10 |", "| 3.99 |"),
+            "an unknown version": ("| 2.14 |", "| nonsense |"),
+            "an unknown Kubernetes version": ("v1.37, v1.36", "v1.37 (nonsense), v1.36"),
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases
