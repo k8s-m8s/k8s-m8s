@@ -346,7 +346,10 @@ class JsonDownloadsTest(unittest.TestCase):
             tool["data_url"] = tool["data_url"].replace("/data/v2/", "/data/v1/")
             for row in tool["matrix"]:
                 row["kubernetes"] = {minor: row["kubernetes"][minor] for minor in newest}
+                for cells in row["kubernetes"].values():
+                    cells.pop("minimum", None)  # added within v2; v1 stays as it was
         self.assertEqual(self.legacy, expected)
+        self.assertNotIn('"minimum"', (self.out / "v1" / "index.json").read_text(encoding="utf-8"))
         kubernetes = json.loads((self.out / "v2" / "kubernetes.json").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((self.out / "v1" / "kubernetes.json").read_text(encoding="utf-8")),
                          {**kubernetes, "window": newest})
@@ -372,7 +375,10 @@ class JsonDownloadsTest(unittest.TestCase):
             for minor in self.window:
                 level, detail = cell(release, minor, self.window)
                 expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
+                if level == "stated" and release["stated"]["max"] == "latest":
+                    expected["minimum"] = release["stated"]["min"]
                 self.assertEqual(row["kubernetes"][minor], expected)
+        self.assertIn("minimum", rows[0]["kubernetes"][self.window[0]])  # the newest Velero: "1.18-latest"
 
     def test_a_band_entry_keeps_its_version_range(self):
         bands = [r for t in self.index["tools"] for r in t["matrix"] if "version_range" in r]
@@ -598,6 +604,28 @@ class TestedCellTest(unittest.TestCase):
         self.assertIn(row, matrix_page([demo], WINDOW))
         self.assertIn(row, current_table)
         self.assertIn("| 1.1 | 1.36.2, 1.37 |", upstream)  # the "Tested on" column keeps every value
+
+
+class StatedCellTest(unittest.TestCase):
+    """A stated cell shows the minimum if that is all upstream gave, the way a tested cell shows patch versions."""
+
+    STATED = '<span class="k8s-level k8s-stated">stated</span>'
+
+    def test_a_minimum_is_shown_with_a_plus(self):
+        self.assertEqual(format_cell("stated", "", "1.37", "1.16"), f'{self.STATED} <span class="k8s-detail">1.16+</span>')
+        self.assertEqual(format_cell("stated", "", "1.37"), self.STATED)
+
+    def test_the_pages_and_the_index_show_it_alike(self):
+        demo = tool()
+        demo["releases"] = [{**{k: v for k, v in demo["releases"][0].items() if k != "tested"},
+                             "stated": {"min": "1.35", "max": "latest", "wording": "or later"}}]
+        shown = format_cell("stated", "", "1.37", "1.35")
+        row = f"| 1.1 | {shown} | {shown} | {self.STATED} | {UNKNOWN} |"  # upstream names 1.35 itself
+        self.assertIn(row, matrix_page([demo], WINDOW))
+        self.assertIn(row, tool_page(demo, WINDOW))
+        cells = index_data([demo], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
+        self.assertEqual(cells, {"1.37": {"level": "stated", "minimum": "1.35"}, "1.36": {"level": "stated", "minimum": "1.35"},
+                                 "1.35": {"level": "stated"}, "1.34": {"level": "unknown"}})
 
 
 class GeneratedFilesTest(unittest.TestCase):

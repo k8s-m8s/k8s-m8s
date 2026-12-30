@@ -18,6 +18,7 @@ from common import (  # noqa: E402
     dump_releases,
     format_range,
     load_yaml,
+    minimum_only,
     ordered,
     release_key,
     release_label,
@@ -72,6 +73,26 @@ class CellTest(unittest.TestCase):
 
     def test_silence_is_unknown(self):
         self.assertEqual(cell({}, "1.37", WINDOW), ("unknown", ""))
+
+
+class MinimumOnlyTest(unittest.TestCase):
+    """Which stated cells rest on nothing but a minimum: "1.35 or later", read on a version it does not name."""
+
+    def minimums(self, **release):
+        return [minimum_only(release, minor, WINDOW) for minor in WINDOW]
+
+    def test_every_minor_above_an_open_minimum_but_not_the_minimum_itself(self):
+        self.assertEqual(self.minimums(stated={"min": "1.35", "max": "latest", "wording": "x"}), ["1.35", "1.35", None, None])
+        self.assertEqual(self.minimums(stated={"min": "1.16", "max": "latest", "wording": "x"}), ["1.16"] * 4)
+
+    def test_no_minimum_where_upstream_gave_another_bound_or_none(self):
+        self.assertEqual(self.minimums(stated={"min": "1.30", "max": "1.37", "wording": "x"}), [None] * 4)
+        self.assertEqual(self.minimums(stated={"max": "latest", "wording": "x"}), [None] * 4)
+
+    def test_only_a_stated_cell_has_one(self):
+        self.assertEqual(self.minimums(tested=["1.37.1"], unsupported=["1.36"],
+                                       stated={"min": "1.18", "max": "latest", "wording": "x"}), [None, None, "1.18", "1.18"])
+        self.assertEqual(self.minimums(), [None] * 4)
 
 
 class LabelTest(unittest.TestCase):

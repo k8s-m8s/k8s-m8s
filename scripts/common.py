@@ -234,3 +234,13 @@ def cell(release, minor, window):
     if stated and in_range(minor, stated, newest):
         return "stated", ""
     return "unknown", ""
+
+
+def minimum_only(release, minor, window):
+    """The minimum behind a stated cell, if that is all upstream gave: "1.16 or later", read on 1.38.
+
+    None for any other cell, and on the minimum itself, which is a version upstream did name."""
+    if cell(release, minor, window)[0] != "stated":
+        return None
+    stated = release["stated"]
+    return stated.get("min") if stated["max"] == "latest" and stated.get("min") != minor else None

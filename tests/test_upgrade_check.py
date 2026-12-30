@@ -163,7 +163,7 @@ class PageTest(unittest.TestCase):
 
 
 class IndexAdditionsTest(unittest.TestCase):
-    """The two fields the page needs, added to index.json within v1: optional in the schema."""
+    """The fields the page needs, added to index.json within a format version: optional in the schema."""
 
     @classmethod
     def setUpClass(cls):
@@ -214,7 +214,18 @@ class IndexAdditionsTest(unittest.TestCase):
         for tool in without["tools"]:
             for row in tool["matrix"]:
                 del row["source_url"]
+                for cell in row["kubernetes"].values():
+                    cell.pop("minimum", None)
         self.assertEqual(list(schema_validator().iter_errors(without)), [])
+
+    def test_only_a_stated_cell_may_have_a_minimum(self):
+        defs = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))["$defs"]
+        cells = Draft202012Validator({"$ref": "#/$defs/cell", "$defs": defs})
+        for cell, valid in (({"level": "stated", "minimum": "1.18"}, True), ({"level": "stated"}, True),
+                            ({"level": "stated", "minimum": "1.18+"}, False), ({"level": "unknown", "minimum": "1.18"}, False),
+                            ({"level": "tested", "tested": ["1.37"], "minimum": "1.18"}, False)):
+            with self.subTest(cell):
+                self.assertEqual(cells.is_valid(cell), valid)
 
     def test_the_js_tests_fixture_follows_the_schema(self):
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
