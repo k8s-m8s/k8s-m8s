@@ -712,28 +712,27 @@ def consul_k8s():
 
 @extractor("calico")
 def calico():
+    """The list under the sentence on tested versions, on each Calico version's system requirements page, and
+    the old Kubernetes version that some of these pages say it will not work on."""
     repo = "tigera/docs"
     sha = commit_sha(repo)
     releases = []
-    for folder in listdir(repo, sha, "calico_versioned_docs"):
-        version = re.fullmatch(r"version-(\d+\.\d+)", folder)
-        if not version or not has_tag("projectcalico/calico", f"v{version.group(1)}.0"):
-            continue
+    for version, folder in versioned(listdir(repo, sha, "calico_versioned_docs"), r"version-(\d+\.\d+)").items():
+        if not has_tag("projectcalico/calico", f"v{version}.0"):
+            continue  # not released yet
         path = f"calico_versioned_docs/{folder}/_includes/partials/_system-requirements.mdx"
         _, phrase, after = read(repo, sha, path).partition(
             "We test $[prodname] $[version] against the following Kubernetes versions."
         )
-        need(phrase, f"testing sentence not found for {version.group(1)}")
-        tested = []
-        for line in after.splitlines()[1:]:
-            item = re.fullmatch(r"\* (1\.\d+)", line.strip())
-            if item:
-                tested.append(item.group(1))
-            elif tested:
-                break
-        need(tested, f"no tested versions listed for {version.group(1)}")
-        entry = {"version": version.group(1), "tested": tested}
-        too_old = re.search(r"will not work\s+on Kubernetes v(1\.\d+) or below", after)
+        need(phrase, f"testing sentence not found for {version}")
+        section = after.partition("\n#")[0]
+        _, listed, *others = re.split(r"\n\s*\n", section + "\n\n")
+        tested = [re.fullmatch(r"\* (1\.\d+)", line.strip()) for line in listed.splitlines()]
+        need(tested and all(tested) and not any(re.match(r"\s*[*-] ", other) for other in others),
+             f"the list of tested versions changed for {version}")
+        entry = {"version": version, "tested": [item.group(1) for item in tested]}
+        too_old = re.search(r"will not work\s+on Kubernetes v(1\.\d+) or below\.", section)
+        need(too_old or "will not work" not in section, f"what {version} will not work on changed")
         if too_old:
             entry["unsupported"] = [{"max": too_old.group(1)}]
         releases.append({**entry, "source": f"https://github.com/{repo}/blob/main/{path}", "source_commit": file_commit(repo, sha, path)})

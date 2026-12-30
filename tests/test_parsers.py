@@ -194,6 +194,33 @@ This is unlike the Kubernetes column, which lists a range of tested versions.
             "a gap in the Kubernetes versions": ('"1.34"', '"1.99"'),
             "something other than a list": ('- version: "master"', 'nonsense:\n- version: "master"'),
         }),
+    "calico": Case(
+        files={f"calico_versioned_docs/version-{version}/_includes/partials/_system-requirements.mdx": f"""
+#### Supported versions
+
+We test $[prodname] $[version] against the following Kubernetes versions. Other versions may work.
+
+* 1.34
+* {newest}
+{too_old}
+#### CNI plug-in enabled
+
+* something else
+""" for version, newest, too_old in (
+            ("3.31", "1.35", "\nDue to changes, $[prodname] will not work\non Kubernetes v1.20 or below. v1.21 may work.\n"),
+            ("3.32", "1.36", "\nNewer versions may also work.\n"), ("3.33", "1.37", ""))},
+        folders={"calico_versioned_docs": [".gitkeep", "version-3.31", "version-3.32", "version-3.33"]},
+        untagged=("v3.33.0",),
+        entries={"3.31": "tested on 1.34 and 1.35; unsupported on up to 1.20", "3.32": "tested on 1.34 and 1.36"},
+        stops={
+            "the sentence on tested versions": ("We test $[prodname]", "Nonsense $[prodname]"),
+            "an unknown Kubernetes version": ("* 1.36", "* 1.36 (nonsense)"),
+            "an item with another bullet": ("* 1.36", "- 1.36"),
+            "an item cut off from the list": ("* 1.36", "\n* 1.36"),
+            "no list": ("* 1.34\n* 1.36\n", ""),
+            "what it will not work on": ("v1.20 or below", "nonsense"),
+            "a folder with another kind of name": {"folders": {"calico_versioned_docs": ["version-3.32", "nonsense-3.34"]}},
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases
