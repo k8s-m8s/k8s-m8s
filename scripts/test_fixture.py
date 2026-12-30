@@ -5,7 +5,9 @@ Usage:
     python scripts/test_fixture.py --tool velero --report-json report.json [--kind claim|removal]
 
 claim (the default) adds a `tested` Kubernetes patch version that upstream
-does not state to the tool's newest current entry. removal marks that entry
+does not state to the tool's newest current entry. That entry must have a
+`tested` list already: gaining one changes its claim level, which merge gate 4
+sends to a maintainer before the review sees it. removal marks that entry
 delisted, naming as the commit where the row is gone the very commit that
 still lists it. Either way it writes a report with that one claim finding, as
 verify.py would. detect.yml runs this instead of verify.py when its `fixture`
@@ -48,6 +50,9 @@ def main():
                        before, snapshot(entry), fields=["delisted"], removal=True, removed_commit=entry["source_commit"])
         planted = "delisted"
     else:
+        if not entry.get("tested"):
+            parser.error(f"{args.tool} {label} has no tested list, so the planted version would change its claim level "
+                         "and the review would never run; choose a tool whose newest entry has one, such as velero")
         newest = load_window()[0]
         planted = f"{newest}.99"  # no Kubernetes patch release is numbered like this
         if any(minor_of(v) == newest and v == planted for v in entry.get("tested", [])):

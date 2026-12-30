@@ -15,6 +15,8 @@ bookkeeping: only `verified` and `source_commit` differ, on existing entries
     of data/tools/*.yaml and in data/kubernetes.yaml; nothing else changed.
 claim: exactly one data/tools/<tool>.yaml changed and nothing else; its header
     is unchanged; no entry was removed; at most MAX_ENTRIES entries changed;
+    no recorded entry gains or loses a claim level (tested, stated or
+    unsupported), though a new entry may have any;
     each has an allowlisted source and a full source_commit; the changed
     entries are exactly the findings, with the findings' old and new values.
     An entry may become delisted (a removal) only if its finding names the
@@ -40,7 +42,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import _Loader, dump_releases, ordered, release_label  # noqa: E402
-from findings import snapshot  # noqa: E402
+from findings import level_change, snapshot  # noqa: E402
 from parser_check import PARSERS_FILE, check_parser  # noqa: E402
 from validate import is_under  # noqa: E402
 
@@ -205,6 +207,8 @@ def check_claim(read_base, read_head, paths, findings, max_entries=MAX_ENTRIES):
         elif "delisted" in entry:
             removals.append(label)
             problems += removal_problems(label, prior, entry, by_id.get(f"{tool}/{label}") or {})
+        if prior and level_change(prior, entry):
+            problems.append(f"{label}: the claim level changes ({level_change(prior, entry)})")
         if not any(is_under(entry["source"], prefix) for prefix in allowed):
             problems.append(f"{label}: source {entry['source']} is not under the tool's repo or official_sources")
         if not SHA.fullmatch(str(entry.get("source_commit", ""))):
