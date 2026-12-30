@@ -553,57 +553,60 @@ def nginx_gateway_fabric():
     return releases
 
 
+def external_dns_bounds(text):
+    """(low, high) of a band in the table's own words, with None where it is open."""
+    for words, low, high in (("≤ V", None, 1), ("≥ V", 1, None), ("≥ V and ≤ V", 1, 2), ("V and V", 1, 2), ("V", 1, 1)):
+        match = re.fullmatch(words.replace("V", r"(\d+\.\d+)(?:\.x)?"), text)
+        if match:
+            low, high = low and match.group(low), high and match.group(high)
+            need(words != "V and V" or external_dns_joined(low, high), f"'{text}' leaves out what is in between")
+            return low, high
+    raise UpstreamChanged(f"unexpected versions '{text}'")
+
+
+def external_dns_joined(high, low):
+    """Whether a band that starts at low follows one that ends at high with nothing in between."""
+    return bool(high and low) and version_key(low) == (version_key(high)[0], version_key(high)[1] + 1)
+
+
 @extractor("external-dns")
 def external_dns():
+    """The README's grid of ExternalDNS bands and Kubernetes bands. Rows with the same mark are merged,
+    so each row must start where the one before it ends."""
     repo, path = "kubernetes-sigs/external-dns", "README.md"
     sha = commit_sha(repo)
-    text = read(repo, sha, path)
     wording = "Kubernetes version compatibility"
-    need(f"## {wording}" in text, "section heading changed")
-    rows = table_rows(text)
-    start = next((i for i, r in enumerate(rows) if r[0] == "ExternalDNS"), None)
-    need(start is not None, "table not found")
-    header = rows[start]
-    body = [r for r in rows[start + 2:start + 12] if r[0].startswith("Kubernetes")]
-
-    def bounds(cell):
-        low = re.search(r"≥ (\d+\.\d+)", cell)
-        high = re.search(r"≤ (\d+\.\d+)", cell)
-        listed = re.findall(r"(?<![≥≤] )(?<![\d.])(\d+\.\d+)", cell) if not (low or high) else []
-        return (low.group(1) if low else (listed[0] if listed else None),
-                high.group(1) if high else (listed[-1] if listed else None))
-
+    section = re.search(rf"(?ms)^## {wording}\n(.*?)(?=^## )", read(repo, sha, path))
+    need(section, f"{wording} section not found")
+    header = next((row for row in table_rows(section.group(1)) if row[0] == "ExternalDNS"), None)
+    need(header, "table not found")
+    body = table_under(section.group(1), header)
+    need(all(row[0].startswith("Kubernetes ") for row in body), "a row that is not for Kubernetes")
+    kubernetes = [external_dns_bounds(row[0].removeprefix("Kubernetes ")) for row in body]
+    need(all(external_dns_joined(above[1], below[0]) for above, below in zip(kubernetes, kubernetes[1:])),
+         "the Kubernetes rows do not follow on from each other")
+    commit = file_commit(repo, sha, path)
     releases = []
     for column in range(1, len(header)):
-        band_low, band_high = bounds(header[column])
         runs = []  # consecutive Kubernetes rows with the same mark, merged
-        for row in body:
+        for row, (low, high) in zip(body, kubernetes):
             mark = {":white_check_mark:": True, ":x:": False}.get(row[column])
             need(mark is not None, f"unexpected mark '{row[column]}'")
-            low, high = bounds(row[0])
             if runs and runs[-1][0] == mark:
                 runs[-1][2] = high
             else:
                 runs.append([mark, low, high])
-        compatible = [run for run in runs if run[0]]
-        need(len(compatible) == 1, f"expected one compatible range for column '{header[column]}'")
+        need(sum(run[0] for run in runs) == 1, f"expected one compatible range for column '{header[column]}'")
 
         def k8s_range(run):
-            result = {"min": run[1]} if run[1] else {}
-            result["max"] = run[2] or "latest"
-            return result
-
-        band = {}
-        if band_low:
-            band["min"] = band_low
-        if band_high:
-            band["max"] = band_high
+            return {**({"min": run[1]} if run[1] else {}), "max": run[2] or "latest"}
+        low, high = external_dns_bounds(header[column])
         releases.append({
-            "version_range": band,
-            "stated": {**k8s_range(compatible[0]), "wording": wording},
+            "version_range": {**({"min": low} if low else {}), **({"max": high} if high else {})},
+            "stated": {**k8s_range(next(run for run in runs if run[0])), "wording": wording},
             "unsupported": [k8s_range(run) for run in runs if not run[0]],
             "source": f"https://github.com/{repo}#kubernetes-version-compatibility",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 

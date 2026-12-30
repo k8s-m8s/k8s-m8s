@@ -138,6 +138,37 @@ This is unlike the Kubernetes column, which lists a range of tested versions.
             "an unknown version": ("| v3.10 ", "| nonsense "),
             "an unknown Kubernetes version": ("v1.35, v1.36, v1.37", "v1.35, v1.36, v1.37 (nonsense)"),
         }),
+    "external-dns": Case(
+        files={"README.md": """
+## Kubernetes version compatibility
+
+| ExternalDNS                  |      ≤ 3.9.x       | ≥ 3.10.x and ≤ 3.17.x |      ≥ 3.18.x      |
+| ---------------------------- | :----------------: | :-------------------: | :----------------: |
+| Kubernetes ≤ 1.18            | :white_check_mark: |          :x:          |        :x:         |
+| Kubernetes 1.19 and 1.20     | :white_check_mark: |  :white_check_mark:   |        :x:         |
+| Kubernetes 1.21              | :white_check_mark: |  :white_check_mark:   | :white_check_mark: |
+| Kubernetes ≥ 1.22 and ≤ 1.32 |        :x:         |  :white_check_mark:   | :white_check_mark: |
+| Kubernetes ≥ 1.33            |        :x:         |          :x:          | :white_check_mark: |
+
+## Contributing
+"""},
+        entries={
+            "3.9 and earlier": 'stated up to 1.21 ("Kubernetes version compatibility"); unsupported on 1.22 to latest',
+            "3.10 to 3.17": 'stated 1.19 to 1.32 ("Kubernetes version compatibility"); unsupported on up to 1.18 and 1.33 to latest',
+            "3.18 and later": 'stated 1.21 to latest ("Kubernetes version compatibility"); unsupported on up to 1.20',
+        },
+        stops={
+            "the section's heading": ("## Kubernetes version compatibility", "## Nonsense"),
+            "the header": ("| ExternalDNS ", "| Nonsense "),
+            "an unknown band": ("≥ 3.18.x", "≥ 3.18.x (nonsense)"),
+            "an unknown mark": (":x:", ":nonsense:"),
+            "an unknown row": ("| Kubernetes 1.21 ", "| Nonsense 1.21 "),
+            "an unknown Kubernetes band": ("Kubernetes 1.21 ", "Kubernetes 1.21 nonsense "),
+            "Kubernetes rows with a gap between them": ("Kubernetes 1.21 ", "Kubernetes 1.99 "),
+            "a pair with a gap in it": ("1.19 and 1.20", "1.19 and 1.99"),
+            "two compatible ranges": ("1.21              | :white_check_mark: |  :white_check_mark: ",
+                                      "1.21              | :white_check_mark: |          :x:         "),
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases
