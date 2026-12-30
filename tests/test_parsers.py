@@ -291,6 +291,12 @@ This release is compatible with the following Kubernetes versions:
 |:------------:|:--------:|:-----------:|
 | 3.17 LTS     | [Demo][] | Feb 03 2027 |
 
+## OpenShift
+
+| OpenShift versions | Kubernetes version |
+|:------------------:|--------------------|
+| 4.21               | 1.34               |
+
 ## Old cert-manager releases
 
 | Release      | Release Date | EOL          | Compatible Kubernetes versions | Compatible OpenShift versions |
@@ -305,7 +311,15 @@ This release is compatible with the following Kubernetes versions:
         },
         stops={
             "the supported column's header": ("Supported Kubernetes / OpenShift Versions", "Nonsense"),
-            "an unknown range": ("1.32 → 1.35", "1.32 nonsense"),
+            "the tested column's header": ("Tested Kubernetes Versions", "Nonsense"),
+            "the old releases' header": ("Compatible Kubernetes versions", "Nonsense"),
+            "a table of releases with another header": ("| Vendor   |", "| Nonsense |"),
+            "an unknown current version": ("[3.22][]", "[3.22][] nonsense"),
+            "an unknown supported range": ("1.34 → 1.38 / 4.21 → 5.0", "1.34 → 1.38 nonsense / 4.21 → 5.0"),
+            "an unknown tested range": ("| 1.34 → 1.37 ", "| 1.34 → 1.37 nonsense "),
+            "an upcoming release with only one range": ("TBD                                            |", "1.35 → 1.38 / 4.21 → 5.0 |"),
+            "an unknown old version": ("[3.20][]", "[3.20][] nonsense"),
+            "an unknown old range": ("1.32 → 1.35", "1.32 nonsense"),
         }),
     "metrics-server": Case(
         files={"README.md": """

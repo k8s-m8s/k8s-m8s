@@ -927,32 +927,34 @@ def flux():
 
 @extractor("cert-manager")
 def cert_manager():
+    """The tables of current, upcoming and old releases. A table of releases with any other header stops
+    the parser, except the one of long term support that vendors sell."""
     repo, path = "cert-manager/website", "content/docs/releases/README.md"
     sha = commit_sha(repo)
-    source = f"https://github.com/{repo}/blob/master/{path}"
-    releases, header = [], []
-    for row in table_rows(read(repo, sha, path)):
-        if row[0] == "Release":
-            header = [plain(cell) for cell in row]
-            continue
-        version = re.fullmatch(r"(\d+\.\d+)( LTS)?", plain(row[0]))
-        if not version or len(row) != len(header) or len(header) != 5:
-            continue
-        entry = {"version": version.group(1)}
-        stated = re.match(r"(1\.\d+) → (1\.\d+)", row[3])
-        if header[4] == "Tested Kubernetes Versions":
-            need(header[3] == "Supported Kubernetes / OpenShift Versions", "the supported versions column changed")
-            tested = re.fullmatch(r"(1\.\d+) → (1\.\d+)", row[4])
-            if not stated and not tested:
-                continue  # upcoming release, still TBD
-            need(stated and tested, f"unexpected ranges for {version.group(1)}")
-            entry["tested"] = minor_range(*tested.groups())
-        elif header[3] != "Compatible Kubernetes versions":
-            continue
-        need(stated, f"unexpected range for {version.group(1)}")
-        entry["stated"] = {"min": stated.group(1), "max": stated.group(2), "wording": header[3]}
-        releases.append({**entry, "source": source, "source_commit": file_commit(repo, sha, path)})
-    return releases
+    text = read(repo, sha, path)
+    supported, compatible = "Supported Kubernetes / OpenShift Versions", "Compatible Kubernetes versions"
+    current = tables_under(text, ["Release", "Release Date", "End of Life", supported, "Tested Kubernetes Versions"])
+    old = tables_under(text, ["Release", "Release Date", "EOL", compatible, "Compatible OpenShift versions"])
+    vendors = tables_under(text, ["Release", "Vendor", "End of Life"])
+    need(current and old and len(current + old + vendors) == len(re.findall(r"(?m)^\|\s*Release\s*\|", text)),
+         "the tables of releases changed")
+    release, minors_, openshift = r"(\d+\.\d+)(?: LTS)?", r"(1\.\d+) → (1\.\d+)", r"\s*/\s*\d+\.\d+ → \d+\.\d+"
+    entries = []
+    for row in [row for rows in current for row in rows]:
+        version = re.fullmatch(release, plain(row[0]))
+        if version and row[3] == row[4] == "TBD":
+            continue  # upcoming release
+        stated, tested = re.fullmatch(minors_ + openshift, row[3]), re.fullmatch(minors_, row[4])
+        need(version and stated and tested, f"unexpected row {row}")
+        entries.append({"version": version.group(1), "tested": minor_range(*tested.groups()),
+                        "stated": {"min": stated.group(1), "max": stated.group(2), "wording": supported}})
+    for row in [row for rows in old for row in rows]:
+        version, stated = re.fullmatch(release, plain(row[0])), re.fullmatch(minors_, row[3])
+        need(version and stated, f"unexpected row {row}")
+        entries.append({"version": version.group(1),
+                        "stated": {"min": stated.group(1), "max": stated.group(2), "wording": compatible}})
+    source, commit = f"https://github.com/{repo}/blob/master/{path}", file_commit(repo, sha, path)
+    return [{**entry, "source": source, "source_commit": commit} for entry in entries]
 
 
 @extractor("external-secrets")
