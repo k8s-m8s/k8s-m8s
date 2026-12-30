@@ -65,7 +65,7 @@ class BookkeepingTest(unittest.TestCase):
         self.assertTrue(check("bookkeeping", files(**{"data/kubernetes.yaml": kube})))
 
     def test_any_other_file_fails(self):
-        for path in ("scripts/verify.py", ".github/workflows/x.yml", "requirements.lock", "README.md"):
+        for path in ("scripts/verify.py", ".github/workflows/x.yml", "requirements.txt", "README.md"):
             self.assertTrue(check("bookkeeping", files(**{path: "x"})), path)
 
     def test_a_header_change_fails(self):
@@ -155,7 +155,7 @@ class ClaimGateTest(unittest.TestCase):
         text, items = changed(lambda r: r[0]["tested"].append("1.38"))
         for path in (".github/workflows/review.yml", "scripts/verify.py", "schema/tool.schema.json",
                      "docs/maintainers/claude-review.md", ".claude/settings.json", "CLAUDE.md",
-                     "requirements.txt", "requirements.lock", "zensical.toml"):
+                     "requirements.in", "requirements.txt", "zensical.toml"):
             problems = check("claim", files(**{PATH: text, path: "x"}), items)
             self.assertTrue(any("outside data/tools" in p for p in problems), path)
 

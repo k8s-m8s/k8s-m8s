@@ -1,0 +1,4 @@
+# What the scripts and tests need. The workflows install requirements.txt, compiled from this file with exact
+# versions and hashes: see rule 5 in docs/maintainers/automation.md.
+PyYAML>=6.0
+jsonschema>=4.18

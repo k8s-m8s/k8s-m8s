@@ -510,9 +510,8 @@ class LevelKeyTest(unittest.TestCase):
 
 UNKNOWN = '<span class="k8s-level k8s-unknown">unknown</span>'
 
-# The backgrounds behind the tables: Zensical's "modern" variant, as zensical_ui 0.0.42 sets them (a hovered row
-# is tinted). requirements-site.txt allows a range of Zensical releases and does not pin zensical_ui, so the theme
-# can change without a change here: recheck these after a theme upgrade.
+# The backgrounds behind the tables: Zensical's "modern" variant, as zensical-ui 0.0.47 sets them (a hovered row
+# is tinted). requirements-site.txt pins that version: recheck these when an update changes the theme.
 THEME_BACKGROUNDS = {
     ":root": {"page": "#ffffff", "hovered row": "#f6f6f6"},
     '[data-md-color-scheme="slate"]': {"page": "#0b0c0f", "hovered row": "#131417"},
