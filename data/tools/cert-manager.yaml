@@ -8,11 +8,12 @@ official_sources:
   - https://github.com/cert-manager/website
 upstream_license: Apache-2.0
 notes: >-
-  The supported releases page gives, for each currently supported
-  cert-manager release, a supported Kubernetes range and a separate tested
-  range, both as minors without patch versions. Older releases have a single
-  compatible range and no testing claim. The recorded commit is from the website
-  repository.
+  The supported releases page gives, for each currently supported cert-manager
+  release, a supported Kubernetes range and a separate tested range, both as
+  minors without patch versions. Older releases have a single compatible range
+  and no testing claim. Not recorded: upcoming releases, whose ranges are still
+  TBD, and the table of long term support that vendors sell. The recorded
+  commit is from the website repository.
 releases:
   - version: "1.22"
     tested: ["1.34", "1.35", "1.36", "1.37"]

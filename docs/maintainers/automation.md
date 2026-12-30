@@ -162,7 +162,7 @@ When a page changes format, `detect.yml` opens an issue labelled `parser-repair`
     - it reads the page and returns valid entries;
     - on every other version of the page, up to 20 back, that the current parser can read, it returns the same entries;
     - with every Kubernetes version on the page raised by 60, it returns the same entries raised by 60, so it takes them from the page and none is written into the code.
-4. **publish** checks the code again without running it, and opens a pull request that changes only `scripts/extractors.py`. It is labelled `human-merge` if a recorded claim would change level or source, or if more than 2 recorded entries are no longer found.
+4. **publish** checks the code again without running it, and opens a pull request that changes only `scripts/extractors.py`. It is labelled `human-merge` if a recorded claim would change level or source, or if more than 2 recorded entries are no longer found. `validate.yml` then also tries the new parser on the made-up page in `tests/test_parsers.py`: it must still read the format from before the change, and stop on nonsense.
 5. **The review** checks every entry the new parser returns against the page, then the parser itself: that it misses nothing, and stops on what it doesn't recognise. The [merge gates](#merge-gates) decide the rest.
 
 A repair that fails is explained in a comment on the issue, and tried again after the next daily run. The issue is relabelled `needs-human` if Claude declines or its proposal is withheld, if a repair is closed by hand, or after 3 days without a repair pull request. If the parser reads the page again in the meantime, the daily run closes the issue and any open repair.

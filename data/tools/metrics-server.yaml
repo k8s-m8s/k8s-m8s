@@ -5,8 +5,9 @@ repo: https://github.com/kubernetes-sigs/metrics-server
 upstream_license: Apache-2.0
 notes: >-
   The README compatibility matrix gives a supported Kubernetes range for each
-  Metrics Server release line, mostly open-ended (for example "1.34+"). It
-  does not say which versions were tested.
+  Metrics Server release line, mostly open-ended (for example "1.34+"). It does
+  not say which versions were tested. An asterisk before a range means that
+  Kubernetes below 1.16 needs an extra flag, which is not recorded.
 releases:
   - version: "0.9"
     stated:

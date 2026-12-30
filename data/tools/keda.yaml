@@ -8,10 +8,10 @@ official_sources:
   - https://github.com/kedacore/keda-docs
 upstream_license: Apache-2.0
 notes: >-
-  The cluster requirements page in the documentation repository has a table
-  of the Kubernetes minor versions tested for each KEDA version, given as a
-  range of minors without patch versions. The recorded commit is from the
-  documentation repository.
+  The cluster requirements page in the documentation repository has a table of
+  the Kubernetes minor versions tested for each KEDA version, given as a range
+  of minors without patch versions. A version whose range is still TBD is not
+  recorded. The recorded commit is from the documentation repository.
 releases:
   - version: "2.21"
     tested: ["1.34", "1.35", "1.36"]

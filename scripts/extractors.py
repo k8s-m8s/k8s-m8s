@@ -227,27 +227,78 @@ def plain(cell):
     return re.sub(r"[*`]|<[^>]+>", "", cell).strip()
 
 
+def tables_under(text, header):
+    """The rows of every Markdown table whose header row is exactly `header`, markup aside.
+
+    Stops on a line in such a table that is not a row with a cell for each column. A table ends at a blank line,
+    and a row that one cuts off would go missing, so that stops too."""
+    lines = [[cell.strip() for cell in line.strip().removeprefix("|").removesuffix("|").split("|")]
+             for line in text.splitlines()]
+
+    def delimiter(cells):
+        return all(re.fullmatch(r":?-+:?", cell) for cell in cells)
+    found = []
+    for start, cells in enumerate(lines):
+        if [plain(cell) for cell in cells] != header:
+            continue
+        end = next((i for i in range(start, len(lines)) if lines[i] == [""]), len(lines))
+        rows, after = lines[start + 1:end], [cells for cells in lines[end:] if cells != [""]][:2]
+        need(rows and delimiter(rows[0]) and all(len(row) == len(header) for row in rows),
+             f"a line in the table headed {header[:2]} is not one of its rows")
+        need(not after or len(after[0]) == 1 or delimiter(after[-1]), f"a row is cut off from the table headed {header[:2]}")
+        found.append(rows[1:])
+    return found
+
+
+def table_under(text, header):
+    """The rows of the one table with this header: see tables_under()."""
+    found = tables_under(text, header)
+    need(len(found) == 1 and found[0], f"expected one table headed {header}, found {len(found)}")
+    return found[0]
+
+
+def versioned(names, pattern):
+    """{version: name} for the names in a folder of versioned docs that match pattern. Stops on another name with a
+    number in it, unless it is a file: a version under a new kind of name would go missing."""
+    found = {}
+    for name in names:
+        match = re.fullmatch(pattern, name)
+        need(match or not re.search(r"\d", name) or re.search(r"\.[a-z]{2,}$", name), f"unexpected folder '{name}'")
+        if match:
+            found[match.group(1)] = name
+    return found
+
+
+def minor_list(text, prefix=""):
+    """The Kubernetes minors in a list such as "1.37, 1.36", oldest first. Stops on an item that is not one."""
+    items = [item.strip() for item in text.split(",")]
+    need(all(re.fullmatch(prefix + r"1\.\d+", item) for item in items) and len(set(items)) == len(items),
+         f"unexpected Kubernetes versions '{text}'")
+    return sorted((item.removeprefix(prefix) for item in items), key=version_key)
+
+
 # --- backup and storage ------------------------------------------------------
 
 @extractor("velero")
 def velero():
+    """The README's compatibility matrix. An empty tested cell means that nothing is tested yet."""
     repo, path = "velero-io/velero", "README.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    header = ["Velero version", "Expected Kubernetes version compatibility", "Tested on Kubernetes version"]
-    need(header in rows, "README table header changed")
+    wording = "Expected Kubernetes version compatibility"
+    rows = table_under(read(repo, sha, path), ["Velero version", wording, "Tested on Kubernetes version"])
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows:
-        if len(row) != 3 or not re.fullmatch(r"\d+\.\d+", row[0]):
-            continue
-        expected = re.fullmatch(r"(1\.\d+)-(latest|1\.\d+)", row[1])
-        need(expected, f"unexpected range '{row[1]}' for {row[0]}")
+    for version, expected, tested in rows:
+        span = re.fullmatch(r"(1\.\d+)-(latest|1\.\d+)", expected)
+        listed = re.split(r", and |, | and ", tested) if tested else []
+        need(re.fullmatch(r"\d+\.\d+", version) and span and all(re.fullmatch(r"1\.\d+(\.\d+)?", item) for item in listed),
+             f"unexpected row {[version, expected, tested]}")
         releases.append({
-            "version": row[0],
-            "tested": re.findall(r"1\.\d+\.\d+", row[2]),
-            "stated": {"min": expected.group(1), "max": expected.group(2), "wording": header[1]},
+            "version": version,
+            **({"tested": listed} if listed else {}),
+            "stated": {"min": span.group(1), "max": span.group(2), "wording": wording},
             "source": f"https://github.com/{repo}#velero-compatibility-matrix",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
@@ -339,37 +390,29 @@ def rook():
 
 @extractor("longhorn")
 def longhorn():
+    """The table under the sentence on tested versions, on the best practices page of each release from
+    1.6 on; the pages of older releases have none. Documentation of a version that is not out is not read."""
     repo, docs = "longhorn/website", "content/docs"
     sha = commit_sha(repo)
     released = {r["tag_name"].lstrip("v") for r in stable_releases("longhorn/longhorn")}
-    folders = [(name, f"{docs}/{name}") for name in listdir(repo, sha, docs)]
-    folders += [(name, f"{docs}/archives/{name}") for name in listdir(repo, sha, f"{docs}/archives")]
+    folders = [(name, f"{parent}/{name}") for parent in (docs, f"{docs}/archives")
+               for name in versioned(listdir(repo, sha, parent), r"(\d+\.\d+\.\d+)")]
     releases = []
     for version, folder in folders:
-        if version not in released:
+        if version not in released or version_key(version) < version_key("1.6"):
             continue
-        try:
-            path = f"{folder}/best-practices.md"
-            text = read(repo, sha, path)
-        except urllib.error.HTTPError:
-            continue
-        _, phrase, after = text.partition("have been tested with Longhorn v{{< current-version >}}")
-        if not phrase:
-            continue
-        tested = []
-        for line in after.splitlines()[1:]:
-            if line.startswith(("#", "Referenced")):
-                break
-            match = re.match(r"\|\s*(1\.\d+)\s*\|", line)
-            if match:
-                tested.append(match.group(1))
-        need(tested, f"no tested versions listed for {version}")
+        path = f"{folder}/best-practices.md"
+        _, phrase, after = read(repo, sha, path).partition("have been tested with Longhorn v{{< current-version >}}")
+        need(phrase, f"testing sentence not found for {version}")
+        tested = [row[0] for row in table_under(after, ["Release", "Released", "End-of-life"])]
+        need(all(re.fullmatch(r"1\.\d+", minor) for minor in tested), f"unexpected Kubernetes versions for {version}")
         releases.append({
             "version": version,
             "tested": tested,
             "source": f"https://github.com/{repo}/blob/master/{path}",
             "source_commit": file_commit(repo, sha, path),
         })
+    need(releases, "no documentation of a released version found")
     return releases
 
 
@@ -439,18 +482,21 @@ def cilium():
 def contour():
     repo, path = "projectcontour/contour", "site/content/resources/compatibility-matrix.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    need(any(len(r) > 2 and r[2] == "Tested Kubernetes Versions" for r in rows), "table header changed")
-    return [
-        {
-            "version": row[0],
-            "tested": minors(row[2]),
+    rows = table_under(read(repo, sha, path),
+                 ["Contour Version", "Tested Envoy Version", "Tested Kubernetes Versions", "Gateway API Version"])
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for version, _, kubernetes, _ in rows:
+        if version == "main":
+            continue  # development branch, no release
+        need(re.fullmatch(r"\d+\.\d+\.\d+", version), f"unexpected version '{version}'")
+        releases.append({
+            "version": version,
+            "tested": minor_list(kubernetes),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        }
-        for row in rows
-        if len(row) > 2 and re.fullmatch(r"\d+\.\d+\.\d+", row[0])
-    ]
+            "source_commit": commit,
+        })
+    return releases
 
 
 @extractor("envoy-gateway")
@@ -459,16 +505,22 @@ def envoy_gateway():
     sha = commit_sha(repo)
     text = read(repo, sha, path)
     need("the Kubernetes column, which lists a range of tested versions" in text, "testing sentence changed")
-    return [
-        {
-            "version": row[0][1:],
-            "tested": minors(row[4]),
+    rows = table_under(text, ["Envoy Gateway version", "Envoy Proxy version", "Rate Limit version", "Gateway API version",
+                        "Kubernetes version", "End of Life"])
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows:
+        if row[0] == "latest":
+            continue  # development branch, no release
+        version = re.fullmatch(r"v(\d+\.\d+)", row[0])
+        need(version, f"unexpected version '{row[0]}'")
+        releases.append({
+            "version": version.group(1),
+            "tested": minor_list(row[4], "v"),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        }
-        for row in table_rows(text)
-        if len(row) > 4 and re.fullmatch(r"v\d+\.\d+", row[0])
-    ]
+            "source_commit": commit,
+        })
+    return releases
 
 
 @extractor("nginx-gateway-fabric")
@@ -501,57 +553,60 @@ def nginx_gateway_fabric():
     return releases
 
 
+def external_dns_bounds(text):
+    """(low, high) of a band in the table's own words, with None where it is open."""
+    for words, low, high in (("≤ V", None, 1), ("≥ V", 1, None), ("≥ V and ≤ V", 1, 2), ("V and V", 1, 2), ("V", 1, 1)):
+        match = re.fullmatch(words.replace("V", r"(\d+\.\d+)(?:\.x)?"), text)
+        if match:
+            low, high = low and match.group(low), high and match.group(high)
+            need(words != "V and V" or external_dns_joined(low, high), f"'{text}' leaves out what is in between")
+            return low, high
+    raise UpstreamChanged(f"unexpected versions '{text}'")
+
+
+def external_dns_joined(high, low):
+    """Whether a band that starts at low follows one that ends at high with nothing in between."""
+    return bool(high and low) and version_key(low) == (version_key(high)[0], version_key(high)[1] + 1)
+
+
 @extractor("external-dns")
 def external_dns():
+    """The README's grid of ExternalDNS bands and Kubernetes bands. Rows with the same mark are merged,
+    so each row must start where the one before it ends."""
     repo, path = "kubernetes-sigs/external-dns", "README.md"
     sha = commit_sha(repo)
-    text = read(repo, sha, path)
     wording = "Kubernetes version compatibility"
-    need(f"## {wording}" in text, "section heading changed")
-    rows = table_rows(text)
-    start = next((i for i, r in enumerate(rows) if r[0] == "ExternalDNS"), None)
-    need(start is not None, "table not found")
-    header = rows[start]
-    body = [r for r in rows[start + 2:start + 12] if r[0].startswith("Kubernetes")]
-
-    def bounds(cell):
-        low = re.search(r"≥ (\d+\.\d+)", cell)
-        high = re.search(r"≤ (\d+\.\d+)", cell)
-        listed = re.findall(r"(?<![≥≤] )(?<![\d.])(\d+\.\d+)", cell) if not (low or high) else []
-        return (low.group(1) if low else (listed[0] if listed else None),
-                high.group(1) if high else (listed[-1] if listed else None))
-
+    section = re.search(rf"(?ms)^## {wording}\n(.*?)(?=^## )", read(repo, sha, path))
+    need(section, f"{wording} section not found")
+    header = next((row for row in table_rows(section.group(1)) if row[0] == "ExternalDNS"), None)
+    need(header, "table not found")
+    body = table_under(section.group(1), header)
+    need(all(row[0].startswith("Kubernetes ") for row in body), "a row that is not for Kubernetes")
+    kubernetes = [external_dns_bounds(row[0].removeprefix("Kubernetes ")) for row in body]
+    need(all(external_dns_joined(above[1], below[0]) for above, below in zip(kubernetes, kubernetes[1:])),
+         "the Kubernetes rows do not follow on from each other")
+    commit = file_commit(repo, sha, path)
     releases = []
     for column in range(1, len(header)):
-        band_low, band_high = bounds(header[column])
         runs = []  # consecutive Kubernetes rows with the same mark, merged
-        for row in body:
+        for row, (low, high) in zip(body, kubernetes):
             mark = {":white_check_mark:": True, ":x:": False}.get(row[column])
             need(mark is not None, f"unexpected mark '{row[column]}'")
-            low, high = bounds(row[0])
             if runs and runs[-1][0] == mark:
                 runs[-1][2] = high
             else:
                 runs.append([mark, low, high])
-        compatible = [run for run in runs if run[0]]
-        need(len(compatible) == 1, f"expected one compatible range for column '{header[column]}'")
+        need(sum(run[0] for run in runs) == 1, f"expected one compatible range for column '{header[column]}'")
 
         def k8s_range(run):
-            result = {"min": run[1]} if run[1] else {}
-            result["max"] = run[2] or "latest"
-            return result
-
-        band = {}
-        if band_low:
-            band["min"] = band_low
-        if band_high:
-            band["max"] = band_high
+            return {**({"min": run[1]} if run[1] else {}), "max": run[2] or "latest"}
+        low, high = external_dns_bounds(header[column])
         releases.append({
-            "version_range": band,
-            "stated": {**k8s_range(compatible[0]), "wording": wording},
+            "version_range": {**({"min": low} if low else {}), **({"max": high} if high else {})},
+            "stated": {**k8s_range(next(run for run in runs if run[0])), "wording": wording},
             "unsupported": [k8s_range(run) for run in runs if not run[0]],
             "source": f"https://github.com/{repo}#kubernetes-version-compatibility",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
@@ -562,18 +617,25 @@ def istio():
     sha = commit_sha(repo)
     wording = "Supported Kubernetes Versions"
     need(wording in read(repo, sha, "layouts/shortcodes/support_status_table.html"), "column heading changed")
+    data = yaml.safe_load(read(repo, sha, path))
+    need(isinstance(data, list) and all(isinstance(entry, dict) for entry in data), "the file is not a list of releases")
+    commit = file_commit(repo, sha, path)
     releases = []
-    for entry in yaml.safe_load(read(repo, sha, path)):
-        version, supported = str(entry["version"]), entry.get("k8sVersions") or []
-        if not re.fullmatch(r"\d+\.\d+", version) or not supported:
-            continue
+    for entry in data:
+        version, supported = entry.get("version"), entry.get("k8sVersions")
+        if version == "master":
+            continue  # development branch, no release
+        # strings only: without its quotes, 1.30 would be read as 1.3
+        need(isinstance(version, str) and re.fullmatch(r"\d+\.\d+", version) and isinstance(supported, list) and supported
+             and all(isinstance(minor, str) and re.fullmatch(r"1\.\d+", minor) for minor in supported),
+             f"unexpected release {version!r} with Kubernetes versions {supported!r}")
         supported = sorted(supported, key=version_key)
         need(contiguous(supported), f"supported versions for {version} are not one range")
         releases.append({
             "version": version,
             "stated": {"min": supported[0], "max": supported[-1], "wording": wording},
             "source": f"https://github.com/{repo}/blob/master/{path}",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
@@ -650,28 +712,27 @@ def consul_k8s():
 
 @extractor("calico")
 def calico():
+    """The list under the sentence on tested versions, on each Calico version's system requirements page, and
+    the old Kubernetes version that some of these pages say it will not work on."""
     repo = "tigera/docs"
     sha = commit_sha(repo)
     releases = []
-    for folder in listdir(repo, sha, "calico_versioned_docs"):
-        version = re.fullmatch(r"version-(\d+\.\d+)", folder)
-        if not version or not has_tag("projectcalico/calico", f"v{version.group(1)}.0"):
-            continue
+    for version, folder in versioned(listdir(repo, sha, "calico_versioned_docs"), r"version-(\d+\.\d+)").items():
+        if not has_tag("projectcalico/calico", f"v{version}.0"):
+            continue  # not released yet
         path = f"calico_versioned_docs/{folder}/_includes/partials/_system-requirements.mdx"
         _, phrase, after = read(repo, sha, path).partition(
             "We test $[prodname] $[version] against the following Kubernetes versions."
         )
-        need(phrase, f"testing sentence not found for {version.group(1)}")
-        tested = []
-        for line in after.splitlines()[1:]:
-            item = re.fullmatch(r"\* (1\.\d+)", line.strip())
-            if item:
-                tested.append(item.group(1))
-            elif tested:
-                break
-        need(tested, f"no tested versions listed for {version.group(1)}")
-        entry = {"version": version.group(1), "tested": tested}
-        too_old = re.search(r"will not work\s+on Kubernetes v(1\.\d+) or below", after)
+        need(phrase, f"testing sentence not found for {version}")
+        section = after.partition("\n#")[0]
+        _, listed, *others = re.split(r"\n\s*\n", section + "\n\n")
+        tested = [re.fullmatch(r"\* (1\.\d+)", line.strip()) for line in listed.splitlines()]
+        need(tested and all(tested) and not any(re.match(r"\s*[*-] ", other) for other in others),
+             f"the list of tested versions changed for {version}")
+        entry = {"version": version, "tested": [item.group(1) for item in tested]}
+        too_old = re.search(r"will not work\s+on Kubernetes v(1\.\d+) or below\.", section)
+        need(too_old or "will not work" not in section, f"what {version} will not work on changed")
         if too_old:
             entry["unsupported"] = [{"max": too_old.group(1)}]
         releases.append({**entry, "source": f"https://github.com/{repo}/blob/main/{path}", "source_commit": file_commit(repo, sha, path)})
@@ -821,11 +882,13 @@ def argo_cd():
     repo, path = "argoproj/argo-cd", "docs/operator-manual/tested-kubernetes-versions.md"
     releases = []
     for version, sha in released_branches(repo, r"release-(\d+\.\d+)", "v{}.0", "3.0"):
-        row = next((r for r in table_rows(read(repo, sha, path)) if r[0] == version), None)
-        need(row and len(row) == 2, f"no row for {version} on its release branch")
+        rows = table_under(read(repo, sha, path), ["Argo CD version", "Kubernetes versions"])
+        need(all(re.fullmatch(r"\d+\.\d+", row[0]) for row in rows), f"unexpected version in the table on release-{version}")
+        tested = {row[0]: minor_list(row[1], "v") for row in rows}
+        need(version in tested and len(tested) == len(rows), f"no one row for {version} on its release branch")
         releases.append({
             "version": version,
-            "tested": minors(row[1]),
+            "tested": tested[version],
             "source": f"https://github.com/{repo}/blob/release-{version}/{path}",
             "source_commit": file_commit(repo, sha, path),
         })
@@ -834,30 +897,26 @@ def argo_cd():
 
 @extractor("flux")
 def flux():
+    """The table of compatible Kubernetes versions in the release notes of each minor from 2.0 on."""
     repo = "fluxcd/flux2"
     wording = "compatible with the following Kubernetes versions"
     releases = []
     for release in stable_releases(repo):
-        tag = re.fullmatch(r"v(2\.\d+)\.0", release["tag_name"])
-        if not tag:
-            continue
+        tag = re.fullmatch(r"v(\d+\.\d+)\.(\d+)(-[a-z]+\.\d+)?", release["tag_name"])
+        need(tag, f"unexpected release tag {release['tag_name']!r}")
+        if tag.group(2) != "0" or tag.group(3) or version_key(tag.group(1)) < version_key("2.0"):
+            continue  # a patch release, a pre-release, or older than Flux 2.0
         _, phrase, after = (release["body"] or "").partition(wording)
         need(phrase, f"compatibility statement not found in {release['tag_name']} release notes")
-        listed = []
-        for row in table_rows(after):
-            if re.fullmatch(r"`v1\.\d+`.*", row[0]):
-                listed.append(row[0])
-            elif listed:
-                break
-        versions = minors(" ".join(listed))
-        need(versions and contiguous(versions), f"unexpected version list in {release['tag_name']}")
+        rows = table_under(after, ["Kubernetes version", "Minimum required"])
+        versions = [re.fullmatch(r"`v(1\.\d+)`", row[0]) for row in rows]
+        need(all(versions) and all(re.fullmatch(r"`>= 1\.\d+\.\d+`", row[1]) for row in rows),
+             f"unexpected Kubernetes version in {release['tag_name']} release notes")
+        versions = sorted((version.group(1) for version in versions), key=version_key)
+        need(contiguous(versions), f"the Kubernetes versions in {release['tag_name']} are not one range")
         releases.append({
             "version": tag.group(1),
-            "stated": {
-                "min": versions[0],
-                "max": "latest" if any("later" in cell for cell in listed) else versions[-1],
-                "wording": wording,
-            },
+            "stated": {"min": versions[0], "max": versions[-1], "wording": wording},
             "source": f"https://github.com/{repo}/releases/tag/{release['tag_name']}",
             "source_commit": commit_sha(repo, release["tag_name"]),
         })
@@ -868,53 +927,53 @@ def flux():
 
 @extractor("cert-manager")
 def cert_manager():
+    """The tables of current, upcoming and old releases. A table of releases with any other header stops
+    the parser, except the one of long term support that vendors sell."""
     repo, path = "cert-manager/website", "content/docs/releases/README.md"
     sha = commit_sha(repo)
-    source = f"https://github.com/{repo}/blob/master/{path}"
-    releases, header = [], []
-    for row in table_rows(read(repo, sha, path)):
-        if row[0] == "Release":
-            header = [plain(cell) for cell in row]
-            continue
-        version = re.fullmatch(r"(\d+\.\d+)( LTS)?", plain(row[0]))
-        if not version or len(row) != len(header) or len(header) != 5:
-            continue
-        entry = {"version": version.group(1)}
-        stated = re.match(r"(1\.\d+) → (1\.\d+)", row[3])
-        if header[4] == "Tested Kubernetes Versions":
-            need(header[3] == "Supported Kubernetes / OpenShift Versions", "the supported versions column changed")
-            tested = re.fullmatch(r"(1\.\d+) → (1\.\d+)", row[4])
-            if not stated and not tested:
-                continue  # upcoming release, still TBD
-            need(stated and tested, f"unexpected ranges for {version.group(1)}")
-            entry["tested"] = minor_range(*tested.groups())
-        elif header[3] != "Compatible Kubernetes versions":
-            continue
-        need(stated, f"unexpected range for {version.group(1)}")
-        entry["stated"] = {"min": stated.group(1), "max": stated.group(2), "wording": header[3]}
-        releases.append({**entry, "source": source, "source_commit": file_commit(repo, sha, path)})
-    return releases
+    text = read(repo, sha, path)
+    supported, compatible = "Supported Kubernetes / OpenShift Versions", "Compatible Kubernetes versions"
+    current = tables_under(text, ["Release", "Release Date", "End of Life", supported, "Tested Kubernetes Versions"])
+    old = tables_under(text, ["Release", "Release Date", "EOL", compatible, "Compatible OpenShift versions"])
+    vendors = tables_under(text, ["Release", "Vendor", "End of Life"])
+    need(current and old and len(current + old + vendors) == len(re.findall(r"(?m)^\|\s*Release\s*\|", text)),
+         "the tables of releases changed")
+    release, minors_, openshift = r"(\d+\.\d+)(?: LTS)?", r"(1\.\d+) → (1\.\d+)", r"\s*/\s*\d+\.\d+ → \d+\.\d+"
+    entries = []
+    for row in [row for rows in current for row in rows]:
+        version = re.fullmatch(release, plain(row[0]))
+        if version and row[3] == row[4] == "TBD":
+            continue  # upcoming release
+        stated, tested = re.fullmatch(minors_ + openshift, row[3]), re.fullmatch(minors_, row[4])
+        need(version and stated and tested, f"unexpected row {row}")
+        entries.append({"version": version.group(1), "tested": minor_range(*tested.groups()),
+                        "stated": {"min": stated.group(1), "max": stated.group(2), "wording": supported}})
+    for row in [row for rows in old for row in rows]:
+        version, stated = re.fullmatch(release, plain(row[0])), re.fullmatch(minors_, row[3])
+        need(version and stated, f"unexpected row {row}")
+        entries.append({"version": version.group(1),
+                        "stated": {"min": stated.group(1), "max": stated.group(2), "wording": compatible}})
+    source, commit = f"https://github.com/{repo}/blob/master/{path}", file_commit(repo, sha, path)
+    return [{**entry, "source": source, "source_commit": commit} for entry in entries]
 
 
 @extractor("external-secrets")
 def external_secrets():
     repo, path = "external-secrets/external-secrets", "docs/introduction/stability-support.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    start = next((i for i, r in enumerate(rows) if r[0] == "ESO Version"), None)
-    need(start is not None and rows[start][1] == "Kubernetes Version", "support table header changed")
+    wording = "Kubernetes Version"
+    rows = table_under(read(repo, sha, path), ["ESO Version", wording, "Release Date", "End of Life"])
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows[start + 2:]:
-        version = re.fullmatch(r"(\d+\.\d+(?:\.\d+)?)(\.x)?", row[0])
-        if not version:
-            break
-        span = re.fullmatch(r"(1\.\d+)(?:\s*(?:-|→)\s*(1\.\d+))?", row[1])
-        need(span, f"unexpected Kubernetes version '{row[1]}' for {row[0]}")
+    for name, kubernetes, _, _ in rows:
+        version = re.fullmatch(r"(\d+\.\d+(?:\.\d+)?)(?:\.x)?", name)
+        span = re.fullmatch(r"(1\.\d+)(?:\s*(?:-|→)\s*(1\.\d+))?", kubernetes)
+        need(version and span, f"unexpected row {[name, kubernetes]}")
         releases.append({
             "version": version.group(1),
-            "stated": {"min": span.group(1), "max": span.group(2) or span.group(1), "wording": rows[start][1]},
+            "stated": {"min": span.group(1), "max": span.group(2) or span.group(1), "wording": wording},
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
@@ -957,32 +1016,33 @@ def vault_secrets_operator():
 
 @extractor("keda")
 def keda():
+    """The table of tested versions in the newest documentation whose own row is filled in."""
     repo = "kedacore/keda-docs"
     sha = commit_sha(repo)
-    folders = [name for name in listdir(repo, sha, "content/docs") if re.fullmatch(r"\d+\.\d+", name)]
-    # the newest documentation version whose own row is filled in
-    for folder in sorted(folders, key=version_key, reverse=True):
+    for folder in sorted(versioned(listdir(repo, sha, "content/docs"), r"(\d+\.\d+)"), key=version_key, reverse=True):
         path = f"content/docs/{folder}/operate/cluster.md"
         text = read(repo, sha, path)
-        rows = [r for r in table_rows(text) if len(r) == 2 and re.fullmatch(r"v\d+\.\d+", r[0])]
-        own = next((r for r in rows if r[0] == f"v{folder}"), None)
-        if own and re.fullmatch(r"v1\.\d+ - v1\.\d+", own[1]):
+        need("shows the Kubernetes versions tested for each KEDA version" in text, "testing sentence changed")
+        ranges = {}
+        for version, kubernetes in table_under(text, ["KEDA", "Kubernetes"]):
+            span = re.fullmatch(r"v(1\.\d+) - v(1\.\d+)", kubernetes)
+            need(re.fullmatch(r"v\d+\.\d+", version) and version[1:] not in ranges and (span or kubernetes == "TBD"),
+                 f"unexpected row {[version, kubernetes]}")
+            ranges[version[1:]] = span
+        if ranges.get(folder):
             break
     else:
         raise UpstreamChanged("no documentation version with a filled-in row")
-    need("shows the Kubernetes versions tested for each KEDA version" in text, "testing sentence changed")
-    releases = []
-    for row in rows:
-        span = re.fullmatch(r"v(1\.\d+) - v(1\.\d+)", row[1])
-        if not span:
-            continue  # TBD
-        releases.append({
-            "version": row[0][1:],
+    commit = file_commit(repo, sha, path)
+    return [
+        {
+            "version": version,
             "tested": minor_range(*span.groups()),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        })
-    return releases
+            "source_commit": commit,
+        }
+        for version, span in ranges.items() if span
+    ]
 
 
 KYVERNO_WORDING = "Kubernetes Versions Supported"
@@ -1064,22 +1124,21 @@ def kyverno():
 def metrics_server():
     repo, path = "kubernetes-sigs/metrics-server", "README.md"
     sha = commit_sha(repo)
-    # this table is written without leading pipes
-    rows = [[cell.strip() for cell in line.split("|")] for line in read(repo, sha, path).splitlines() if "|" in line]
-    header = ["Metrics Server", "Metrics API group/version", "Supported Kubernetes version"]
-    need(header in rows, "compatibility matrix header changed")
+    text = read(repo, sha, path)
+    wording = "Supported Kubernetes version"
+    rows = table_under(text, ["Metrics Server", "Metrics API group/version", wording])
+    need("\n*Kubernetes versions lower than v1.16 require passing" in text or not any("*" in row[2] for row in rows),
+         "the footnote on marked versions changed")
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows:
-        version = re.fullmatch(r"(\d+\.\d+)\.x", row[0])
-        if not version or len(row) != 3:
-            continue
-        span = re.fullmatch(r"\*?(1\.\d+)(?:\+|-(1\.\d+))", row[2])
-        need(span, f"unexpected range '{row[2]}' for {row[0]}")
+    for name, _, kubernetes in rows:
+        version, span = re.fullmatch(r"(\d+\.\d+)\.x", name), re.fullmatch(r"\*?(1\.\d+)(?:\+|-(1\.\d+))", kubernetes)
+        need(version and span, f"unexpected row {[name, kubernetes]}")
         releases.append({
             "version": version.group(1),
-            "stated": {"min": span.group(1), "max": span.group(2) or "latest", "wording": header[2]},
+            "stated": {"min": span.group(1), "max": span.group(2) or "latest", "wording": wording},
             "source": f"https://github.com/{repo}#compatibility-matrix",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
@@ -1188,25 +1247,29 @@ def kube_prometheus():
 
 @extractor("cluster-autoscaler")
 def cluster_autoscaler():
+    """The README's table of Kubernetes and Cluster Autoscaler versions, with or without its chart column.
+    One old version carries a footnote on how it was tested, and no other may."""
     repo, path = "kubernetes/autoscaler", "cluster-autoscaler/README.md"
     sha = commit_sha(repo)
     text = read(repo, sha, path)
     need("The below combinations have been tested on GCP" in text, "testing sentence changed")
+    columns = ["Kubernetes Version", "CA Version"]
+    rows = table_under(text, [*columns, "Chart Version"] if tables_under(text, [*columns, "Chart Version"]) else columns)
+    need(text.count("<sup>*</sup>") == 2, "the footnote changed")  # its mark in the table, and the footnote itself
     tested = {}
-    for row in table_rows(text):
+    for row in rows:
         kubernetes = re.fullmatch(r"(\d+\.\d+)\.[xX]", row[0])
-        if not kubernetes or len(row) < 2:
-            continue
-        for item in plain(row[1]).split(","):
-            version = re.fullmatch(r"(\d+\.\d+)\.[xX]", item.strip())
-            need(version, f"unexpected Cluster Autoscaler version '{item}'")
+        versions = [re.fullmatch(r"(\d+\.\d+)\.[xX](?:<sup>\*</sup>)?", item.strip()) for item in row[1].split(",")]
+        need(kubernetes and all(versions), f"unexpected row {row[:2]}")
+        for version in versions:
             tested.setdefault(version.group(1), []).append(kubernetes.group(1))
+    commit = file_commit(repo, sha, path)
     return [
         {
             "version": version,
             "tested": sorted(kubernetes, key=version_key),
             "source": f"https://github.com/{repo}/blob/master/{path}#releases",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         }
         for version, kubernetes in tested.items()
     ]

@@ -16,6 +16,7 @@ All inputs are in the current directory. Read them with Read, Glob and Grep only
 - `context/previous-attempt.md`, if there is one: why the last repair did not pass.
 - `rules/scripts/extractors.py`: every parser and the helpers they share. Yours is the function under `@extractor("<tool>")`, plus the functions and constants named after it.
 - `rules/scripts/parser_check.py`: the names, methods and statements a parser may use.
+- `rules/tests/test_parsers.py`: the tests your parser must pass, if your tool has a `Case` there. It has to read that made-up page, which is in the format from before this change, and stop on each change under `stops`.
 - `rules/data/tools/<tool>.yaml`: the tool's recorded entries, and `notes` that say which part of the page is recorded and how it is read.
 - `rules/CONTRIBUTING.md`: the evidence rules.
 
