@@ -85,6 +85,28 @@ CASES = {
             "an unknown range": ("1.18-1.35", "1.18 nonsense"),
             "an unknown tested version": ("1.36.5 and 1.37.1", "1.36.5 and 1.37.1 (nonsense)"),
         }),
+    "longhorn": Case(
+        files={f"content/docs/{folder}/best-practices.md": f"""
+The following versions have been tested with Longhorn v{{{{< current-version >}}}}.
+
+| Release | Released     | End-of-life
+|---------|--------------| -----------
+| {newest}    | 17 Dec 2025  | 28 Feb 2027
+| 1.33    | 11 Dec 2024  | 28 Feb 2026
+
+Referenced to nothing.
+""" for folder, newest in (("3.13.1", "1.35"), ("3.14.0", "1.36"), ("archives/3.12.0", "1.34"))},
+        folders={"content/docs": ["3.13.1", "3.14.0", "_index.md", "archives"],
+                 "content/docs/archives": ["1.5.0", "3.12.0", "_index.md"]},
+        releases=[{"tag_name": tag} for tag in ("v3.13.1", "v3.12.0", "v1.5.0")],  # 3.14.0 is not out, 1.5.0 has no page
+        entries={"3.13.1": "tested on 1.33 and 1.35", "3.12.0": "tested on 1.33 and 1.34"},
+        stops={
+            "the sentence on tested versions": ("have been tested with", "are nonsense with"),
+            "the header": ("| Release |", "| Nonsense |"),
+            "an unknown Kubernetes version": ("| 1.33 ", "| 1.33 (nonsense) "),
+            "a folder with another kind of name": {"folders": {"content/docs": ["3.13.1", "nonsense-3.15"], "content/docs/archives": []}},
+            "no documentation of a release": {"folders": {"content/docs": ["nonsense"], "content/docs/archives": []}},
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases
@@ -156,6 +178,13 @@ class ParserTest(unittest.TestCase):
             for what, change in case.stops.items():
                 with self.subTest(tool=tool, change=what), self.assertRaises(UpstreamChanged):
                     run(tool, changed(case, change))
+
+    def test_a_longhorn_page_that_cannot_be_read_is_not_skipped(self):
+        """Skipping it would make every entry of that release look like one upstream removed."""
+        case = CASES["longhorn"]
+        gone = dataclasses.replace(case, files={path: text for path, text in case.files.items() if "3.13.1" not in path})
+        with self.assertRaises(urllib.error.HTTPError):
+            run("longhorn", gone)
 
 
 class TableTest(unittest.TestCase):

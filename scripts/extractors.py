@@ -390,37 +390,29 @@ def rook():
 
 @extractor("longhorn")
 def longhorn():
+    """The table under the sentence on tested versions, on the best practices page of each release from
+    1.6 on; the pages of older releases have none. Documentation of a version that is not out is not read."""
     repo, docs = "longhorn/website", "content/docs"
     sha = commit_sha(repo)
     released = {r["tag_name"].lstrip("v") for r in stable_releases("longhorn/longhorn")}
-    folders = [(name, f"{docs}/{name}") for name in listdir(repo, sha, docs)]
-    folders += [(name, f"{docs}/archives/{name}") for name in listdir(repo, sha, f"{docs}/archives")]
+    folders = [(name, f"{parent}/{name}") for parent in (docs, f"{docs}/archives")
+               for name in versioned(listdir(repo, sha, parent), r"(\d+\.\d+\.\d+)")]
     releases = []
     for version, folder in folders:
-        if version not in released:
+        if version not in released or version_key(version) < version_key("1.6"):
             continue
-        try:
-            path = f"{folder}/best-practices.md"
-            text = read(repo, sha, path)
-        except urllib.error.HTTPError:
-            continue
-        _, phrase, after = text.partition("have been tested with Longhorn v{{< current-version >}}")
-        if not phrase:
-            continue
-        tested = []
-        for line in after.splitlines()[1:]:
-            if line.startswith(("#", "Referenced")):
-                break
-            match = re.match(r"\|\s*(1\.\d+)\s*\|", line)
-            if match:
-                tested.append(match.group(1))
-        need(tested, f"no tested versions listed for {version}")
+        path = f"{folder}/best-practices.md"
+        _, phrase, after = read(repo, sha, path).partition("have been tested with Longhorn v{{< current-version >}}")
+        need(phrase, f"testing sentence not found for {version}")
+        tested = [row[0] for row in table_under(after, ["Release", "Released", "End-of-life"])]
+        need(all(re.fullmatch(r"1\.\d+", minor) for minor in tested), f"unexpected Kubernetes versions for {version}")
         releases.append({
             "version": version,
             "tested": tested,
             "source": f"https://github.com/{repo}/blob/master/{path}",
             "source_commit": file_commit(repo, sha, path),
         })
+    need(releases, "no documentation of a released version found")
     return releases
 
 
