@@ -121,6 +121,23 @@ Referenced to nothing.
             "an unknown version": ("| 3.34.0 ", "| 3.34 nonsense "),
             "an unknown Kubernetes version": ("1.37, 1.36, 1.35", "1.37 (nonsense), 1.36, 1.35"),
         }),
+    "envoy-gateway": Case(
+        files={"site/content/en/news/releases/matrix.md": """
+This is unlike the Kubernetes column, which lists a range of tested versions.
+
+| Envoy Gateway version | Envoy Proxy version         | Rate Limit version | Gateway API version | Kubernetes version  | End of Life |
+| --------------------- | --------------------------- | ------------------ | ------------------- | ------------------- | ----------- |
+| latest                | **dev-latest**              | **master**         | **v1.7.0**          | v1.36, v1.37, v1.38 | n/a         |
+| v3.10                 | **distroless-v1.40.x**      | **5ae0682e**       | **v1.6.1**          | v1.35, v1.36, v1.37 | 2027/05/05  |
+| v3.2                  | **v1.23-latest**            |                    | **v0.5.1**          | v1.24               | 2023/04/20  |
+"""},
+        entries={"3.10": "tested on 1.35, 1.36 and 1.37", "3.2": "tested on 1.24"},
+        stops={
+            "the sentence on tested versions": ("a range of tested versions", "nonsense"),
+            "the header": ("| Kubernetes version ", "| Nonsense "),
+            "an unknown version": ("| v3.10 ", "| nonsense "),
+            "an unknown Kubernetes version": ("v1.35, v1.36, v1.37", "v1.35, v1.36, v1.37 (nonsense)"),
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases

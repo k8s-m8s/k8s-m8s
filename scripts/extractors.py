@@ -505,16 +505,22 @@ def envoy_gateway():
     sha = commit_sha(repo)
     text = read(repo, sha, path)
     need("the Kubernetes column, which lists a range of tested versions" in text, "testing sentence changed")
-    return [
-        {
-            "version": row[0][1:],
-            "tested": minors(row[4]),
+    rows = table_under(text, ["Envoy Gateway version", "Envoy Proxy version", "Rate Limit version", "Gateway API version",
+                        "Kubernetes version", "End of Life"])
+    commit = file_commit(repo, sha, path)
+    releases = []
+    for row in rows:
+        if row[0] == "latest":
+            continue  # development branch, no release
+        version = re.fullmatch(r"v(\d+\.\d+)", row[0])
+        need(version, f"unexpected version '{row[0]}'")
+        releases.append({
+            "version": version.group(1),
+            "tested": minor_list(row[4], "v"),
             "source": f"https://github.com/{repo}/blob/main/{path}",
-            "source_commit": file_commit(repo, sha, path),
-        }
-        for row in table_rows(text)
-        if len(row) > 4 and re.fullmatch(r"v\d+\.\d+", row[0])
-    ]
+            "source_commit": commit,
+        })
+    return releases
 
 
 @extractor("nginx-gateway-fabric")
