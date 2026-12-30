@@ -69,17 +69,21 @@ CASES = {
         files={"README.md": """
 | Velero version | Expected Kubernetes version compatibility | Tested on Kubernetes version |
 |----------------|-------------------------------------------|------------------------------|
+| 3.20           | 1.18-latest                               |                              |
 | 3.19           | 1.18-latest                               | 1.36.5 and 1.37.1            |
-| 3.18           | 1.18-1.35                                 | 1.33.7, 1.34.1, and 1.35.0   |
+| 3.18           | 1.18-1.35                                 | 1.33.7, 1.34, and 1.35.0     |
 """},
         entries={
+            "3.20": 'stated 1.18 to latest ("Expected Kubernetes version compatibility")',
             "3.19": 'tested on 1.36.5 and 1.37.1; stated 1.18 to latest ("Expected Kubernetes version compatibility")',
-            "3.18": 'tested on 1.33.7, 1.34.1 and 1.35.0; stated 1.18 to 1.35 ("Expected Kubernetes version compatibility")',
+            "3.18": 'tested on 1.33.7, 1.34 and 1.35.0; stated 1.18 to 1.35 ("Expected Kubernetes version compatibility")',
         },
         stops={
             "the expected column's header": ("Expected Kubernetes version compatibility", "<b>Nonsense</b>"),
             "the tested column's header": ("Tested on Kubernetes version", "Tested on nonsense"),
-            "an unknown range": ("1.18-latest", "1.18 nonsense"),
+            "an unknown version": ("| 3.19 ", "| 3.19 nonsense "),
+            "an unknown range": ("1.18-1.35", "1.18 nonsense"),
+            "an unknown tested version": ("1.36.5 and 1.37.1", "1.36.5 and 1.37.1 (nonsense)"),
         }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """

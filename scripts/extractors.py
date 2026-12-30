@@ -281,23 +281,24 @@ def minor_list(text, prefix=""):
 
 @extractor("velero")
 def velero():
+    """The README's compatibility matrix. An empty tested cell means that nothing is tested yet."""
     repo, path = "velero-io/velero", "README.md"
     sha = commit_sha(repo)
-    rows = table_rows(read(repo, sha, path))
-    header = ["Velero version", "Expected Kubernetes version compatibility", "Tested on Kubernetes version"]
-    need(header in rows, "README table header changed")
+    wording = "Expected Kubernetes version compatibility"
+    rows = table_under(read(repo, sha, path), ["Velero version", wording, "Tested on Kubernetes version"])
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows:
-        if len(row) != 3 or not re.fullmatch(r"\d+\.\d+", row[0]):
-            continue
-        expected = re.fullmatch(r"(1\.\d+)-(latest|1\.\d+)", row[1])
-        need(expected, f"unexpected range '{row[1]}' for {row[0]}")
+    for version, expected, tested in rows:
+        span = re.fullmatch(r"(1\.\d+)-(latest|1\.\d+)", expected)
+        listed = re.split(r", and |, | and ", tested) if tested else []
+        need(re.fullmatch(r"\d+\.\d+", version) and span and all(re.fullmatch(r"1\.\d+(\.\d+)?", item) for item in listed),
+             f"unexpected row {[version, expected, tested]}")
         releases.append({
-            "version": row[0],
-            "tested": re.findall(r"1\.\d+\.\d+", row[2]),
-            "stated": {"min": expected.group(1), "max": expected.group(2), "wording": header[1]},
+            "version": version,
+            **({"tested": listed} if listed else {}),
+            "stated": {"min": span.group(1), "max": span.group(2), "wording": wording},
             "source": f"https://github.com/{repo}#velero-compatibility-matrix",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
