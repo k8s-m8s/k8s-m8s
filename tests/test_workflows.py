@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import session_check  # noqa: E402
+from test_fixture import KINDS  # noqa: E402
 
 WORKFLOWS =sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 SECRET_ENVIRONMENTS = {"automation", "review"}
@@ -120,6 +121,10 @@ class WorkflowRulesTest(unittest.TestCase):
             code = f"import sys; sys.path.insert(0, 'scripts'); import {name}; print('extractors' in sys.modules)"
             result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, capture_output=True, text=True)
             self.assertEqual(result.stdout.strip(), "False", f"{name}.py loads extractors.py")
+
+    def test_detect_offers_every_kind_of_rehearsal(self):
+        inputs = load(ROOT / ".github/workflows/detect.yml")["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(inputs["fixture_kind"]["options"], list(KINDS))
 
     def test_app_tokens_live_only_in_the_minting_and_next_step(self):
         for file, workflow, name, job in every_job():

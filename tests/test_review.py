@@ -199,6 +199,11 @@ class ContextTest(unittest.TestCase):
             "name": "demo", "title": "Demo", "repo": REPO,
             "official_sources": ["https://demo.example.invalid/docs/"], "notes": "Only the newest table is recorded."})
 
+    def test_nothing_claude_gets_says_that_it_is_a_rehearsal(self):
+        out = Path(self.tmp.name) / "context"
+        self.assertEqual(self.build({**self.pull(), "title": "[test fixture] demo: upstream claim change (1 entry)"}, out), [])
+        self.assertEqual({p.name for p in out.iterdir() if "fixture" in p.read_text(encoding="utf-8")}, set())
+
     def test_a_repair_is_checked_as_a_repair(self):
         path, out = "scripts/extractors.py", Path(self.tmp.name) / "context"
         old = '@extractor("demo")\ndef demo():\n    return []\n\n\ndef need(a):\n    return a\n'
