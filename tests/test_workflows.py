@@ -203,6 +203,20 @@ class ClaudeJobRules:
             text = re.sub(r"steps\.claude\.outputs\.(execution_file\b|structured_output [!=]= '')", "", json.dumps(step))
             self.assertNotIn("steps.claude", text, step.get("name"))
 
+    def test_claude_never_starts_with_debug_logging_on(self):
+        """The runner then prints every step's outputs, and so Claude's answer, before it is checked."""
+        stop = self.job["steps"][0]
+        self.assertEqual(stop["if"], "runner.debug == '1'")
+        self.assertEqual(stop["run"].splitlines()[-1], "exit 1")
+        self.assertNotIn("continue-on-error", stop)
+        self.assertNotIn("if", self.claude)  # so it does not run after a failed step
+
+    def test_claude_s_step_prints_only_a_summary(self):
+        self.assertEqual(self.claude["with"]["show_full_output"], "false")
+        self.assertEqual(self.claude["with"]["display_report"], "false")
+        # the action reads this one too, whatever show_full_output says
+        self.assertNotIn("ACTIONS_STEP_DEBUG", (ROOT / ".github/workflows" / self.workflow).read_text(encoding="utf-8"))
+
     def test_the_inline_schema_is_the_published_one(self):
         schema = json.loads((ROOT / "schema" / self.schema).read_text())
         for key in ("$schema", "$id", "title"):
