@@ -372,6 +372,12 @@ Metrics Server | Metrics API group/version | Supported Kubernetes version
 3.9.x          | `metrics.k8s.io/v1beta1`  | 1.34+
 3.5.x          | `metrics.k8s.io/v1beta1`  | *1.8+
 3.3.x          | `metrics.k8s.io/v1beta1`  | 1.8-1.21
+
+*Kubernetes versions lower than v1.16 require passing a flag
+
+Quantity | Cluster threshold
+---------|------------------
+#Nodes   | 100
 """},
         entries={
             "3.9": 'stated 1.34 to latest ("Supported Kubernetes version")',
@@ -380,7 +386,9 @@ Metrics Server | Metrics API group/version | Supported Kubernetes version
         },
         stops={
             "the Kubernetes column's header": ("Supported Kubernetes version", "<b>Nonsense</b>"),
-            "an unknown range": ("1.34+", "1.34 nonsense"),
+            "an unknown version": ("3.9.x ", "3.9 nonsense "),
+            "an unknown range": ("1.34+", "1.34+ nonsense"),
+            "the footnote on marked versions": ("*Kubernetes versions lower than", "*Nonsense lower than"),
         }),
 }
 

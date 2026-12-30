@@ -1124,22 +1124,21 @@ def kyverno():
 def metrics_server():
     repo, path = "kubernetes-sigs/metrics-server", "README.md"
     sha = commit_sha(repo)
-    # this table is written without leading pipes
-    rows = [[cell.strip() for cell in line.split("|")] for line in read(repo, sha, path).splitlines() if "|" in line]
-    header = ["Metrics Server", "Metrics API group/version", "Supported Kubernetes version"]
-    need(header in rows, "compatibility matrix header changed")
+    text = read(repo, sha, path)
+    wording = "Supported Kubernetes version"
+    rows = table_under(text, ["Metrics Server", "Metrics API group/version", wording])
+    need("\n*Kubernetes versions lower than v1.16 require passing" in text or not any("*" in row[2] for row in rows),
+         "the footnote on marked versions changed")
+    commit = file_commit(repo, sha, path)
     releases = []
-    for row in rows:
-        version = re.fullmatch(r"(\d+\.\d+)\.x", row[0])
-        if not version or len(row) != 3:
-            continue
-        span = re.fullmatch(r"\*?(1\.\d+)(?:\+|-(1\.\d+))", row[2])
-        need(span, f"unexpected range '{row[2]}' for {row[0]}")
+    for name, _, kubernetes in rows:
+        version, span = re.fullmatch(r"(\d+\.\d+)\.x", name), re.fullmatch(r"\*?(1\.\d+)(?:\+|-(1\.\d+))", kubernetes)
+        need(version and span, f"unexpected row {[name, kubernetes]}")
         releases.append({
             "version": version.group(1),
-            "stated": {"min": span.group(1), "max": span.group(2) or "latest", "wording": header[2]},
+            "stated": {"min": span.group(1), "max": span.group(2) or "latest", "wording": wording},
             "source": f"https://github.com/{repo}#compatibility-matrix",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
