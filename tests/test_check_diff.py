@@ -1,15 +1,20 @@
 """Unit tests for check_diff.py: the bookkeeping check, merge gate 4 and the window check."""
 
 import copy
+import io
+import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check_diff  # noqa: E402
+import test_fixture  # noqa: E402
 from check_diff import changed_paths, check_bookkeeping, check_claim, check_window, merge_base, reader, rolled  # noqa: E402
 from helpers import HEADER, SHA_B, claim_findings, commit, entry, make_repo, releases, tool_text  # noqa: E402
 
@@ -170,6 +175,58 @@ class ClaimGateTest(unittest.TestCase):
     def test_a_short_source_commit_is_refused(self):
         text, items = changed(lambda r: r[0].update(source_commit="abc1234", tested=["1.38"]))
         self.assertTrue(any("source_commit" in p for p in check("claim", files(**{PATH: text}), items)))
+
+
+    def test_a_recorded_entry_that_gains_or_loses_a_level_is_refused(self):
+        stated = {"min": "1.33", "max": "1.36", "wording": "supported"}
+        base = [entry("1.3", ["1.33"], stated=stated), *releases(2)]
+        for case, fn, words in (
+            ("lost", lambda r: r[0].pop("tested"), "no longer tested"),
+            ("gained", lambda r: r[1].update(unsupported=["1.30"]), "now unsupported"),
+            ("swapped", lambda r: (r[1].pop("tested"), r[1].update(stated=stated)), "no longer tested, now stated"),
+            ("lost in a row read from history", lambda r: (r[0].pop("stated"), r[0].update(delisted="2026-11-20")), "no longer stated"),
+        ):
+            with self.subTest(case):
+                text, items = changed(fn, base=base)
+                self.assertEqual([p for p in check("claim", files(**{PATH: text}), items, files(**{PATH: tool_text(base)}))],
+                                 [f"{items[0]['version']}: the claim level changes ({words})"])
+
+    def test_a_new_entry_or_a_change_within_the_levels_passes(self):
+        stated = {"min": "1.33", "max": "1.36", "wording": "supported"}
+        base = [entry("1.3", ["1.33"], stated=stated), *releases(2)]
+        for case, fn in (
+            ("a new entry with several levels", lambda r: r.append(entry("1.4", ["1.36"], stated=stated, unsupported=["1.30"]))),
+            ("other versions and wording", lambda r: r[0].update(tested=["1.34", "1.35"], stated={**stated, "max": "1.37", "wording": "expected"})),
+        ):
+            with self.subTest(case):
+                text, items = changed(fn, base=base)
+                self.assertEqual(check("claim", files(**{PATH: text}), items, files(**{PATH: tool_text(base)})), [])
+
+
+class RehearsalTest(unittest.TestCase):
+    """The mistake scripts/test_fixture.py plants has to pass gate 4: only then does the review see it."""
+
+    def plant(self, kind, items):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, report = Path(tmp) / "demo.yaml", Path(tmp) / "report.json"
+            path.write_text(tool_text(items), encoding="utf-8")
+            with mock.patch.object(test_fixture, "TOOLS_DIR", Path(tmp)), redirect_stdout(io.StringIO()), \
+                    mock.patch.object(sys, "argv", ["x", "--tool", "demo", "--report-json", str(report), "--kind", kind]):
+                test_fixture.main()
+            findings = json.loads(report.read_text(encoding="utf-8"))["findings"]
+            return check("claim", files(**{PATH: path.read_text(encoding="utf-8")}), findings, files(**{PATH: tool_text(items)}))
+
+    def test_both_kinds_reach_the_review(self):
+        for kind in ("claim", "removal"):
+            self.assertEqual(self.plant(kind, releases()), [], kind)
+
+    def test_a_tool_without_a_tested_list_is_refused_for_a_claim_only(self):
+        stated = [{**entry("1.4", []), "stated": {"min": "1.33", "max": "1.36", "wording": "supported"}}, *releases()]
+        stderr = io.StringIO()
+        with self.assertRaises(SystemExit), redirect_stderr(stderr):
+            self.plant("claim", stated)
+        self.assertIn("demo 1.4 has no tested list", stderr.getvalue())
+        self.assertEqual(self.plant("removal", stated), [])
 
 
 def window_roll(window=("1.38", "1.37", "1.36", "1.35"), commit_sha="c" * 40, text=None):

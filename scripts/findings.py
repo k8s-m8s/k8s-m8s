@@ -10,7 +10,8 @@ import re
 
 from common import version_key
 
-CLAIM_FIELDS = ("tested", "stated", "unsupported", "source")
+LEVELS = ("tested", "stated", "unsupported")
+CLAIM_FIELDS = (*LEVELS, "source")
 MARKER = "<!-- k8s-m8s-findings -->"
 _BLOCK = re.compile(re.escape(MARKER) + r"\s*```json\n(.*?)\n```", re.S)
 
@@ -30,6 +31,15 @@ def snapshot(release):
     key = {"version": release["version"]} if "version" in release else {"version_range": release["version_range"]}
     extra = {k: release[k] for k in ("source_commit", "delisted") if k in release}
     return {**key, **claims(release), **extra}
+
+
+def level_change(old, new):
+    """The claim levels an entry loses and gains, in words ("no longer tested"), or "" if it keeps the same ones.
+
+    Upstream's claim then changes in kind, not in its versions, so a maintainer decides on it: in a claim change
+    (check_diff.py) as in a parser repair (repair.py)."""
+    lost = [f"no longer {level}" for level in LEVELS if old.get(level) and not new.get(level)]
+    return ", ".join(lost + [f"now {level}" for level in LEVELS if new.get(level) and not old.get(level)])
 
 
 def changed_fields(old, new):

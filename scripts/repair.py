@@ -45,7 +45,7 @@ import ghapi  # noqa: E402
 from check_diff import MAX_REMOVALS  # noqa: E402
 from common import SCHEMA_FILE, TOOLS_DIR, dump_releases, load_yaml, ordered, release_label  # noqa: E402
 from fetch_sources import download  # noqa: E402
-from findings import CLAIM_FIELDS, claims, finding, snapshot  # noqa: E402
+from findings import claims, finding, level_change, snapshot  # noqa: E402
 from parser_check import PARSERS_FILE, check_parser, parser_source, registered, replace, split  # noqa: E402
 from publish_findings import REPAIR_BRANCH, REPAIR_LABEL, is_ours, issue_tool, open_pull  # noqa: E402
 from validate import check_tool, is_under  # noqa: E402
@@ -275,7 +275,7 @@ def handover_reasons(entries, recorded, fixture):
         reasons.append("it reads entries from upstream's history, which the review does not check")
     for label, old in recorded.items():
         entry = new.get(label)
-        if entry and {f for f in CLAIM_FIELDS[:3] if old.get(f)} != {f for f in CLAIM_FIELDS[:3] if entry.get(f)}:
+        if entry and level_change(old, entry):
             reasons.append(f"{label}: the claim level changes")
         if entry and old["source"] != entry["source"]:
             reasons.append(f"{label}: the source changes to {entry['source']}")
