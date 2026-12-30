@@ -11,7 +11,11 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import session_check  # noqa: E402
+
+WORKFLOWS =sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 SECRET_ENVIRONMENTS = {"automation", "review"}
 SAFE_TRIGGERS = {"schedule", "workflow_dispatch", "workflow_run", "issue_comment"}
 PINNED = re.compile(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}")
@@ -182,6 +186,7 @@ class ClaudeJobRules:
 
     def option(self, flag):
         args = self.args()
+        self.assertEqual(args.count(flag), 1, f"{flag} must be given exactly once")
         return args[args.index(flag) + 1]
 
     def test_claude_has_no_write_access(self):
@@ -191,9 +196,12 @@ class ClaudeJobRules:
 
     def test_claude_has_no_shell_network_or_file_writes(self):
         self.assertEqual(self.option("--permission-mode"), "default")
-        self.assertEqual(set(self.option("--allowedTools").split(",")), {"Read", "Glob", "Grep"})
+        self.assertIn("--restricted", self.args())  # keeps its file tools inside the workspace
+        tools = session_check.ALLOWED_TOOLS - {"StructuredOutput"}  # which Claude Code adds itself, for --json-schema
+        for flag in ("--tools", "--allowedTools"):  # the tools it has, and the ones it may use without asking
+            self.assertEqual(set(self.option(flag).split(",")), tools, flag)
         denied = set(self.option("--disallowedTools").split(","))
-        self.assertLessEqual({"Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit"}, denied)
+        self.assertLessEqual({"Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit", "mcp__*"}, denied)
         self.assertIn("--model", self.args())
         self.assertIn("--max-turns", self.args())
 
