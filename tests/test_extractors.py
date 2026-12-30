@@ -1,11 +1,14 @@
-"""Unit tests for extractors that parse a statement's text, without reading upstream."""
+"""Unit tests for extractors that parse a statement's text, and for the API cache they share, without reading upstream."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
+import extractors  # noqa: E402
 from extractors import UpstreamChanged, cloudnative_pg_rows, karpenter_rows  # noqa: E402
 
 REPO, PATH, COMMIT = "cloudnative-pg/cloudnative-pg", "docs/src/supported_releases.md", "c" * 40
@@ -100,6 +103,31 @@ class KarpenterTest(unittest.TestCase):
         for case, text in changed.items():
             with self.subTest(case), self.assertRaises(UpstreamChanged):
                 self.rows(text)
+
+
+class ApiCacheTest(unittest.TestCase):
+    RELEASES = [{"tag_name": "v1.19.0", "prerelease": False, "draft": False, "assets": [{"name": "a"}]}]
+
+    def setUp(self):
+        self.fetch = mock.Mock(return_value=json.dumps(self.RELEASES))
+        for name, value in (("_cache", {}), ("_fetch", self.fetch)):
+            patch = mock.patch.object(extractors, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_editing_a_response_changes_nothing_for_the_next_caller(self):
+        first = extractors.paged("repos/o/r/releases")
+        first[0]["assets"][0]["name"] = "b"
+        first[0].update({"prerelease": True})  # without its own copy, the next caller would find no stable release
+        self.assertEqual(extractors.stable_releases("o/r"), self.RELEASES)
+        extractors.api("repos/o/r/releases?per_page=100&page=1").clear()
+        self.assertEqual(extractors.paged("repos/o/r/releases"), self.RELEASES)
+        self.fetch.assert_called_once()
+
+    def test_a_file_is_returned_as_text_even_if_it_holds_json(self):
+        for _ in range(2):
+            self.assertEqual(extractors.read("o/r", COMMIT, "releases.json"), json.dumps(self.RELEASES))
+        self.fetch.assert_called_once()
 
 
 if __name__ == "__main__":
