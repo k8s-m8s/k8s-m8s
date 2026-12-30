@@ -1,17 +1,19 @@
 # Keeps the commit-pinned actions in .github/workflows and the Python
-# requirements up to date, once a month. Dependency pull requests never merge
-# automatically: automerge.yml only considers automated/* branches.
+# requirements up to date, with one pull request a month for both. It never
+# merges automatically: automerge.yml only considers automated/* branches.
 # Review updates to anthropics/claude-code-action, actions/create-github-app-token
 # and zensical by hand, line by line (see docs/maintainers/automation.md).
 version: 2
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: monthly
+
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
-    groups:
-      actions:
-        patterns: ["*"]
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
 
   # requirements.txt and requirements-site.txt, the hash-pinned files every
   # workflow installs from, recompiled from the version ranges in the .in files
@@ -19,9 +21,6 @@ updates:
   # requirements-site.in holds Zensical below 0.2.
   - package-ecosystem: pip
     directory: /
-    schedule:
-      interval: monthly
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     versioning-strategy: increase-if-necessary
-    groups:
-      python:
-        patterns: ["*"]

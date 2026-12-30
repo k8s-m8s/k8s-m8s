@@ -241,7 +241,7 @@ With `AUTOMERGE_DRY_RUN=true`, claim, repair and window pull requests get a "Wou
 
 **Rehearse a repair.** Run `repair.yml` with a tool's name and `fixture` on. It goes back to the newest version of the tool's page that today's parser can't read, and has Claude repair the parser for it. With `publish` off it stops after the tests, with the result in the `try` job's log. Otherwise it opens a `[test fixture]` pull request, which goes through the review and which gate 9 refuses. With `plant` on as well, the repair drops its last entry, and the review must reject it. Close the pull request afterwards.
 
-**Update the actions.** Dependabot proposes action and pip updates monthly, grouped. They never merge automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run both rehearsals.
+**Update the actions.** Dependabot proposes action and pip updates once a month, in one pull request. It never merges automatically. Review updates to `anthropics/claude-code-action`, `actions/create-github-app-token` and Zensical line by line. For `claude-code-action`, check the release notes for changes to permission modes, `allowed_bots`, `structured_output` and `execution_file`. Then re-run both rehearsals.
 
 ## Design notes
 
