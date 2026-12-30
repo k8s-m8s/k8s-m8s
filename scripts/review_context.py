@@ -67,7 +67,7 @@ def build(pull, pr_dir, head, out, tools_dir):
     out.mkdir(parents=True, exist_ok=True)
     (out / "findings.json").write_text(json.dumps(items, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (out / "diff.patch").write_text(git(pr_dir, "diff", f"{base}...{head}", "--", "data/tools/", PARSERS_FILE), encoding="utf-8")
-    meta = {"number": pull["number"], "head": head, "base": base, "title": pull["title"]}
+    meta = {"number": pull["number"], "head": head, "base": base}  # not the title, which says if this is a rehearsal
     (out / "pr.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     (out / "tool.json").write_text(json.dumps(header, indent=2) + "\n", encoding="utf-8")
     return []

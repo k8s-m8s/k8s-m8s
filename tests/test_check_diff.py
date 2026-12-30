@@ -206,29 +206,55 @@ class ClaimGateTest(unittest.TestCase):
 
 
 class RehearsalTest(unittest.TestCase):
-    """The mistake scripts/test_fixture.py plants has to pass gate 4: only then does the review see it."""
+    """The mistake scripts/test_fixture.py plants has to pass gate 4, because only then does the review see it. And it
+    has to look like a real change, because otherwise the review is told the answer."""
+
+    STATED = {"min": "1.31", "max": "1.33", "wording": "supported"}
+    BOTH = [entry("1.4", ["1.32", "1.33"], stated=STATED), *releases()]
+    ONLY_STATED = [{**entry("1.4", []), "stated": STATED}, *releases()]
 
     def plant(self, kind, items):
+        """The findings of a rehearsal, and gate 4's problems with it."""
         with tempfile.TemporaryDirectory() as tmp:
             path, report = Path(tmp) / "demo.yaml", Path(tmp) / "report.json"
             path.write_text(tool_text(items), encoding="utf-8")
             with mock.patch.object(test_fixture, "TOOLS_DIR", Path(tmp)), redirect_stdout(io.StringIO()), \
+                    mock.patch.object(test_fixture, "load_window", return_value=["1.37", "1.36", "1.35", "1.34"]), \
                     mock.patch.object(sys, "argv", ["x", "--tool", "demo", "--report-json", str(report), "--kind", kind]):
                 test_fixture.main()
             findings = json.loads(report.read_text(encoding="utf-8"))["findings"]
-            return check("claim", files(**{PATH: path.read_text(encoding="utf-8")}), findings, files(**{PATH: tool_text(items)}))
+            head = files(**{PATH: path.read_text(encoding="utf-8")})
+            return findings, check("claim", head, findings, files(**{PATH: tool_text(items)}))
 
-    def test_both_kinds_reach_the_review(self):
-        for kind in ("claim", "removal"):
-            self.assertEqual(self.plant(kind, releases()), [], kind)
+    def test_every_kind_reaches_the_review_and_reads_like_a_real_change(self):
+        for kind, message in {
+            "claim": "1.4: changed upstream (tested: recorded ['1.32', '1.33'], upstream ['1.32', '1.33', '1.37.99'])",
+            "removal": "1.4: no longer listed upstream; marked delisted, last values kept",
+            "drop": "1.4: changed upstream (tested: recorded ['1.32', '1.33'], upstream None)",
+        }.items():
+            with self.subTest(kind):
+                findings, problems = self.plant(kind, self.BOTH)
+                self.assertEqual(problems, [])
+                self.assertEqual([f["message"] for f in findings], [message])
+                self.assertNotIn("fixture", json.dumps(findings))
 
-    def test_a_tool_without_a_tested_list_is_refused_for_a_claim_only(self):
-        stated = [{**entry("1.4", []), "stated": {"min": "1.33", "max": "1.36", "wording": "supported"}}, *releases()]
-        stderr = io.StringIO()
-        with self.assertRaises(SystemExit), redirect_stderr(stderr):
-            self.plant("claim", stated)
-        self.assertIn("demo 1.4 has no tested list", stderr.getvalue())
-        self.assertEqual(self.plant("removal", stated), [])
+    def test_a_removal_names_the_commit_that_still_lists_the_row(self):
+        elsewhere = [{**r, "source": f"{r['source']}?{r['version']}"} for r in self.BOTH]  # one file per release
+        for items in (self.BOTH, elsewhere):
+            (item,), problems = self.plant("removal", items)
+            self.assertEqual((item["removed_commit"], problems), (items[0]["source_commit"], []))
+
+    def test_a_tool_whose_newest_entry_does_not_fit_is_refused(self):
+        for kind, items, reason in (("claim", self.ONLY_STATED, "demo 1.4 has no tested list"),
+                                    ("drop", self.ONLY_STATED, "demo 1.4 has no tested list"),
+                                    ("drop", releases(), "demo 1.3 has no claim besides its tested list"),
+                                    ("removal", releases(1), "demo needs two current entries")):
+            with self.subTest(kind=kind, reason=reason):
+                stderr = io.StringIO()
+                with self.assertRaises(SystemExit), redirect_stderr(stderr):
+                    self.plant(kind, items)
+                self.assertIn(reason, stderr.getvalue())
+        self.assertEqual(self.plant("removal", self.ONLY_STATED)[1], [])
 
 
 def window_roll(window=("1.38", "1.37", "1.36", "1.35"), commit_sha="c" * 40, text=None):

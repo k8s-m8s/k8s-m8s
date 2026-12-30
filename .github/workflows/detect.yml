@@ -21,9 +21,9 @@ on:
         type: string
         default: ""
       fixture_kind:
-        description: "Test only: the mistake, a claim upstream does not state or a removal upstream did not make"
+        description: "Test only: the mistake. claim adds a version upstream does not state, removal delists a row it still lists, drop removes a tested list it still states"
         type: choice
-        options: [claim, removal]
+        options: [claim, removal, drop]
         default: claim
 
 permissions: {}
