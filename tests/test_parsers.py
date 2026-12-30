@@ -169,6 +169,31 @@ This is unlike the Kubernetes column, which lists a range of tested versions.
             "two compatible ranges": ("1.21              | :white_check_mark: |  :white_check_mark: ",
                                       "1.21              | :white_check_mark: |          :x:         "),
         }),
+    "istio": Case(
+        files={"layouts/shortcodes/support_status_table.html": "<th>Supported Kubernetes Versions</th>",
+               "data/compatibility/supportStatus.yml": """
+- version: "master"
+  supported: "No, development only"
+  k8sVersions: ["1.35", "1.36", "1.37"]
+- version: "3.32"
+  supported: "Yes"
+  k8sVersions: ["1.33", "1.34", "1.35"]
+  testedK8sVersions: ["1.28"]
+- version: "3.30"
+  supported: "No"
+  k8sVersions: ["1.32"]
+"""},
+        entries={"3.32": 'stated 1.33 to 1.35 ("Supported Kubernetes Versions")',
+                 "3.30": 'stated 1.32 ("Supported Kubernetes Versions")'},
+        stops={
+            "the column's heading": ("Supported Kubernetes Versions", "Nonsense"),
+            "an unknown version": ('"3.32"', '"3.32 nonsense"'),
+            "a version without quotes, read as 3.3": ('"3.30"', "3.30"),
+            "no Kubernetes versions": ('["1.32"]', "[]"),
+            "an unknown Kubernetes version": ('"1.33"', '"1.33 nonsense"'),
+            "a gap in the Kubernetes versions": ('"1.34"', '"1.99"'),
+            "something other than a list": ('- version: "master"', 'nonsense:\n- version: "master"'),
+        }),
     "cert-manager": Case(
         files={"content/docs/releases/README.md": """
 ## Currently supported releases

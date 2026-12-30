@@ -11,8 +11,9 @@ notes: >-
   The supported releases page is built from a data file in the website
   repository that lists supported Kubernetes minors for each Istio release.
   Upstream also lists older Kubernetes minors as "Tested, but not supported";
-  those are not recorded here because upstream does not support them.
-  The recorded commit is from the website repository.
+  those are not recorded here because upstream does not support them. The entry
+  for master, the development branch, is not recorded either. The recorded
+  commit is from the website repository.
 releases:
   - version: "1.32"
     stated:

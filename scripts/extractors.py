@@ -617,18 +617,25 @@ def istio():
     sha = commit_sha(repo)
     wording = "Supported Kubernetes Versions"
     need(wording in read(repo, sha, "layouts/shortcodes/support_status_table.html"), "column heading changed")
+    data = yaml.safe_load(read(repo, sha, path))
+    need(isinstance(data, list) and all(isinstance(entry, dict) for entry in data), "the file is not a list of releases")
+    commit = file_commit(repo, sha, path)
     releases = []
-    for entry in yaml.safe_load(read(repo, sha, path)):
-        version, supported = str(entry["version"]), entry.get("k8sVersions") or []
-        if not re.fullmatch(r"\d+\.\d+", version) or not supported:
-            continue
+    for entry in data:
+        version, supported = entry.get("version"), entry.get("k8sVersions")
+        if version == "master":
+            continue  # development branch, no release
+        # strings only: without its quotes, 1.30 would be read as 1.3
+        need(isinstance(version, str) and re.fullmatch(r"\d+\.\d+", version) and isinstance(supported, list) and supported
+             and all(isinstance(minor, str) and re.fullmatch(r"1\.\d+", minor) for minor in supported),
+             f"unexpected release {version!r} with Kubernetes versions {supported!r}")
         supported = sorted(supported, key=version_key)
         need(contiguous(supported), f"supported versions for {version} are not one range")
         releases.append({
             "version": version,
             "stated": {"min": supported[0], "max": supported[-1], "wording": wording},
             "source": f"https://github.com/{repo}/blob/master/{path}",
-            "source_commit": file_commit(repo, sha, path),
+            "source_commit": commit,
         })
     return releases
 
