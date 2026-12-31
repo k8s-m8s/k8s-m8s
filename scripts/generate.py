@@ -265,16 +265,23 @@ def last_checked(tool):
     return max(str(r["verified"]) for r in entries)
 
 
+def marked_date(date):
+    """The date the daily check last finished, for docs/javascripts/last-checked.js: once it is more than a few days old,
+    the script makes the box around it a warning. Single quotes, because it also goes into a box's quoted title."""
+    return f"<time class='k8s-checked' datetime='{date}'>{date}</time>"
+
+
 def checked_callout(tool, site_checked=None):
-    """The "Upstream last checked" box at the top of a tool page. A warning when the rest of the site is newer."""
+    """The "Upstream last checked" box at the top of a tool page. A warning when the rest of the site is newer: the
+    marked date is then the site's, because a single tool that is behind doesn't mean that the daily check stopped."""
     checked = last_checked(tool)
     text = "Every current entry on this page was compared with its upstream source on this date."
     if site_checked and checked < site_checked:
         return (f'!!! warning "Upstream last checked on {checked}"\n'
-                f"    {text} Most of the site was checked on {site_checked}. Since {checked}, this tool's upstream "
-                "statement changed or could not be read; the next daily check after that is resolved brings it "
+                f"    {text} Most of the site was checked on {marked_date(site_checked)}. Since {checked}, this tool's "
+                "upstream statement changed or could not be read; the next daily check after that is resolved brings it "
                 "up to date.\n")
-    return f'!!! info "Upstream last checked on {checked}"\n    {text}\n'
+    return f'!!! info "Upstream last checked on {marked_date(checked)}"\n    {text}\n'
 
 
 def tool_page(tool, window, site_checked=None):
@@ -400,7 +407,7 @@ def matrix_callout(tools):
     behind = sorted((t for t in tools if last_checked(t) < checked), key=lambda t: t["title"].lower())
     ahead = any(last_checked(t) > checked for t in tools)
     when = f"on this date{' or later' if ahead else ''}"
-    title = f'!!! info "Upstream last checked on {checked}"\n'
+    title = f'!!! info "Upstream last checked on {marked_date(checked)}"\n'
     if not behind:
         return title + f"    {len(tools)} tools. Every current entry was compared with its upstream source {when}.\n"
     if len(behind) > MAX_NAMED:
