@@ -93,7 +93,7 @@ If the pull request is labelled `human-merge`, review it by hand:
 
 In: Kubernetes compatibility of tool versions, for the latest four Kubernetes minors. Older data is kept as history.
 
-Out for now: Helm chart versions, image lists, release-note summaries, tool-to-tool compatibility, pre-release Kubernetes versions, pre-release tool versions (release candidates, previews and development branches), cloud-provider extended support, community reports.
+Out for now: Helm chart versions, image lists, release-note summaries, tool-to-tool compatibility, pre-release Kubernetes versions, pre-release tool versions (release candidates, previews and development branches), cloud-provider extended support, community reports, and new tools from projects that are retired, archived or no longer maintained.
 
 ## Licensing of contributions
 
