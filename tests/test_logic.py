@@ -13,15 +13,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from helpers import entry, tool_text  # noqa: E402
 from common import (  # noqa: E402
-    CONDITIONAL_RANGES,
     SCHEMA_FILE,
     cell,
     dump_releases,
     format_range,
+    format_stated,
+    from_patch,
     load_yaml,
     minimum_only,
+    newest_tested,
     ordered,
     outside_range,
+    parse_yaml,
     release_key,
     release_label,
     tool_files,
@@ -123,10 +126,48 @@ class OutsideRangeTest(unittest.TestCase):
         self.assertEqual(self.ends(tested=["1.35", "1.34"]), [{}] * 4)  # upstream only listed what it tested
         self.assertEqual(self.ends(), [{}] * 4)
 
-    def test_a_tool_whose_range_is_not_upstreams_limit_says_why_in_its_notes(self):
-        tools = {path.stem: load_yaml(path) for path in tool_files()}
-        for name in CONDITIONAL_RANGES:
-            self.assertIn("not recorded", tools[name]["notes"], name)
+    def test_a_minor_stated_from_a_patch_release_on_moves_the_end(self):
+        stated = {"min": "1.33", "max": "1.34", "wording": "x", "from_patch": {"1.36": "3.14.6", "1.35": "3.14.1"}}
+        self.assertEqual(self.ends(stated=stated), [{"stated_max": "1.36"}, {}, {}, {}])
+        # with a hole: upstream says nothing about 1.36, which lies within what it states
+        self.assertEqual(self.ends(stated={**stated, "from_patch": {"1.37": "3.14.6"}}), [{}, {}, {}, {}])
+
+
+class NewestTestedTest(unittest.TestCase):
+    """What the upgrade check can add to unknown, where upstream only lists the versions it tested."""
+
+    def newest(self, **release):
+        return [newest_tested(release, minor, WINDOW) for minor in WINDOW]
+
+    def test_only_for_minors_newer_than_the_newest_tested_one(self):
+        self.assertEqual(self.newest(tested=["1.35.4", "1.34"]), ["1.35", "1.35", None, None])
+        self.assertEqual(self.newest(tested=["1.9", "1.10.2"]), ["1.10"] * 4)  # as numbers
+        self.assertEqual(self.newest(tested=["1.37"]), [None] * 4)  # older minors: upstream tested a newer one only
+        self.assertEqual(self.newest(tested=["1.36.2", "1.34.9"]), ["1.36", None, None, None])  # 1.35 is a hole
+
+    def test_not_where_upstream_gives_a_range_or_says_more(self):
+        self.assertEqual(self.newest(tested=["1.35"], stated={"max": "1.35", "wording": "x"}), [None] * 4)
+        self.assertEqual(self.newest(tested=["1.35"], unsupported=["1.37"]), [None, "1.35", None, None])
+        self.assertEqual(self.newest(), [None] * 4)
+
+
+class FromPatchTest(unittest.TestCase):
+    """The minors upstream states only from a patch release on: "✓ >= v3.14.6"."""
+
+    STATED = {"min": "1.33", "max": "1.35", "from_patch": {"1.37": "3.14.6", "1.36": "3.14.1"}, "wording": "x"}
+
+    def test_the_cell_stays_unknown_and_names_the_patch_release(self):
+        release = {"version": "3.14", "stated": self.STATED}
+        self.assertEqual([cell(release, m, WINDOW)[0] for m in WINDOW], ["unknown", "unknown", "stated", "stated"])
+        self.assertEqual([from_patch(release, m, WINDOW) for m in WINDOW], ["3.14.6", "3.14.1", None, None])
+
+    def test_a_claim_for_every_patch_release_comes_first(self):
+        release = {"version": "3.14", "stated": self.STATED, "tested": ["1.37"], "unsupported": ["1.36"]}
+        self.assertEqual([from_patch(release, m, WINDOW) for m in WINDOW], [None] * 4)
+
+    def test_entries_without_one(self):
+        self.assertEqual([from_patch({"stated": {"max": "1.35", "wording": "x"}}, m, WINDOW) for m in WINDOW], [None] * 4)
+        self.assertEqual([from_patch({}, m, WINDOW) for m in WINDOW], [None] * 4)
 
 
 class LabelTest(unittest.TestCase):
@@ -140,6 +181,7 @@ class LabelTest(unittest.TestCase):
         self.assertEqual(format_range({"min": "1.18", "max": "latest"}), "1.18 to latest")
         self.assertEqual(format_range({"max": "1.20"}), "up to 1.20")
         self.assertEqual(format_range({"min": "1.31", "max": "1.31"}), "1.31")
+        self.assertEqual(format_stated(FromPatchTest.STATED), ["1.33 to 1.35", "from 3.14.1 also 1.36", "from 3.14.6 also 1.37"])
 
     def test_sort_order_is_numeric_and_open_bands_come_last(self):
         releases = [{"version": "2.9"}, {"version_range": {"min": "2.11"}}, {"version": "2.10"}]
@@ -191,12 +233,46 @@ class ValidationTest(unittest.TestCase):
                     self.assertIn(problem, errors) if problem else self.assertEqual(errors, "")
 
 
+    def test_a_patch_condition_names_a_patch_release_of_its_entry_and_a_newer_kubernetes(self):
+        validator = Draft202012Validator(json.loads(SCHEMA_FILE.read_text(encoding="utf-8")))
+        with tempfile.TemporaryDirectory() as tmp:
+            for (key, high, conditions), problem in {
+                ("1.1", "1.35", (("1.36", "1.1.4"), ("1.37", "1.1.9"))): None,
+                ("1.1", "1.35", (("1.36", "1.2.4"),)): "1.2.4 is not a patch release of 1.1",
+                ("1.1", "1.35", (("1.35", "1.1.4"),)): "1.35 is not newer than the range",
+                ("1.1", "latest", (("1.38", "1.1.4"),)): "1.38 is not newer than the range",
+                ("1.1.0", "1.35", (("1.36", "1.1.4"),)): "only such an entry can have it",
+                ("1.1", "1.35", (("1.36", "1.1"),)): "does not match",
+                ("1.1", "1.35", (("1.36.2", "1.1.4"),)): "does not match",
+            }.items():
+                with self.subTest(key=key, high=high, conditions=conditions):
+                    path = Path(tmp) / "demo.yaml"
+                    stated = {"min": "1.30", "max": high, "from_patch": dict(conditions), "wording": "x"}
+                    path.write_text(tool_text([{**entry(key, ["1.31"]), "stated": stated}]), encoding="utf-8")
+                    errors = " ".join(check_tool(path, validator, strict=True))
+                    self.assertIn(problem, errors) if problem else self.assertEqual(errors, "")
+
+
 class DataFileLayoutTest(unittest.TestCase):
     def test_every_data_file_is_in_the_layout_the_writer_produces(self):
         # verify.py rewrites these files, so a rewrite of unchanged data must change nothing
         for path in tool_files():
             _, _, body = path.read_text(encoding="utf-8").partition("\nreleases:\n")
             self.assertEqual(dump_releases(ordered(load_yaml(path)["releases"])), body, path.name)
+
+    def test_patch_conditions_are_written_oldest_kubernetes_first(self):
+        release = {"version": "3.14", "stated": {"min": "1.33", "max": "1.35", "wording": "x",
+                                                 "from_patch": {"1.37": "3.14.6", "1.36": "3.14.1"}},
+                   "source": "https://e.org", "verified": "2026-01-01"}
+        text = dump_releases([release])
+        self.assertIn('      max: "1.35"\n      from_patch:\n        "1.36": "3.14.1"\n        "1.37": "3.14.6"\n      wording: x\n', text)
+        self.assertEqual(parse_yaml("releases:\n" + text)["releases"], [release])
+
+    def test_a_field_the_writer_does_not_know_stops_it(self):
+        release = {"version": "1.0", "stated": {"max": "latest", "wording": "x"}, "source": "https://e.org", "verified": "2026-01-01"}
+        for changed in ({**release, "end_of_life": "2027-01-01"}, {**release, "stated": {**release["stated"], "until": "2.0"}}):
+            with self.assertRaisesRegex(ValueError, "1.0: no layout for (end_of_life|until)"):
+                dump_releases([changed])
 
     def test_wording_is_quoted_only_when_yaml_needs_it(self):
         release = {"version": "1.0", "stated": {"max": "latest", "wording": "x"}, "source": "https://e.org", "verified": "2026-01-01"}

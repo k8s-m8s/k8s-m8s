@@ -84,6 +84,17 @@ def format_range(rng):
     return f"{rng['min']} to {rng['max']}"
 
 
+def patch_conditions(stated):
+    """[(Kubernetes minor, patch release)] for the minors upstream states only from a patch release of the entry's
+    version on, oldest minor first. They are not in the range, which covers every patch release."""
+    return sorted(stated.get("from_patch", {}).items(), key=lambda item: version_key(item[0]))
+
+
+def format_stated(stated):
+    """A stated range with its patch conditions, as a list: ["1.33 to 1.36", "from 1.14.1 also 1.37"]."""
+    return [format_range(stated), *(f"from {patch} also {minor}" for minor, patch in patch_conditions(stated))]
+
+
 def release_label(release):
     """Display name of a release entry: its version, or its band of versions."""
     if "version" in release:
@@ -174,10 +185,19 @@ def _range_lines(rng, indent):
     return lines + [f"{indent}max: {_quoted(rng['max'])}"]
 
 
+RELEASE_FIELDS = {"version", "version_range", "tested", "stated", "unsupported", "source", "source_commit", "verified",
+                  "delisted"}
+STATED_FIELDS = {"min", "max", "from_patch", "wording"}
+
+
 def dump_releases(releases):
-    """The `releases:` block of a tool file, in the one layout every data file uses."""
+    """The `releases:` block of a tool file, in the one layout every data file uses. Stops on a field it can't write:
+    the daily check rewrites every file with this, and would otherwise drop such a field without a word."""
     lines = []
     for release in releases:
+        unknown = (release.keys() - RELEASE_FIELDS) | ((release.get("stated") or {}).keys() - STATED_FIELDS)
+        if unknown:
+            raise ValueError(f"{release_label(release)}: no layout for {', '.join(sorted(unknown))}")
         if "version" in release:
             lines.append(f'  - version: "{release["version"]}"')
         else:
@@ -188,6 +208,9 @@ def dump_releases(releases):
         if release.get("stated"):
             lines.append("    stated:")
             lines += _range_lines(release["stated"], "      ")
+            if release["stated"].get("from_patch"):
+                lines.append("      from_patch:")
+                lines += [f'        "{minor}": "{patch}"' for minor, patch in patch_conditions(release["stated"])]
             lines.append(f"      wording: {_plain(release['stated']['wording'])}")
         if release.get("unsupported"):
             lines.append("    unsupported:")
@@ -246,22 +269,36 @@ def minimum_only(release, minor, window):
     return stated.get("min") if stated["max"] == "latest" and stated.get("min") != minor else None
 
 
-# Tools whose recorded range can end before upstream's statement does, so its end is not a limit upstream states. Cluster
-# API also ticks later Kubernetes versions, but only from a given patch release on ("✓ >= v1.14.1"), which one entry for
-# the whole release line can't record (see its notes).
-CONDITIONAL_RANGES = {"cluster-api"}
+def from_patch(release, minor, window):
+    """The patch release from which on upstream states an unknown cell's minor: "1.14.6" for "✓ >= v1.14.6". None for
+    any other cell. The level stays unknown, because the entry stands for every patch release of its version."""
+    if cell(release, minor, window)[0] != "unknown":
+        return None
+    return dict(patch_conditions(release.get("stated", {}))).get(minor)
+
+
+def newest_tested(release, minor, window):
+    """The newest Kubernetes minor upstream lists as tested, for an unknown cell of a newer minor. None for any other
+    cell, and where upstream gives a range, whose end says more (outside_range). Not "tested up to": some upstreams
+    list 1.34 and 1.36 without 1.35."""
+    if release.get("stated") or not release.get("tested") or cell(release, minor, window)[0] != "unknown":
+        return None
+    newest = minor_of(max(release["tested"], key=version_key))
+    return newest if version_key(newest) < version_key(minor) else None
 
 
 def outside_range(release, minor, window):
-    """The end of upstream's stated range that an unknown cell lies beyond: {"stated_max": "1.35"} if the range ends
-    before this minor, {"stated_min": "1.37"} if it starts after it, {} for any other cell.
+    """The end of what upstream states that an unknown cell lies beyond: {"stated_max": "1.35"} if that ends before this
+    minor, {"stated_min": "1.37"} if it starts after it, {} for any other cell. Minors stated only from a patch release
+    on count too.
 
-    This is upstream's own limit, not a claim that the tool does not work there. Not for tools in CONDITIONAL_RANGES."""
+    This is upstream's own limit, not a claim that the tool does not work there."""
     stated = release.get("stated")
-    if not stated or cell(release, minor, window)[0] != "unknown":
+    if not stated or cell(release, minor, window)[0] != "unknown" or from_patch(release, minor, window):
         return {}
-    if stated["max"] != "latest" and version_key(minor) > version_key(stated["max"]):
-        return {"stated_max": stated["max"]}
+    highest = max([stated["max"], *stated.get("from_patch", {})], key=version_key) if stated["max"] != "latest" else None
+    if highest and version_key(minor) > version_key(highest):
+        return {"stated_max": highest}
     if "min" in stated and version_key(minor) < version_key(stated["min"]):
         return {"stated_min": stated["min"]}
     return {}

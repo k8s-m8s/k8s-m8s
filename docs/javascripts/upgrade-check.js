@@ -15,7 +15,7 @@
 
   // The labels a cell can have, in the order of the key on the page (LEVEL_KEY in scripts/generate.py; a test checks
   // that they match). Used only to order the counts in the summary: every label shown comes from a cell in index.json.
-  const LABELS = ["tested", "stated", "minimum only", "unsupported", "above stated range", "below stated range", "unknown"];
+  const LABELS = ["tested", "stated", "stated from", "minimum only", "unsupported", "above range", "below range", "unknown"];
 
   // ---- The core: no DOM, so it can be tested in Node. ----
 
@@ -121,7 +121,8 @@
     const row = pick.label ? rows.find(function (r) { return r.label === pick.label; }) || null : null;
     const newestTested = rows.find(function (r) { return r.kubernetes[minor].level === "tested"; }) || null;
     const firstStated = rows.find(function (r) {
-      return r.kubernetes[minor].level === "stated" && !r.kubernetes[minor].minimum;
+      const cell = r.kubernetes[minor];
+      return cell.stated_from_patch || (cell.level === "stated" && !cell.minimum);
     }) || null;
     // A stated row older than the newest tested one would only be noise, so it is shown only when it is newer.
     const statedIsNewer = firstStated && (!newestTested || rows.indexOf(firstStated) < rows.indexOf(newestTested));
@@ -165,7 +166,7 @@
     const parts = [];
     if (summary.chosen > 0) {
       parts.push("At the versions you run, on Kubernetes " + minor + ": " + summary.counts.map(function (c) {
-        return c.count + " " + c.label;
+        return c.count + " " + c.label + (c.label === "stated from" ? " a given patch release" : "");
       }).join(", ") + ".");
       if (summary.unchosen > 0) {
         parts.push(plural(summary.unchosen, "tool has", "tools have") + " no version chosen.");
@@ -184,11 +185,15 @@
     return "See results (" + plural(n, "tool", "tools") + ")";
   }
 
-  // The label a cell shows, as shown() in scripts/generate.py: its level, unless the index says that a minimum is all
-  // upstream gave, or that its stated range ends before this Kubernetes version or starts after it.
+  // The label a cell shows, as shown() in scripts/generate.py: its level, unless the index says that upstream states this
+  // Kubernetes version only from a patch release on, that a minimum is all it gave, or that its stated range ends before
+  // this Kubernetes version or starts after it.
   function shownLabel(cell) {
+    if (cell.stated_from_patch) {
+      return "stated from";
+    }
     if (cell.stated_max || cell.stated_min) {
-      return cell.stated_max ? "above stated range" : "below stated range";
+      return cell.stated_max ? "above range" : "below range";
     }
     return cell.minimum ? "minimum only" : cell.level;
   }
@@ -198,9 +203,12 @@
     return (cell.tested || []).filter(function (v) { return v !== minor; });
   }
 
-  // What a cell shows next to its label, as shown() in scripts/generate.py: the end of the stated range, the minimum if
-  // that is all upstream gave, or the tested versions.
+  // What a cell shows next to its label, as shown() in scripts/generate.py: that patch release, the end of the stated
+  // range, the minimum if that is all upstream gave, or the tested versions.
   function shownDetail(cell, minor) {
+    if (cell.stated_from_patch) {
+      return cell.stated_from_patch;
+    }
     if (cell.stated_max || cell.stated_min) {
       return cell.stated_max ? "(up to " + cell.stated_max + ")" : "(from " + cell.stated_min + ")";
     }
@@ -210,14 +218,19 @@
   // What a label that is easy to misread does not mean, for the cell of the version the reader runs: the rest of a
   // sentence that starts with the label, or "" for the other labels.
   function caution(cell) {
+    if (cell.stated_from_patch) {
+      return " " + cell.stated_from_patch + " covers that patch release and later ones, and says nothing about earlier ones.";
+    }
     if (cell.stated_max || cell.stated_min) {
       return " does not mean unsupported. It means the range upstream states " +
         (cell.stated_max ? "ends at " + cell.stated_max : "starts at " + cell.stated_min) +
         "; the upstream source may say more.";
     }
-    return cell.level === "unknown" ?
-      " does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more." :
-      "";
+    if (cell.level !== "unknown") {
+      return "";
+    }
+    return " does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more." +
+      (cell.tested_max ? " The newest Kubernetes version it lists as tested is " + cell.tested_max + "." : "");
   }
 
   // What a result says when it has no version to offer, or "". That an older version gives a minimum is left out if the
@@ -260,7 +273,7 @@
   // ---- The page. ----
 
   // The CSS class of each label that is not its level's name, as LABEL_CLASSES in scripts/generate.py.
-  const LABEL_CLASSES = { "minimum only": "minimum", "above stated range": "outside", "below stated range": "outside" };
+  const LABEL_CLASSES = { "stated from": "from", "minimum only": "minimum", "above range": "outside", "below range": "outside" };
   const STORAGE_KEY = "k8s-m8s/upgrade-check";
   // Captured now: currentScript is only set while the script first runs. Paths are relative to this file,
   // javascripts/upgrade-check.js, so they work at any page address.

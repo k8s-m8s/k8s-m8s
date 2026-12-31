@@ -20,7 +20,7 @@ All URLs are under `https://docs.k8s-m8s.io/`. The files have no build timestamp
 Each tool's `matrix` lists its current versions, newest first. A row has:
 
 - the `version` or `version_range` of the entry in the tool's data file, and the `label` this site shows for it
-- one cell per Kubernetes minor in the window. Its `level` is `tested`, `unsupported`, `stated` or `unknown`, in that order of precedence (see [how to read this](how-to-read.md)). A `tested` cell also lists the Kubernetes versions upstream states it tested. A `stated` cell has a `minimum` if that is all upstream gave ("1.16 or later") and it did not name this Kubernetes version; this site shows it as "minimum only". An `unknown` cell has a `stated_max` if the range upstream stated ends before this Kubernetes version, or a `stated_min` if it starts after it; this site shows it as "above" or "below stated range". That is the end of upstream's range, not a claim that the tool does not work.
+- one cell per Kubernetes minor in the window. Its `level` is `tested`, `unsupported`, `stated` or `unknown`, in that order of precedence (see [how to read this](how-to-read.md)). A `tested` cell also lists the Kubernetes versions upstream states it tested. A `stated` cell has a `minimum` if that is all upstream gave ("1.16 or later") and it did not name this Kubernetes version; this site shows it as "minimum only". An `unknown` cell has a `stated_from_patch` if upstream states this Kubernetes version, but only from that patch release on; this site shows it as "stated from 1.14.6". It has a `stated_max` if what upstream stated ends before this Kubernetes version, or a `stated_min` if it starts after it; this site shows it as "above range" or "below range". That is the end of upstream's range, not a claim that the tool does not work. If upstream gives no range and only lists versions it tested, the cell has a `tested_max` where the newest of them is older than this Kubernetes version.
 - a `source_url`: the link to its upstream statement at the recorded commit, as on the tool's page
 
 The matrix is computed by the same code as this site's pages. It also covers versions that would read `unknown` on every minor, which the matrix page leaves out. The top-level `categories` lists each category's `name` and `title`, in the site's order.
@@ -41,7 +41,7 @@ The `v2` in each path is the version of this format. Within `v2`, changes are ad
 
 Validate against the schemas rather than assuming a fixed set of categories or fields.
 
-`v2` replaced `v1` in December 2026. `v1` is still published until at least 2027-06-30, at `data/v1/` with its schemas at `schema/v1/`. It is the same data, except that `kubernetes.window` and each matrix row's `kubernetes` list only the newest three minors, and that a cell has only its `level` and `tested`. To move to `v2`, change `v1` to `v2` in each URL, including `$schema`, and allow a fourth minor.
+`v2` replaced `v1` in December 2026. `v1` is still published until at least 2027-06-30, at `data/v1/` with its schemas at `schema/v1/`. It is the same data, except that `kubernetes.window` and each matrix row's `kubernetes` list only the newest three minors, that a cell has only its `level` and `tested`, and that a tool file has no `stated.from_patch`. To move to `v2`, change `v1` to `v2` in each URL, including `$schema`, and allow a fourth minor.
 
 ## License
 

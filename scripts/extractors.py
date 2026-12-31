@@ -1378,8 +1378,9 @@ def argo_workflows():
 @extractor("cluster-api")
 def cluster_api():
     """The core provider's support matrix (rows: Kubernetes minors, columns: Cluster API
-    minors). Only plain ticks are recorded: "(only workload)" cells and cells that apply
-    from a given patch release on ("✓ >= v1.13.1") are left out (see the tool's notes)."""
+    minors). Plain ticks are the range. A tick that applies from a given patch release on
+    ("✓ >= v1.13.1") is recorded with that patch release. "(only workload)" cells are left
+    out (see the tool's notes)."""
     repo, path = "kubernetes-sigs/cluster-api", "docs/book/src/reference/versions.md"
     sha = commit_sha(repo)
     text = read(repo, sha, path)
@@ -1395,24 +1396,32 @@ def cluster_api():
         version = re.fullmatch(r"v(\d+\.\d+)(, _Maintenance Mode_)?", cell)
         need(version, f"unexpected column '{cell}'")
         versions.append(version.group(1))
-    supported = {v: [] for v in versions}
+    supported, from_patch = {v: [] for v in versions}, {v: {} for v in versions}
     for row in rows[2:]:
         minor = re.fullmatch(r"Kubernetes v(1\.\d+)", row[0])
         need(minor and len(row) == len(versions) + 1, f"unexpected row {row[:2]}")
         for version, cell in zip(versions, row[1:]):
-            need(re.fullmatch(r"|✓|✓ \(only workload\)|✓ >= v\d+\.\d+\.\d+", cell), f"unexpected cell '{cell}'")
+            condition = re.fullmatch(r"✓ >= v((\d+\.\d+)\.\d+)", cell)
+            need(condition or cell in ("", "✓", "✓ (only workload)"), f"unexpected cell '{cell}'")
             if cell == "✓":
                 supported[version].append(minor.group(1))
+            elif condition:
+                need(condition.group(2) == version, f"'{cell}' names a patch release of another version than {version}")
+                from_patch[version][minor.group(1)] = condition.group(1)
     commit = file_commit(repo, sha, path)
     releases = []
     for version, minors_ in supported.items():
         if not minors_:
+            need(not from_patch[version], f"{version} is supported only from a patch release on")
             continue
         minors_ = sorted(minors_, key=version_key)
         need(contiguous(minors_), f"supported versions for {version} are not one range")
+        need(all(version_key(m) > version_key(minors_[-1]) for m in from_patch[version]),
+             f"a patch release of {version} adds a Kubernetes version that is not newer than its range")
+        conditions = {"from_patch": from_patch[version]} if from_patch[version] else {}
         releases.append({
             "version": version,
-            "stated": {"min": minors_[0], "max": minors_[-1], "wording": wording},
+            "stated": {"min": minors_[0], "max": minors_[-1], **conditions, "wording": wording},
             "source": f"https://github.com/{repo}/blob/main/{path}#core-provider-cluster-api-controller",
             "source_commit": commit,
         })

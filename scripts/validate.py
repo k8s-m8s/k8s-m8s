@@ -19,9 +19,11 @@ from common import (
     KUBERNETES_FILE,
     KUBERNETES_SCHEMA_FILE,
     SCHEMA_FILE,
+    is_patch,
     is_unsupported,
     load_yaml,
     minor_of,
+    patch_conditions,
     release_label,
     tool_files,
     version_key,
@@ -80,6 +82,18 @@ def wording_problem(wording):
     if any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") for char in wording):
         return "contains a control or invisible character"
     return None
+
+
+def condition_problems(release):
+    """What is wrong with the Kubernetes minors an entry states only from a patch release on."""
+    stated = release.get("stated") or {}
+    conditions = patch_conditions(stated)
+    if conditions and ("version" not in release or is_patch(release)):
+        return ["stated.from_patch names patch releases of a version such as 1.14, so only such an entry can have it"]
+    problems = [f"stated.from_patch: {patch} is not a patch release of {release['version']}"
+                for _, patch in conditions if minor_of(patch) != release["version"]]
+    return problems + [f"stated.from_patch: {minor} is not newer than the range, which covers every patch release"
+                       for minor, _ in conditions if stated["max"] == "latest" or version_key(minor) <= version_key(stated["max"])]
 
 
 def band_bounds(release):
@@ -161,6 +175,7 @@ def check_tool(path, validator, strict):
         if stated and "min" in stated and stated["max"] != "latest":
             if version_key(stated["min"]) > version_key(stated["max"]):
                 errors.append(f"{label}: stated.min is newer than stated.max")
+        errors += [f"{label}: {problem}" for problem in condition_problems(release)]
         problem = wording_problem(stated["wording"]) if stated else None
         if problem:
             errors.append(f"{label}: stated.wording {problem}")

@@ -196,6 +196,7 @@ class ClaimGateTest(unittest.TestCase):
         base = [entry("1.3", ["1.33"], stated=stated), *releases(2)]
         for case, fn in (
             ("a new entry with several levels", lambda r: r.append(entry("1.4", ["1.36"], stated=stated, unsupported=["1.30"]))),
+            ("a patch release that adds a Kubernetes version", lambda r: r[0].update(stated={**stated, "from_patch": {"1.37": "1.3.4"}})),
             ("other versions and wording", lambda r: r[0].update(tested=["1.34", "1.35"], stated={**stated, "max": "1.37", "wording": "expected"})),
             ("a level upstream no longer states", lambda r: r[0].pop("tested")),
             ("one in a row read from history", lambda r: (r[0].pop("stated"), r[0].update(delisted="2026-11-20"))),

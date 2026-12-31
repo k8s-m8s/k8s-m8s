@@ -30,11 +30,12 @@ function result(name, label, minor) {
 }
 
 // The first row, in the index's order, whose cell on minor has this label: worked out here independently. The label is
-// the level, except that a stated cell with a minimum is "minimum only".
+// the level, except that a stated cell with a minimum is "minimum only", and that a claim which starts at a patch release
+// counts as stated.
 function firstWith(t, minor, label) {
   for (const row of t.matrix) {
     const cell = row.kubernetes[minor];
-    if ((cell.minimum ? "minimum only" : cell.level) === label) {
+    if ((cell.minimum ? "minimum only" : cell.stated_from_patch ? "stated" : cell.level) === label) {
       return row;
     }
   }
@@ -184,6 +185,18 @@ test("an older version is not offered for a minimum only, whatever the newer one
   assert.equal(core.nothingOffered(result("zeta"), "1.37"), "No current version of ant proxy has a tested or stated claim for 1.37.");
 });
 
+test("a claim that starts at a patch release is offered, named with that release, and counted apart", () => {
+  const cell = { level: "unknown", stated_from_patch: "2.0.1" };
+  const r = madeUp(cell, { level: "stated" });
+  assert.equal(r.newestStated.label, "2.0");
+  assert.equal(core.shownLabel(cell) + " " + core.shownDetail(cell, "1.37"), "stated from 2.0.1");
+  assert.equal(core.caution(cell), " 2.0.1 covers that patch release and later ones, and says nothing about earlier ones.");
+  assert.equal(core.nothingOffered(r, "1.37"), "");
+  const chosen = [cell, { level: "stated" }, { level: "unknown" }].map((c) => ({ label: "2.0", cell: c, missing: false }));
+  assert.equal(core.summaryText(core.summarize(chosen), "1.37"),
+    "At the versions you run, on Kubernetes 1.37: 1 stated, 1 stated from a given patch release, 1 unknown.");
+});
+
 test("versions that need a newer Kubernetes don't stand in the way of an older one's minimum", () => {
   const r = madeUp({ level: "unknown", stated_min: "1.39" }, { level: "unknown", stated_min: "1.38" },
     { level: "stated", minimum: "1.36" }, { level: "stated", minimum: "1.35" });
@@ -212,10 +225,10 @@ test("a cell shows its tested versions, or the minimum if that is all upstream g
 
 test("a cell has its level's label, unless a minimum or the end of a range is all upstream gave", () => {
   const above = tool("omega").matrix[0].kubernetes["1.37"];
-  assert.equal(core.shownLabel(above), "above stated range");
+  assert.equal(core.shownLabel(above), "above range");
   assert.equal(core.shownDetail(above, "1.37"), "(up to 1.36)");
   const below = { level: "unknown", stated_min: "1.38" };
-  assert.equal(core.shownLabel(below), "below stated range");
+  assert.equal(core.shownLabel(below), "below range");
   assert.equal(core.shownDetail(below, "1.37"), "(from 1.38)");
   for (const cell of tool("alpha").matrix.map((row) => row.kubernetes["1.37"])) {
     assert.equal(core.shownLabel(cell), cell.level);
@@ -231,6 +244,8 @@ test("a label that is easy to misread comes with what it does not mean", () => {
     " does not mean unsupported. It means the range upstream states starts at 1.38; the upstream source may say more.");
   assert.equal(core.caution({ level: "unknown" }), " does not mean incompatible. It means no claim is recorded for " +
     "this combination; the upstream source may say more.");
+  assert.equal(core.caution({ level: "unknown", tested_max: "1.36" }), " does not mean incompatible. It means no claim is " +
+    "recorded for this combination; the upstream source may say more. The newest Kubernetes version it lists as tested is 1.36.");
   for (const cell of [{ level: "tested", tested: ["1.37"] }, { level: "stated" }, { level: "stated", minimum: "1.16" },
     { level: "unsupported" }]) {
     assert.equal(core.caution(cell), "");
@@ -262,12 +277,12 @@ test("the summary is plain counts per label, in the key's order", () => {
   assert.deepEqual(summary.counts, [
     { label: "tested", count: 1 },
     { label: "unsupported", count: 1 },
-    { label: "above stated range", count: 2 },
+    { label: "above range", count: 2 },
     { label: "unknown", count: 1 },
   ]);
   assert.equal(summary.unchosen, 1);
   assert.equal(core.summaryText(summary, "1.37"), "At the versions you run, on Kubernetes 1.37: 1 tested, " +
-    "1 unsupported, 2 above stated range, 1 unknown. 1 tool has no version chosen.");
+    "1 unsupported, 2 above range, 1 unknown. 1 tool has no version chosen.");
 });
 
 test("the summary with no version chosen, and with versions from the link that are gone", () => {
@@ -293,7 +308,7 @@ test("built index: every level shown is the index's own cell object", (t) => {
   checkLookups(built);
   const cells = built.tools.flatMap((x) => x.matrix.flatMap((row) => Object.values(row.kubernetes)));
   assert.ok(cells.filter((c) => c.minimum).every((c) => c.level === "stated"));
-  assert.ok(cells.filter((c) => c.stated_max || c.stated_min).every((c) => c.level === "unknown"));
+  assert.ok(cells.filter((c) => c.stated_from_patch || c.stated_max || c.stated_min).every((c) => c.level === "unknown"));
   assert.ok(cells.every((c) => core.LABELS.includes(core.shownLabel(c))));
   const listed = core.groupTools(built).flatMap((g) => g.tools.map((x) => x.name));
   assert.deepEqual([...listed].sort(), built.tools.map((x) => x.name).sort());

@@ -32,16 +32,18 @@ from collections import Counter
 
 import changes
 from common import (
-    CONDITIONAL_RANGES,
     KUBERNETES_FILE,
     ROOT,
     SCHEMA_FILE,
     cell,
     format_range,
+    format_stated,
+    from_patch,
     load_window,
     load_yaml,
     md,
     minimum_only,
+    newest_tested,
     outside_range,
     release_key,
     replaced,
@@ -88,9 +90,9 @@ CATEGORY_TITLES = {
 }
 
 
-OUTSIDE = "above / below stated range"  # both labels in one line of the key
+OUTSIDE = "above / below range"  # both labels in one line of the key
 # The CSS class of each label that is not its level's name (docs/stylesheets/extra.css).
-LABEL_CLASSES = {"minimum only": "minimum", "above stated range": "outside", "below stated range": "outside",
+LABEL_CLASSES = {"stated from": "from", "minimum only": "minimum", "above range": "outside", "below range": "outside",
                  OUTSIDE: "outside"}
 
 
@@ -99,7 +101,7 @@ def badge(label):
     return f'<span class="k8s-level k8s-{LABEL_CLASSES.get(label, label)}">{label}</span>'
 
 
-def cell_data(tool, release, minor, window):
+def cell_data(release, minor, window):
     """One cell, as index.json publishes it. The pages show the same thing (format_cell), so the two can't disagree."""
     level, detail = cell(release, minor, window)
     data = {"level": level}
@@ -107,20 +109,28 @@ def cell_data(tool, release, minor, window):
         data["tested"] = detail.split(", ")
     if minimum := minimum_only(release, minor, window):
         data["minimum"] = minimum
-    if tool["name"] not in CONDITIONAL_RANGES:
-        data.update(outside_range(release, minor, window))
-    return data
+    if patch := from_patch(release, minor, window):
+        data["stated_from_patch"] = patch
+    if tested := newest_tested(release, minor, window):
+        data["tested_max"] = tested
+    return {**data, **outside_range(release, minor, window)}
 
 
 def shown(data, minor):
-    """What a cell says: its label, and what goes next to it. The label is the level, unless a minimum is all upstream
-    gave, or its stated range ends before this minor or starts after it. Next to it go that minimum, the end of that
-    range, or the patch versions upstream tested. A bare minor is left out, because it only repeats the column's
-    Kubernetes version. shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same."""
+    """What a cell says: its label, and what goes next to it. The label is the level, unless upstream states this minor
+    only from a patch release on, a minimum is all it gave, or its stated range ends before this minor or starts after
+    it. Next to it go that patch release, that minimum, the end of that range, or the patch versions upstream tested. A
+    bare minor is left out, because it only repeats the column's Kubernetes version. So is tested_max, because a
+    table's row shows the tested cells themselves.
+
+    shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same. That page shows one cell at a time, so
+    it puts tested_max in a sentence."""
+    if "stated_from_patch" in data:
+        return "stated from", data["stated_from_patch"]
     if "stated_max" in data:
-        return "above stated range", f"(up to {data['stated_max']})"
+        return "above range", f"(up to {data['stated_max']})"
     if "stated_min" in data:
-        return "below stated range", f"(from {data['stated_min']})"
+        return "below range", f"(from {data['stated_min']})"
     if "minimum" in data:
         return "minimum only", f"{data['minimum']}+"
     return data["level"], ", ".join(v for v in data.get("tested", []) if v != minor)
@@ -161,8 +171,8 @@ def history_table(releases, date_title):
 
 
 def in_window(releases, window):
-    """Releases with at least one upstream claim covering the window."""
-    return [r for r in releases if any(cell(r, m, window)[0] != "unknown" for m in window)]
+    """Releases with at least one upstream claim covering the window, even if only from a patch release on."""
+    return [r for r in releases if any(cell(r, m, window)[0] != "unknown" or from_patch(r, m, window) for m in window)]
 
 
 def table_rows(tool, releases, window, merge):
@@ -173,7 +183,7 @@ def table_rows(tool, releases, window, merge):
     order = [version_cell(r) for r in current(tool["releases"])]
     rows = []
     for release in releases:
-        cells = [format_cell(cell_data(tool, release, minor, window), minor) for minor in window]
+        cells = [format_cell(cell_data(release, minor, window), minor) for minor in window]
         if merge and rows:
             above, above_cells = rows[-1]
             neighbours = order.index(version_cell(release)) == order.index(version_cell(above[-1])) + 1
@@ -225,7 +235,7 @@ def stated_cell(release):
     stated = release.get("stated")
     if not stated:
         return "none stated"
-    return f"{format_range(stated)}<br><span class=\"k8s-wording\">\"{md(stated['wording'])}\"</span>"
+    return "<br>".join([*format_stated(stated), f"<span class=\"k8s-wording\">\"{md(stated['wording'])}\"</span>"])
 
 
 def date_cell(date):
@@ -495,7 +505,7 @@ def matrix_rows(tool, window, version=DATA_VERSION):
     the link to its upstream statement that the tool page shows. LEGACY_VERSION has only what v1 started with."""
     rows = []
     for release in current(tool["releases"]):
-        cells = {minor: cell_data(tool, release, minor, window) for minor in window}
+        cells = {minor: cell_data(release, minor, window) for minor in window}
         if version == LEGACY_VERSION:
             cells = {minor: {k: v for k, v in data.items() if k in ("level", "tested")} for minor, data in cells.items()}
         key = {"version": release["version"]} if "version" in release else {"version_range": dict(release["version_range"])}
@@ -529,12 +539,20 @@ def index_data(tools, window, version=DATA_VERSION):
     }
 
 
+def legacy_tool(tool):
+    """A tool file as v1's frozen schema allows it: without the minors stated only from a patch release on."""
+    def plain(release):
+        stated = {k: v for k, v in release["stated"].items() if k != "from_patch"}
+        return {**release, "stated": stated}
+    return {**tool, "releases": [plain(r) if "stated" in r else r for r in tool["releases"]]}
+
+
 def write_data(tools, window, kubernetes, out):
     """Write the data as JSON under out/<DATA_VERSION>/ and out/<LEGACY_VERSION>/, replacing whatever was there.
 
     Each tool file and kubernetes.json are the YAML files converted one to one (load_yaml keeps dates as strings),
     so they validate against the published schemas. LEGACY_VERSION has the same files, except that its window, in
-    kubernetes.json and index.json, is the newest LEGACY_WINDOW minors.
+    kubernetes.json and index.json, is the newest LEGACY_WINDOW minors, and for what legacy_tool leaves out.
     """
     if out.exists():
         shutil.rmtree(out)
@@ -542,7 +560,8 @@ def write_data(tools, window, kubernetes, out):
         base = out / version
         (base / "tools").mkdir(parents=True)
         for tool in tools:
-            (base / "tools" / f"{tool['name']}.json").write_text(json_text(tool), encoding="utf-8")
+            published = tool if version == DATA_VERSION else legacy_tool(tool)
+            (base / "tools" / f"{tool['name']}.json").write_text(json_text(published), encoding="utf-8")
         listed = kubernetes if version == DATA_VERSION else {**kubernetes, "window": kubernetes["window"][:LEGACY_WINDOW]}
         (base / "kubernetes.json").write_text(json_text(listed), encoding="utf-8")
         (base / "index.json").write_text(json_text(index_data(tools, minors, version)), encoding="utf-8")
