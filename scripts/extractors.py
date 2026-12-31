@@ -1487,9 +1487,22 @@ def node_feature_discovery():
     return releases
 
 
+def gpu_operator_footnote(lines, mark, version):
+    """The text of the footnote that a mark such as |fn4|_ links to: ".. _fn4: #k8s-version" names
+    its place, and the text runs from ".. _k8s-version:" to the next directive."""
+    links = [link.group(1) for line in lines if (link := re.fullmatch(rf"\.\. _{mark}: #(\S+)", line.strip()))]
+    places = [i for i, line in enumerate(lines) if line.strip() in [f".. _{link}:" for link in links]]
+    need(len(links) == 1 and len(places) == 1, f"footnote {mark} not found for {version}")
+    after = [line.strip() for line in lines[places[0] + 1:]]
+    end = next((i for i, line in enumerate(after) if line.startswith("..")), len(after))
+    return " ".join(line for line in after[:end] if line)
+
+
 def gpu_operator_kubernetes(text, version):
-    """The Kubernetes column of the platform support page's operating system table: one range,
-    the same on every operating system row that has one."""
+    """The Kubernetes column of the platform support page's operating system table, as a stated range:
+    one range, the same on every operating system row that has one. A footnote on the column may say
+    that the newest version was added in a patch release ("Kubernetes v1.35 support was added in
+    v25.10.1 and later."). The range then ends before it, because it covers every patch release."""
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines)
                   if line.strip() == "Supported Operating Systems and Kubernetes Platforms"), None)
@@ -1497,8 +1510,6 @@ def gpu_operator_kubernetes(text, version):
     header = next((i for i in range(start, len(lines)) if re.match(r"\s*- Kubernetes\b", lines[i])), None)
     need(header is not None and "The GPU Operator has been validated" in "\n".join(lines[start:header]),
          f"the validated sentence or the Kubernetes column changed for {version}")
-    need(lines[header].strip() == "- Kubernetes |fn1|_",
-         f"the Kubernetes column carries a footnote other than the general one for {version}")
     first = next(i for i in range(header, start, -1) if re.match(r"\s*\* - ", lines[i]))
     indent = lines[first].index("*")
     rows = []
@@ -1511,11 +1522,21 @@ def gpu_operator_kubernetes(text, version):
             rows[-1].append(line[indent + 3:].strip())
         elif line.strip() and rows:
             rows[-1][-1] = (rows[-1][-1] + " " + line.strip()).strip()
+    column = re.fullmatch(r"Kubernetes \|fn1\|_(?:, \|(\w+)\|_)?", "".join(rows[0][1:2]))
+    need(column, f"the Kubernetes column or its footnotes changed for {version}")
     ranges = {row[1] for row in rows[1:] if len(row) > 1 and row[1]}
     need(len(ranges) == 1, f"operating systems give different Kubernetes ranges for {version}: {sorted(ranges)}")
     span = re.fullmatch(r"(1\.\d+)---(1\.\d+)", ranges.pop())
     need(span, f"unexpected Kubernetes range for {version}")
-    return span.groups()
+    low, high = span.groups()
+    if not column.group(1):  # only the general footnote, on Kubernetes' own support period
+        return {"min": low, "max": high}
+    added = re.fullmatch(r":sup:`\d+` Kubernetes v(1\.\d+) support was added in v((\d+\.\d+)\.[1-9]\d*) and later\.",
+                         gpu_operator_footnote(lines, column.group(1), version))
+    listed = minor_range(low, high)
+    need(added and added.group(1) == high and added.group(3) == version and len(listed) > 1,
+         f"unexpected footnote on the Kubernetes column for {version}")
+    return {"min": low, "max": listed[-2], "from_patch": {high: added.group(2)}}
 
 
 @extractor("gpu-operator")
@@ -1523,12 +1544,12 @@ def gpu_operator():
     """The Kubernetes column of the platform support page in NVIDIA's documentation repository, which
     says the operator "has been validated" with these operating systems and Kubernetes versions. The
     main branch documents the version its repo.toml names; release-X.Y branches document X.Y, from
-    26.3 on. A version is read once its .0 release is tagged in NVIDIA/gpu-operator."""
+    25.10 on. A version is read once its .0 release is tagged in NVIDIA/gpu-operator."""
     repo, path, code = "NVIDIA/cloud-native-docs", "gpu-operator/platform-support.rst", "NVIDIA/gpu-operator"
     sources = {}
     for branch in paged(f"repos/{repo}/branches"):
         match = re.fullmatch(r"release-(\d+\.\d+)", branch["name"])
-        if match and version_key(match.group(1)) >= version_key("26.3"):
+        if match and version_key(match.group(1)) >= version_key("25.10"):
             sources[match.group(1)] = (branch["name"], branch["commit"]["sha"])
     sha = commit_sha(repo)
     current = re.search(r'^project = "gpu-operator"\n(?:(?!project = ).*\n)*?version = "(\d+\.\d+)"',
@@ -1539,10 +1560,10 @@ def gpu_operator():
     for version, (branch, ref) in sorted(sources.items(), key=lambda item: version_key(item[0]), reverse=True):
         if not has_tag(code, f"v{version}.0"):
             continue  # documents a release not out yet
-        low, high = gpu_operator_kubernetes(read(repo, ref, path), version)
+        stated = gpu_operator_kubernetes(read(repo, ref, path), version)
         releases.append({
             "version": version,
-            "stated": {"min": low, "max": high, "wording": "validated"},
+            "stated": {**stated, "wording": "validated"},
             "source": f"https://github.com/{repo}/blob/{branch}/{path}",
             "source_commit": file_commit(repo, ref, path),
         })
