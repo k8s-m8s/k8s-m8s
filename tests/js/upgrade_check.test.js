@@ -189,8 +189,8 @@ test("a claim that starts at a patch release is offered, named with that release
   const cell = { level: "unknown", stated_from_patch: "2.0.1" };
   const r = madeUp(cell, { level: "stated" });
   assert.equal(r.newestStated.label, "2.0");
-  assert.equal(core.shownLabel(cell) + " " + core.shownDetail(cell, "1.37"), "stated from 2.0.1");
-  assert.equal(core.caution(cell), " 2.0.1 covers that patch release and later ones, and says nothing about earlier ones.");
+  assert.equal(core.shownLabel(cell) + " " + core.shownDetail(cell, "1.37"), "stated from patch 2.0.1");
+  assert.equal(core.caution(cell), " patch 2.0.1 covers that release and later ones, and says nothing about earlier ones.");
   assert.equal(core.nothingOffered(r, "1.37"), "");
   const chosen = [cell, { level: "stated" }, { level: "unknown" }].map((c) => ({ label: "2.0", cell: c, missing: false }));
   assert.equal(core.summaryText(core.summarize(chosen), "1.37"),

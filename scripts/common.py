@@ -91,8 +91,8 @@ def patch_conditions(stated):
 
 
 def format_stated(stated):
-    """A stated range with its patch conditions, as a list: ["1.33 to 1.36", "from 1.14.1 also 1.37"]."""
-    return [format_range(stated), *(f"from {patch} also {minor}" for minor, patch in patch_conditions(stated))]
+    """A stated range with its patch conditions, as a list: ["1.33 to 1.36", "from patch 1.14.1 also 1.37"]."""
+    return [format_range(stated), *(f"from patch {patch} also {minor}" for minor, patch in patch_conditions(stated))]
 
 
 def release_label(release):

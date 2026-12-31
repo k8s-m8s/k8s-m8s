@@ -207,7 +207,7 @@
   // range, the minimum if that is all upstream gave, or the tested versions.
   function shownDetail(cell, minor) {
     if (cell.stated_from_patch) {
-      return cell.stated_from_patch;
+      return "patch " + cell.stated_from_patch;
     }
     if (cell.stated_max || cell.stated_min) {
       return cell.stated_max ? "(up to " + cell.stated_max + ")" : "(from " + cell.stated_min + ")";
@@ -219,7 +219,7 @@
   // sentence that starts with the label, or "" for the other labels.
   function caution(cell) {
     if (cell.stated_from_patch) {
-      return " " + cell.stated_from_patch + " covers that patch release and later ones, and says nothing about earlier ones.";
+      return " patch " + cell.stated_from_patch + " covers that release and later ones, and says nothing about earlier ones.";
     }
     if (cell.stated_max || cell.stated_min) {
       return " does not mean unsupported. It means the range upstream states " +
