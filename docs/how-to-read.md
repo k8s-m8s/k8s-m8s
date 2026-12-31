@@ -19,7 +19,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 ## What this means in practice
 
 - **tested** is the strongest evidence available from upstream, but the patch version they tested may not be yours.
-- **stated** is a claim, not a test result. Treat these combinations as likely to work but unverified, and test them yourself.
+- **stated** is a claim, not a test result. Treat these combinations as likely to work but unverified, and test them yourself. For a release line such as 1.19, the maintainers may have added a Kubernetes version in a later patch release, so use the newest one.
 - **minimum only** says the least. The statement may be older than the Kubernetes version, and some projects publish it alongside a much shorter tested list. The [upgrade check](upgrade-check.md) offers such a version only if it is the tool's newest, apart from ones that need a newer Kubernetes version.
 - **above range** does not mean unsupported. It means the range upstream states ends at the version shown; the upstream source may say more. Often a newer version of the tool covers the newer Kubernetes version. **below range** is the same at the other end of the range.
 - **unknown** does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more.

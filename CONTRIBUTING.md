@@ -15,7 +15,7 @@ Contributions based on inference, personal testing or third-party compilations c
 1. **Official upstream sources only**: the tool's own repository, documentation or release notes. Never blogs, vendors, forums or other compilations. Validation enforces this: every `source` must sit under the tool's `repo` or one of its `official_sources`.
 2. **Four claim levels**, derived from the data:
    - `tested`: upstream says it tested this tool version on this Kubernetes version. Keep exact patch versions; if upstream names only the minor, record the minor and never invent a patch.
-   - `stated`: upstream says it is supported or expected to work, without saying it was tested. Record the range with upstream's own `wording`. The range covers every patch release of the tool version, so a Kubernetes version that upstream states only from a given patch release on goes under `from_patch`, not in the range.
+   - `stated`: upstream says it is supported or expected to work, without saying it was tested. Record the range with upstream's own `wording`. The range is what upstream states for the tool version. For a release line, it doesn't say which patch release support starts from. A Kubernetes version that the entry's source states only from a given patch release on goes under `from_patch`, not in the range.
    - `unsupported`: upstream explicitly says it does not work or is not supported. Record single minors or ranges.
    - `unknown`: upstream says nothing covering the combination. This is the default; no field is needed.
 3. **Never infer, extend or backfill.** Not from client-go versions, CI configuration, release dates, or "it probably works". If upstream is silent or ambiguous, leave it unknown and say so in the pull request.

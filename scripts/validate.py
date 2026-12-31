@@ -92,7 +92,8 @@ def condition_problems(release):
         return ["stated.from_patch names patch releases of a version such as 1.14, so only such an entry can have it"]
     problems = [f"stated.from_patch: {patch} is not a patch release of {release['version']}"
                 for _, patch in conditions if minor_of(patch) != release["version"]]
-    return problems + [f"stated.from_patch: {minor} is not newer than the range, which covers every patch release"
+    return problems + [f"stated.from_patch: {minor} is not newer than the range, which can't hold a version stated for "
+                       "only part of the release line"
                        for minor, _ in conditions if stated["max"] == "latest" or version_key(minor) <= version_key(stated["max"])]
 
 

@@ -147,7 +147,7 @@
           "$ref": "#/$defs/minor"
         },
         "stated_from_patch": {
-          "description": "On an unknown cell: the patch release of this version from which on upstream states this minor. The level stays unknown, because the row stands for every patch release. Optional: added within v2.",
+          "description": "On an unknown cell: the patch release of this version from which on upstream states this minor. The level stays unknown, because upstream states this minor for only part of the release line. Optional: added within v2.",
           "$ref": "#/$defs/patch"
         },
         "stated_max": {
