@@ -25,7 +25,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/hashicorp/web-unified-docs/blob/main/content/consul/global/partials/tables/compatibility/k8s/version.mdx
     source_commit: ed90fd9d93cf53d16e7b500b113e4ae74a3861a9
-    verified: 2026-12-30
+    verified: 2026-12-31
   - version: "2.0"
     stated:
       min: "1.30"
@@ -33,7 +33,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/hashicorp/web-unified-docs/blob/main/content/consul/global/partials/tables/compatibility/k8s/version.mdx
     source_commit: ed90fd9d93cf53d16e7b500b113e4ae74a3861a9
-    verified: 2026-12-30
+    verified: 2026-12-31
   - version: "1.9"
     stated:
       min: "1.30"
@@ -41,7 +41,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/hashicorp/web-unified-docs/blob/main/content/consul/global/partials/tables/compatibility/k8s/version.mdx
     source_commit: ed90fd9d93cf53d16e7b500b113e4ae74a3861a9
-    verified: 2026-12-30
+    verified: 2026-12-31
   - version: "1.8"
     stated:
       min: "1.30"
@@ -49,7 +49,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/hashicorp/web-unified-docs/blob/main/content/consul/global/partials/tables/compatibility/k8s/version.mdx
     source_commit: ed90fd9d93cf53d16e7b500b113e4ae74a3861a9
-    verified: 2026-12-30
+    verified: 2026-12-31
   - version: "1.3"
     stated:
       min: "1.25"
@@ -57,7 +57,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/hashicorp/web-unified-docs/blob/main/content/consul/global/partials/tables/compatibility/k8s/version.mdx
     source_commit: ed90fd9d93cf53d16e7b500b113e4ae74a3861a9
-    verified: 2026-12-30
+    verified: 2026-12-31
   - version: "1.7"
     stated:
       min: "1.30"
