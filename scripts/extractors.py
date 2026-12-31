@@ -1502,7 +1502,8 @@ def gpu_operator_kubernetes(text, version):
     """The Kubernetes column of the platform support page's operating system table, as a stated range:
     one range, the same on every operating system row that has one. A footnote on the column may say
     that the newest version was added in a patch release ("Kubernetes v1.35 support was added in
-    v25.10.1 and later."). The range then ends before it, because it covers every patch release."""
+    v25.10.1 and later."). The range then ends before it, because the page states it for only part of
+    the release line."""
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines)
                   if line.strip() == "Supported Operating Systems and Kubernetes Platforms"), None)

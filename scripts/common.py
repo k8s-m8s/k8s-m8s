@@ -86,7 +86,8 @@ def format_range(rng):
 
 def patch_conditions(stated):
     """[(Kubernetes minor, patch release)] for the minors upstream states only from a patch release of the entry's
-    version on, oldest minor first. They are not in the range, which covers every patch release."""
+    version on, oldest minor first. They are not in the range, because upstream states them for only part of the
+    release line."""
     return sorted(stated.get("from_patch", {}).items(), key=lambda item: version_key(item[0]))
 
 
@@ -271,7 +272,7 @@ def minimum_only(release, minor, window):
 
 def from_patch(release, minor, window):
     """The patch release from which on upstream states an unknown cell's minor: "1.14.6" for "✓ >= v1.14.6". None for
-    any other cell. The level stays unknown, because the entry stands for every patch release of its version."""
+    any other cell. The level stays unknown, because upstream states the minor for only part of the release line."""
     if cell(release, minor, window)[0] != "unknown":
         return None
     return dict(patch_conditions(release.get("stated", {}))).get(minor)

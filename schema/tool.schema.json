@@ -129,7 +129,7 @@
               "pattern": "^([0-9]+\\.[0-9]+|latest)$"
             },
             "from_patch": {
-              "description": "Newer Kubernetes minors that upstream states only from a given patch release of this version on, each with that patch release. Not part of the range, which covers every patch release. Optional: added within v2.",
+              "description": "Newer Kubernetes minors that upstream states only from a given patch release of this version on, each with that patch release. Not part of the range, because upstream states them for only part of the release line. Optional: added within v2.",
               "type": "object",
               "minProperties": 1,
               "propertyNames": { "$ref": "#/$defs/minor" },

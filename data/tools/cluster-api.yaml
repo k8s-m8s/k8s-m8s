@@ -9,10 +9,10 @@ notes: >-
   bootstrap and control plane providers follow the same matrix. Plain ticks
   are recorded as the stated range. A tick that applies only from a given
   patch release on, such as "✓ >= v1.14.1", is recorded with that patch
-  release and is not part of the range, because the range covers every patch
-  release. Cells marked "only workload" (supported for workload clusters, not
-  the management cluster) are not recorded. The matrix covers only recent
-  Cluster API releases.
+  release and is not part of the range, because upstream states it for only
+  part of the release line. Cells marked "only workload" (supported for
+  workload clusters, not the management cluster) are not recorded. The
+  matrix covers only recent Cluster API releases.
 releases:
   - version: "1.15"
     stated:
