@@ -27,6 +27,8 @@ ALLOWED = {"actions/checkout", "actions/setup-python", "actions/upload-artifact"
            "github/codeql-action/init", "github/codeql-action/analyze"}
 # codeql.yml may also upload its results; it holds no secrets and runs no repository code
 PULL_REQUEST_PERMISSIONS = {"codeql.yml": {"contents": "read", "security-events": "write"}}
+# what a workflow's own token may write (rule 6)
+OWN_TOKEN_WRITES = {"codeql.yml": {"security-events"}, "pages.yml": {"pages", "id-token"}, "stale-data.yml": {"issues"}}
 # actions a job holding a token or secret may use (rule 4)
 ALLOWED_WITH_SECRETS = {"actions/checkout", "actions/setup-python", "actions/create-github-app-token",
                         "anthropics/claude-code-action", "actions/download-artifact"}
@@ -156,6 +158,18 @@ class WorkflowRulesTest(unittest.TestCase):
                 expected = PULL_REQUEST_PERMISSIONS.get(file, {"contents": "read"})
                 self.assertEqual(job.get("permissions"), expected, f"{file}:{name}")
             self.assertNotIn("pull_request_target", triggers(workflow), file)
+
+    def test_a_workflows_own_token_writes_only_what_rule_6_lists(self):
+        for file, _, name, job in every_job():
+            writes = {scope for scope, access in job.get("permissions", {}).items() if access != "read"}
+            self.assertLessEqual(writes, OWN_TOKEN_WRITES.get(file, set()), f"{file}:{name}")
+
+    def test_the_stale_data_alarm_does_not_depend_on_the_dispatch_scheduler(self):
+        workflow = load(ROOT / ".github/workflows/stale-data.yml")
+        self.assertEqual(triggers(workflow), {"schedule", "workflow_dispatch"})
+        ((name, job),) = workflow["jobs"].items()
+        self.assertFalse(holds_secrets(job), name)
+        self.assertEqual(job["permissions"], {"contents": "read", "issues": "write"})
 
     def test_codeql_skips_data_only_pull_requests_and_builds_nothing(self):
         workflow = load(ROOT / ".github/workflows/codeql.yml")

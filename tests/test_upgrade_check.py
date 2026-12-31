@@ -25,6 +25,7 @@ from generate import (  # noqa: E402
     current,
     index_data,
     level_key,
+    marked_date,
     matrix_page,
     nav_lines,
     shown,
@@ -164,6 +165,17 @@ class PageTest(unittest.TestCase):
         self.assertIn("stylesheets/upgrade-check.css", config["extra_css"])
         for path in ("javascripts/upgrade-check.js", "stylesheets/upgrade-check.css"):
             self.assertTrue((ROOT / "docs" / path).is_file(), path)
+
+    def test_its_last_checked_box_is_marked_as_on_the_other_pages(self):
+        """So that last-checked.js, which is loaded first, can make it a warning once the date is old."""
+        source = SCRIPT.read_text(encoding="utf-8")
+        marked = re.search(r"class='([^']+)' datetime=", marked_date("2026-12-01")).group(1)
+        self.assertIn('el("time", { class: "%s", datetime: date, text: date })' % marked, source)
+        self.assertIn("checkedBox(index.last_checked)", source)
+        self.assertRegex(source, r"mount\.replaceChildren\.apply\([\s\S]*window\.k8sLastChecked\.mark\(mount, Date\.now\(\)\)")
+        scripts = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["project"]["extra_javascript"]
+        self.assertLess(scripts.index("javascripts/last-checked.js"), scripts.index("javascripts/upgrade-check.js"))
+        self.assertIn("window.k8sLastChecked = { mark: mark };", (ROOT / "docs" / scripts[0]).read_text(encoding="utf-8"))
 
     def test_the_navigation_lists_it_after_the_matrix(self):
         lines = nav_lines([])

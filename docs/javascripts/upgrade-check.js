@@ -326,8 +326,17 @@
 
   // A box styled like the theme's admonitions (the matrix page's "Upstream last checked" box). No title if null.
   function admonition(kind, title, paragraphs) {
-    return el("div", { class: "admonition " + kind }, [title ? el("p", { class: "admonition-title", text: title }) : null]
+    return el("div", { class: "admonition " + kind }, [title ? el("p", { class: "admonition-title" }, title) : null]
       .concat(paragraphs.map(function (p) { return el("p", {}, p); })));
+  }
+
+  // The "Upstream last checked" box, with its date marked as on the other pages, so that last-checked.js can turn it
+  // into a warning.
+  function checkedBox(date) {
+    return admonition("info", ["Upstream last checked on ", el("time", { class: "k8s-checked", datetime: date, text: date })], [[
+      "Every current entry was compared with its upstream source on this date, unless a tool's result below " +
+      "says otherwise.",
+    ]]);
   }
 
   function boot() {
@@ -433,10 +442,7 @@
     const cards = el("div", { class: "k8s-upgrade-cards" });
 
     mount.replaceChildren.apply(mount, [
-      admonition("info", "Upstream last checked on " + index.last_checked, [[
-        "Every current entry was compared with its upstream source on this date, unless a tool's result below " +
-        "says otherwise.",
-      ]]),
+      checkedBox(index.last_checked),
     ].concat(notices.length ? [admonition("warning", null, notices)] : [], [
       target,
       picker,
@@ -451,6 +457,9 @@
           "linked upstream source and test before upgrading a cluster or a tool.",
       }),
     ]));
+    if (window.k8sLastChecked) {
+      window.k8sLastChecked.mark(mount, Date.now());
+    }
 
     function save() {
       const query = buildQuery(state, index);

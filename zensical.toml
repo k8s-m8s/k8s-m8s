@@ -89,8 +89,10 @@ extra_css = [
   "stylesheets/extra.css",
   "stylesheets/upgrade-check.css",
 ]
-# Builds the upgrade check page; does nothing on other pages.
+# last-checked.js warns about old data on every page that shows when it was checked. upgrade-check.js builds the upgrade
+# check page, and does nothing on other pages.
 extra_javascript = [
+  "javascripts/last-checked.js",
   "javascripts/upgrade-check.js",
 ]
 

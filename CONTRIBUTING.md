@@ -86,7 +86,7 @@ If the pull request is labelled `human-merge`, review it by hand:
 - Docs: state each fact on one page and link to it from the others. The home page and README only say what this is and where to go.
 - Do not add project logos or trademarks.
 - Python: standard library plus PyYAML and jsonschema only. Keep scripts small.
-- The site's JavaScript (`docs/javascripts/`): plain scripts with no dependencies and no build step. They read the published JSON and never work out a claim level. Test with `node --test tests/js/upgrade_check.test.js`.
+- The site's JavaScript (`docs/javascripts/`): plain scripts with no dependencies and no build step. They read the published JSON and never work out a claim level. Test with `node --test tests/js/*.test.js`.
 
 ## Scope
 

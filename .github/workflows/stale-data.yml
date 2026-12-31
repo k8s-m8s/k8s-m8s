@@ -1,0 +1,40 @@
+name: Notice a stopped daily check
+
+# The daily check (detect.yml) is started from outside GitHub, so nothing here
+# would notice if it stopped. Once a day this reads the date in the data, opens
+# an issue if it is more than three days old, and closes the issue once the
+# data is current again. On GitHub's own schedule, which can be hours late or
+# skip a day: good enough to notice, though not to start the check itself.
+# No secrets: the workflow's own token, which can only read the code and write
+# issues. See "The dispatch scheduler" in docs/maintainers/automation.md.
+
+on:
+  schedule:
+    - cron: "37 9 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stale-data
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Open an issue if the data is old, or close it once it is current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/stale_data.py

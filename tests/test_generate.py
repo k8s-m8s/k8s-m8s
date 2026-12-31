@@ -43,6 +43,7 @@ from generate import (  # noqa: E402
     index_data,
     last_checked,
     level_key,
+    marked_date,
     matrix_callout,
     matrix_page,
     matrix_table,
@@ -81,18 +82,18 @@ class LastCheckedTest(unittest.TestCase):
 class ToolPageTest(unittest.TestCase):
     def test_the_page_opens_with_the_date(self):
         page = tool_page(tool(), WINDOW, "2026-12-01")
-        self.assertIn('!!! info "Upstream last checked on 2026-12-01"', page)
+        self.assertIn(f'!!! info "Upstream last checked on {marked_date("2026-12-01")}"', page)
         self.assertLess(page.index("Upstream last checked"), page.index("Upstream repository"))
 
     def test_a_merged_claim_change_leaves_no_warning(self):
         page = tool_page(tool(dates=("2026-12-01", "2026-11-30")), WINDOW, "2026-12-01")
-        self.assertIn('!!! info "Upstream last checked on 2026-12-01"', page)
+        self.assertIn(f'!!! info "Upstream last checked on {marked_date("2026-12-01")}"', page)
         self.assertNotIn("warning", page)
 
     def test_a_tool_behind_the_rest_of_the_site_gets_a_warning(self):
         page = tool_page(tool(dates=("2026-11-28", "2026-11-28")), WINDOW, "2026-12-01")
         self.assertIn('!!! warning "Upstream last checked on 2026-11-28"', page)
-        self.assertIn("Most of the site was checked on 2026-12-01. Since 2026-11-28,", page)
+        self.assertIn(f"Most of the site was checked on {marked_date('2026-12-01')}. Since 2026-11-28,", page)
         self.assertIn("changed or could not be read", page)
         self.assertNotIn("waiting for review", page)  # it may have merged already; the page can't know
 
@@ -195,14 +196,14 @@ class SiteCheckedTest(unittest.TestCase):
 class MatrixCalloutTest(unittest.TestCase):
     def test_every_tool_on_the_same_date(self):
         callout = matrix_callout([tool("alpha"), tool("beta")])
-        self.assertEqual(callout, '!!! info "Upstream last checked on 2026-12-01"\n'
+        self.assertEqual(callout, f'!!! info "Upstream last checked on {marked_date("2026-12-01")}"\n'
                                   "    2 tools. Every current entry was compared with its upstream source on this date.\n")
 
     def test_a_claim_merged_on_a_day_without_bookkeeping_makes_no_tool_look_behind(self):
         # bookkeeping last merged on 11-30; one tool's claim change merged on 12-01
         tools = [tool("alpha", ("2026-11-30",)), tool("beta", ("2026-11-30",)), tool("gamma", ("2026-12-01", "2026-11-30"))]
         callout = matrix_callout(tools)
-        self.assertIn("Upstream last checked on 2026-11-30", callout)
+        self.assertIn(f"Upstream last checked on {marked_date('2026-11-30')}", callout)
         self.assertIn("on this date or later.", callout)
         self.assertNotIn("except", callout)
         self.assertNotIn("warning", tool_page(tools[0], WINDOW, site_checked(tools)))
@@ -221,6 +222,26 @@ class MatrixCalloutTest(unittest.TestCase):
         self.assertIn("For the other 4,", callout)
         self.assertNotIn("Old0", callout)
         self.assertEqual(callout.count("\n"), 2)  # still a title and one paragraph
+
+
+class MarkedDateTest(unittest.TestCase):
+    """docs/javascripts/last-checked.js warns about the marked date once it is old, whatever the box says."""
+
+    def marked(self, text):
+        return re.findall(r"<time class='k8s-checked' datetime='([^']*)'>\1</time>", text)
+
+    def test_each_page_marks_the_day_the_site_was_checked_once(self):
+        tools = [tool("alpha"), tool("beta"), tool("gamma", ("2026-11-20", "2026-11-20"))]
+        self.assertEqual(self.marked(matrix_page(tools, WINDOW)), ["2026-12-01"])
+        for one in tools:  # gamma is behind: marking its own date would say that the daily check stopped
+            self.assertEqual(self.marked(tool_page(one, WINDOW, site_checked(tools))), ["2026-12-01"], one["name"])
+
+    @unittest.skipUnless(importlib.util.find_spec("markdown"), "Markdown is not installed")
+    def test_the_mark_survives_in_a_boxs_title(self):
+        import markdown
+        box = markdown.markdown(matrix_callout([tool("alpha")]), extensions=["admonition"])
+        self.assertIn('<div class="admonition info">', box)
+        self.assertIn(f'<p class="admonition-title">Upstream last checked on {marked_date("2026-12-01")}</p>', box)
 
 
 HOSTILE = [
