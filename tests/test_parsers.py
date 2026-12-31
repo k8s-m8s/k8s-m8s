@@ -806,7 +806,7 @@ The following table defines the support matrix for the Cluster API core provider
 
 ### Something else
 """},
-        entries={"3.13": 'stated 1.35 to 1.36, from 3.13.6 also 1.37 ("support matrix")',
+        entries={"3.13": 'stated 1.35 to 1.36, from patch 3.13.6 also 1.37 ("support matrix")',
                  "3.14": 'stated 1.36 to 1.37 ("support matrix")'},
         stops={
             "the section's heading": ("### Core provider", "### Nonsense"),

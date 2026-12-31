@@ -119,14 +119,15 @@ def cell_data(release, minor, window):
 def shown(data, minor):
     """What a cell says: its label, and what goes next to it. The label is the level, unless upstream states this minor
     only from a patch release on, a minimum is all it gave, or its stated range ends before this minor or starts after
-    it. Next to it go that patch release, that minimum, the end of that range, or the patch versions upstream tested. A
-    bare minor is left out, because it only repeats the column's Kubernetes version. So is tested_max, because a
-    table's row shows the tested cells themselves.
+    it. Next to it go that patch release, that minimum, the end of that range, or the patch versions upstream tested. The
+    patch release has the word "patch" before it, because it is the one number here that is a version of the tool and not
+    of Kubernetes. A bare minor is left out, because it only repeats the column's Kubernetes version. So is tested_max,
+    because a table's row shows the tested cells themselves.
 
     shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same. That page shows one cell at a time, so
     it puts tested_max in a sentence."""
     if "stated_from_patch" in data:
-        return "stated from", data["stated_from_patch"]
+        return "stated from", f"patch {data['stated_from_patch']}"
     if "stated_max" in data:
         return "above range", f"(up to {data['stated_max']})"
     if "stated_min" in data:
@@ -311,8 +312,9 @@ def tool_page(tool, window, site_checked=None):
         if covered:
             parts.append("What the maintainers have stated about each combination "
                          "([how to read this](../how-to-read.md)):\n")
-            parts.append(level_key())
-            parts.append(matrix_table(f"{tool['title']} version", tool, covered, window) + "\n")
+            table = matrix_table(f"{tool['title']} version", tool, covered, window)
+            parts.append(level_key(table))
+            parts.append(table + "\n")
         else:
             parts.append(
                 "No recorded version has an upstream statement covering Kubernetes "
@@ -364,11 +366,12 @@ def categories(tools):
             if (group := [t for t in tools if t["category"] == category])]
 
 
-# Each label in a few words, for the key on the matrix page and the tool pages, after a line saying that this is what the
-# maintainers have stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
+# Each label in a few words, for the key above the tables, after a line saying that this is what the maintainers have
+# stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
 LEVEL_KEY = {
     "tested": "they tested it",
     "stated": "supported or expected to work, but not said to be tested",
+    "stated from": "stated, but only from the tool's patch release shown, such as patch 1.14.6",
     "minimum only": "they gave only the lowest version, such as 1.16+, and did not name this Kubernetes version",
     "unsupported": "not supported or does not work",
     OUTSIDE: "the range they state ends before, or starts after, this Kubernetes version, which does not mean unsupported",
@@ -376,9 +379,11 @@ LEVEL_KEY = {
 }
 
 
-def level_key():
-    """The key to the labels: each with its meaning, as raw HTML with no blank line inside."""
-    items = "".join(f"<li>{badge(label)} {html.escape(meaning)}</li>" for label, meaning in LEVEL_KEY.items())
+def level_key(table=None):
+    """The key to the labels: each with its meaning, as raw HTML with no blank line inside. With a table, only the labels
+    it uses, found by their style: the two ends of a range share one, as they share a line of the key."""
+    items = "".join(f"<li>{badge(label)} {html.escape(meaning, quote=False)}</li>" for label, meaning in LEVEL_KEY.items()
+                    if table is None or badge(label).partition(">")[0] in table)
     return f'<ul class="k8s-key">{items}</ul>\n'
 
 

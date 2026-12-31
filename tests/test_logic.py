@@ -181,7 +181,7 @@ class LabelTest(unittest.TestCase):
         self.assertEqual(format_range({"min": "1.18", "max": "latest"}), "1.18 to latest")
         self.assertEqual(format_range({"max": "1.20"}), "up to 1.20")
         self.assertEqual(format_range({"min": "1.31", "max": "1.31"}), "1.31")
-        self.assertEqual(format_stated(FromPatchTest.STATED), ["1.33 to 1.35", "from 3.14.1 also 1.36", "from 3.14.6 also 1.37"])
+        self.assertEqual(format_stated(FromPatchTest.STATED), ["1.33 to 1.35", "from patch 3.14.1 also 1.36", "from patch 3.14.6 also 1.37"])
 
     def test_sort_order_is_numeric_and_open_bands_come_last(self):
         releases = [{"version": "2.9"}, {"version_range": {"min": "2.11"}}, {"version": "2.10"}]

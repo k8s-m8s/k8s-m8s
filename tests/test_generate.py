@@ -549,6 +549,18 @@ class LevelKeyTest(unittest.TestCase):
         self.assertLess(key, page.index("| Alpha version |"))
         self.assertEqual(page.count('<ul class="k8s-key">'), 1)
 
+    def test_a_tool_pages_key_has_the_labels_of_its_table_and_no_others(self):
+        """From the real data, whatever it is. The two ends of a range share a style, as they share a line of the key."""
+        def styles(text):
+            return list(dict.fromkeys(re.findall(r'"k8s-level (k8s-\w+)"', text)))
+        in_order, window = styles(level_key()), load_window()
+        for one in [tool(), *(load_yaml(path) for path in tool_files())]:
+            _, found, rest = tool_page(one, window).partition('<ul class="k8s-key">')
+            key, _, rest = rest.partition("</ul>")
+            table = rest.strip().split("\n\n")[0] if found else ""
+            self.assertEqual(styles(key), [style for style in in_order if style in styles(table)], one["name"])
+        self.assertEqual(styles(level_key(badge("below range") + badge("tested"))), ["k8s-tested", "k8s-outside"])
+
     def test_a_tool_page_without_that_table_has_no_key(self):
         old = tool("alpha")
         for entry in old["releases"]:
@@ -567,6 +579,18 @@ class LevelKeyTest(unittest.TestCase):
 
 
 UNKNOWN = '<span class="k8s-level k8s-unknown">unknown</span>'
+
+
+def declarations(label):
+    """What docs/stylesheets/extra.css declares for a label of the key, wherever the label is."""
+    css = re.sub(r"(?s)/\*.*?\*/", "", (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8"))
+    style = re.search(r'"k8s-level (k8s-\w+)"', badge(label)).group(1)
+    return " ".join(body for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+                    if f".{style}" in [selector.strip() for selector in selectors.split(",")])
+
+
+def filled(label):
+    return "background: var(" in declarations(label)
 
 
 def outside_cell(where, end):
@@ -627,10 +651,16 @@ class UnknownCellTest(unittest.TestCase):
             self.assertIn("| 1.1 |", page)
             self.assertNotIn("| 1.2 |", page)
 
+    def test_a_plain_claim_is_filled_and_one_with_a_condition_is_only_outlined(self):
+        self.assertEqual([label for label in LEVEL_KEY if filled(label)], ["tested", "stated", "unsupported"])
+        self.assertEqual([label for label in LEVEL_KEY if "border-color: var(" in declarations(label)],
+                         ["stated from", "minimum only"])
+
     def test_labels_without_a_filled_badge_meet_wcag_aa_contrast_in_both_palettes(self):
         css = (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8")
-        colours = {name: re.search(rf"\.k8s-{name}\b[^{{]*\{{[^}}]*\bcolor: var\((--k8s-[a-z]+-fg)\)", css).group(1)
-                   for name in ("unknown", "outside", "minimum")}
+        colours = {label: re.search(r"\bcolor: var\((--k8s-[a-z]+-fg)\)", declarations(label)).group(1)
+                   for label in LEVEL_KEY if not filled(label)}
+        self.assertIn("stated from", colours)
         for selector, backgrounds in THEME_BACKGROUNDS.items():
             block = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css).group(1)
             for name, variable in colours.items():
@@ -744,13 +774,13 @@ class StatedFromPatchTest(unittest.TestCase):
         return demo
 
     def test_the_pages_and_the_index_name_the_patch_release(self):
-        shown = '<span class="k8s-level k8s-from">stated from</span> <span class="k8s-detail">3.14.1</span>'
+        shown = '<span class="k8s-level k8s-from">stated from</span> <span class="k8s-detail">patch 3.14.1</span>'
         above = outside_cell("above", "up to 1.36")  # what upstream states ends there, patch release or not
         row = f"| 3.14 | {above} | {shown} | {badge('stated')} | {badge('stated')} |"
         self.assertIn(row, matrix_page([self.demo()], WINDOW))
         page = tool_page(self.demo(), WINDOW)
         self.assertIn(row, page)
-        self.assertIn('| 3.14 | 1.33 to 1.35<br>from 3.14.1 also 1.36<br><span class="k8s-wording">"supported"</span> |', page)
+        self.assertIn('| 3.14 | 1.33 to 1.35<br>from patch 3.14.1 also 1.36<br><span class="k8s-wording">"supported"</span> |', page)
         cells = index_data([self.demo()], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
         self.assertEqual(cells, {"1.37": {"level": "unknown", "stated_max": "1.36"},
                                  "1.36": {"level": "unknown", "stated_from_patch": "3.14.1"},

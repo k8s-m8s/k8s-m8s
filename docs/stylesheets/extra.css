@@ -1,14 +1,15 @@
 /* The labels in the compatibility tables, the key and docs/how-to-read.md.
-   The claims are badges: tested, stated and unsupported filled, minimum only just outlined, because it says the
-   least. unknown, and above or below range, are plain muted text, so the claims stand out. Every label is
-   shown in words; colour is only reinforcement. */
+   The claims are badges. A plain claim is filled: tested, stated and unsupported. A claim with a condition, which
+   stands next to it, is only outlined: stated from (the tool's patch release it starts at) and minimum only (the
+   lowest Kubernetes version). unknown, and above or below range, are plain muted text, so the claims stand out. Every
+   label is shown in words; colour is only reinforcement. */
 
 :root {
   --k8s-tested-fg: #14532d;
   --k8s-tested-bg: #dcfce7;
   --k8s-stated-fg: #1e3a8a;
   --k8s-stated-bg: #dbeafe;
-  --k8s-minimum-border: #b6cdf6;
+  --k8s-condition-border: #b6cdf6;
   --k8s-unsupported-fg: #7f1d1d;
   --k8s-unsupported-bg: #fee2e2;
   /* 5.28:1 on the page, 4.89:1 on a hovered table row (WCAG AA: 4.5:1; tests/test_generate.py checks it) */
@@ -20,7 +21,7 @@
   --k8s-tested-bg: #14532d;
   --k8s-stated-fg: #bfdbfe;
   --k8s-stated-bg: #1e3a8a;
-  --k8s-minimum-border: #2f4c93;
+  --k8s-condition-border: #2f4c93;
   --k8s-unsupported-fg: #fecaca;
   --k8s-unsupported-bg: #7f1d1d;
   /* 5.35:1 on the page, 5.04:1 on a hovered table row */
@@ -39,9 +40,9 @@
 }
 
 .k8s-tested { color: var(--k8s-tested-fg); background: var(--k8s-tested-bg); }
-.k8s-stated,
-.k8s-from { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
-.k8s-minimum { color: var(--k8s-stated-fg); border-color: var(--k8s-minimum-border); }
+.k8s-stated { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
+.k8s-from,
+.k8s-minimum { color: var(--k8s-stated-fg); border-color: var(--k8s-condition-border); }
 .k8s-unsupported { color: var(--k8s-unsupported-fg); background: var(--k8s-unsupported-bg); }
 /* No badge: the words alone, in muted text. They keep .k8s-level's size, and its width and centring in the key.
    Above or below range is upstream's own limit, not a claim, so it must not look like unsupported. */
@@ -184,9 +185,9 @@
   .k8s-outside {
     padding: 0;
   }
-  /* Closer to its words, so that a table with several of these fits on a phone. */
+  /* The outline closer to the words, so that a table with several of these fits on a phone. */
   td .k8s-from {
-    padding: 0.05em 0.2em;
+    padding: 0.05em 0.25em;
   }
   /* On two lines in a table, because four of these on one line each are wider than a phone. */
   td .k8s-minimum {

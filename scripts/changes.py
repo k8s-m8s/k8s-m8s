@@ -163,7 +163,7 @@ def claim_changes(old, new):
     if was and now:
         if (was.get("min"), was["max"]) != (now.get("min"), now["max"]):
             out.append(f"stated range {format_range(was)} → {format_range(now)}")
-        listed("stated on", *([f"{minor} from {patch}" for minor, patch in patch_conditions(side)] for side in (was, now)))
+        listed("stated on", *([f"{minor} from patch {patch}" for minor, patch in patch_conditions(side)] for side in (was, now)))
         if was["wording"] != now["wording"]:
             out.append(f'stated wording "{was["wording"]}" → "{now["wording"]}"')
     elif now:

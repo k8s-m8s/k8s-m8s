@@ -432,13 +432,14 @@ class NoHistoryTest(unittest.TestCase):
 class WordsTest(unittest.TestCase):
     def test_claims_in_words(self):
         conditions = {"stated": {**stated("1.33", "1.36"), "from_patch": {"1.38": "1.14.6", "1.37": "1.14.1"}}}
-        self.assertEqual(changes.claims(conditions), 'stated 1.33 to 1.36, from 1.14.1 also 1.37, from 1.14.6 also 1.38 ("supported")')
+        self.assertEqual(changes.claims(conditions),
+                         'stated 1.33 to 1.36, from patch 1.14.1 also 1.37, from patch 1.14.6 also 1.38 ("supported")')
         self.assertEqual(changes.claim_changes({"stated": stated("1.33", "1.36")}, conditions),
-                         ["stated on 1.37 from 1.14.1 and 1.38 from 1.14.6 added"])
+                         ["stated on 1.37 from patch 1.14.1 and 1.38 from patch 1.14.6 added"])
         covered = {"stated": {**stated("1.33", "1.37"), "from_patch": {"1.38": "1.14.7"}}}  # one joins the range, one moves
         self.assertEqual(changes.claim_changes(conditions, covered),
-                         ["stated range 1.33 to 1.36 → 1.33 to 1.37", "stated on 1.38 from 1.14.7 added",
-                          "stated on 1.37 from 1.14.1 and 1.38 from 1.14.6 removed"])
+                         ["stated range 1.33 to 1.36 → 1.33 to 1.37", "stated on 1.38 from patch 1.14.7 added",
+                          "stated on 1.37 from patch 1.14.1 and 1.38 from patch 1.14.6 removed"])
 
         release = {"tested": ["1.37", "1.36.1"], "stated": {"max": "1.37", "wording": "expected"},
                    "unsupported": ["1.29", {"min": "1.20", "max": "1.25"}]}
