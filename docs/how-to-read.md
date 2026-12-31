@@ -6,18 +6,20 @@ description: "What tested, stated, unsupported and unknown mean in the k8s-m8s c
 
 Each cell answers one question: what have this tool's maintainers said about running this version on this Kubernetes version?
 
-| Level | Meaning |
+| Label | Meaning |
 |---|---|
 | <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. Any patch versions they name are shown next to the label; the label alone means they named only the minor. |
 | <span class="k8s-level k8s-stated">stated</span> | The maintainers state it is supported or expected to work, but do not say they tested it. A minimum next to the label, such as 1.16+, means they gave only that ("1.16 or later") and did not name this Kubernetes version. |
 | <span class="k8s-level k8s-unsupported">unsupported</span> | The maintainers explicitly state it does not work or is not supported. |
-| <span class="k8s-level k8s-unknown">unknown</span> | The maintainers say nothing that covers this combination. |
+| <span class="k8s-level k8s-outside">above / below stated range</span> | The maintainers state a range of Kubernetes versions that ends before this one, such as "(up to 1.35)", or starts after it, such as "(from 1.37)". |
+| <span class="k8s-level k8s-unknown">unknown</span> | No claim is recorded for this combination. The maintainers say nothing that covers it, or only something a row can't hold, which the note on the tool's page explains. |
 
 ## What this means in practice
 
 - **tested** is the strongest evidence available from upstream, but the patch version they tested may not be yours.
 - **stated** is a claim, not a test result. Many projects publish a wide range such as "1.18 to latest" alongside a much shorter tested list. Treat these combinations as likely to work but unverified, and test them yourself. A minimum on its own, such as 1.16+, says the least: the statement may be older than the Kubernetes version.
-- **unknown** does not mean incompatible. It means there is no upstream statement to point to.
+- **above stated range** does not mean unsupported. It means the range upstream states ends at the version shown; the upstream source may say more. Often a newer version of the tool covers the newer Kubernetes version. **below stated range** is the same at the other end of the range.
+- **unknown** does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more.
 
 ## Rows and versions
 

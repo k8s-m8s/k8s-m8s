@@ -13,9 +13,9 @@
 (function () {
   "use strict";
 
-  // The levels in the order of the key on the page (LEVEL_KEY in scripts/generate.py; a test checks that they
-  // match). Used only to order the counts in the summary: every level shown is read from a cell in index.json.
-  const LEVELS = ["tested", "stated", "unsupported", "unknown"];
+  // The labels a cell can have, in the order of the key on the page (LEVEL_KEY in scripts/generate.py; a test checks
+  // that they match). Used only to order the counts in the summary: every label shown comes from a cell in index.json.
+  const LABELS = ["tested", "stated", "unsupported", "above stated range", "below stated range", "unknown"];
 
   // ---- The core: no DOM, so it can be tested in Node. ----
 
@@ -135,17 +135,17 @@
     };
   }
 
-  // Plain counts for the summary: how many picked versions have each level, in the key's order. Cells for which
+  // Plain counts for the summary: how many picked versions have each label, in the key's order. Cells for which
   // upstream gave only a minimum are counted on their own, after the others of their level.
   function summarize(results) {
     const chosen = results.filter(function (r) { return r.cell; });
     return {
       chosen: chosen.length,
-      counts: LEVELS.flatMap(function (level) {
-        const all = chosen.filter(function (r) { return r.cell.level === level; });
+      counts: LABELS.flatMap(function (label) {
+        const all = chosen.filter(function (r) { return shownLabel(r.cell) === label; });
         const open = all.filter(function (r) { return r.cell.minimum; });
-        return [{ level: level, count: all.length - open.length },
-          { level: level, count: open.length, minimumOnly: true }];
+        return [{ label: label, count: all.length - open.length },
+          { label: label, count: open.length, minimumOnly: true }];
       }).filter(function (c) { return c.count > 0; }),
       unchosen: results.filter(function (r) { return !r.label; }).length,
       missing: results.filter(function (r) { return r.missing; }).length,
@@ -160,7 +160,7 @@
     const parts = [];
     if (summary.chosen > 0) {
       parts.push("At the versions you run, on Kubernetes " + minor + ": " + summary.counts.map(function (c) {
-        return c.count + " " + c.level + (c.minimumOnly ? " as a minimum only" : "");
+        return c.count + " " + c.label + (c.minimumOnly ? " as a minimum only" : "");
       }).join(", ") + ".");
       if (summary.unchosen > 0) {
         parts.push(plural(summary.unchosen, "tool has", "tools have") + " no version chosen.");
@@ -179,27 +179,50 @@
     return "See results (" + plural(n, "tool", "tools") + ")";
   }
 
-  // The tested versions a cell shows: as format_cell in scripts/generate.py, a bare minor is left out, because
-  // it only repeats the Kubernetes version.
+  // The label a cell shows, as shown() in scripts/generate.py: its level, unless the index says that upstream's
+  // stated range ends before this Kubernetes version or starts after it.
+  function shownLabel(cell) {
+    return cell.stated_max ? "above stated range" : cell.stated_min ? "below stated range" : cell.level;
+  }
+
+  // The tested versions a cell shows: a bare minor is left out, because it only repeats the Kubernetes version.
   function shownTested(cell, minor) {
     return (cell.tested || []).filter(function (v) { return v !== minor; });
   }
 
-  // What a cell shows next to its level, as on the site: the tested versions, or the minimum if that is all
-  // upstream gave.
+  // What a cell shows next to its label, as shown() in scripts/generate.py: the end of the stated range, the minimum if
+  // that is all upstream gave, or the tested versions.
   function shownDetail(cell, minor) {
+    if (cell.stated_max || cell.stated_min) {
+      return cell.stated_max ? "(up to " + cell.stated_max + ")" : "(from " + cell.stated_min + ")";
+    }
     return cell.minimum ? cell.minimum + "+" : shownTested(cell, minor).join(", ");
   }
 
+  // What a label that is easy to misread does not mean, for the cell of the version the reader runs: the rest of a
+  // sentence that starts with the label, or "" for the other labels.
+  function caution(cell) {
+    if (cell.stated_max || cell.stated_min) {
+      return " does not mean unsupported. It means the range upstream states " +
+        (cell.stated_max ? "ends at " + cell.stated_max : "starts at " + cell.stated_min) +
+        "; the upstream source may say more.";
+    }
+    return cell.level === "unknown" ?
+      " does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more." :
+      "";
+  }
+
   const core = {
-    LEVELS: LEVELS,
+    LABELS: LABELS,
     buildQuery: buildQuery,
+    caution: caution,
     groupTools: groupTools,
     hasQuery: hasQuery,
     matches: matches,
     parseQuery: parseQuery,
     resultsLabel: resultsLabel,
     shownDetail: shownDetail,
+    shownLabel: shownLabel,
     shownTested: shownTested,
     siteOrder: siteOrder,
     summarize: summarize,
@@ -216,6 +239,8 @@
 
   // ---- The page. ----
 
+  // The CSS class of each label that is not its level's name, as LABEL_CLASSES in scripts/generate.py.
+  const LABEL_CLASSES = { "above stated range": "outside", "below stated range": "outside" };
   const STORAGE_KEY = "k8s-m8s/upgrade-check";
   // Captured now: currentScript is only set while the script first runs. Paths are relative to this file,
   // javascripts/upgrade-check.js, so they work at any page address.
@@ -253,11 +278,12 @@
     return el("a", Object.assign({ href: href, text: text }, attrs || {}));
   }
 
-  // A cell as the site shows it: the level's badge (docs/stylesheets/extra.css), and what goes next to it.
+  // A cell as the site shows it: its label (docs/stylesheets/extra.css), and what goes next to it.
   function claim(cell, minor) {
+    const label = shownLabel(cell);
     const detail = shownDetail(cell, minor);
     return el("span", { class: "k8s-upgrade-claim" }, [
-      el("span", { class: "k8s-level k8s-" + cell.level, text: cell.level }),
+      el("span", { class: "k8s-level k8s-" + (LABEL_CLASSES[label] || label), text: label }),
       detail ? " " : null,
       detail ? el("span", { class: "k8s-detail", text: detail }) : null,
     ]);
@@ -442,9 +468,9 @@
         lines.push(el("dd", {}, [
           claim(result.cell, state.minor),
           sourceLink(tool, result.row),
-          result.cell.level === "unknown" ? el("p", { class: "k8s-upgrade-note" }, [
-            el("strong", { text: result.cell.level }),
-            " does not mean incompatible. It means there is no upstream statement to point to.",
+          caution(result.cell) ? el("p", { class: "k8s-upgrade-note" }, [
+            el("strong", { text: shownLabel(result.cell) }),
+            caution(result.cell),
           ]) : null,
         ]));
       }

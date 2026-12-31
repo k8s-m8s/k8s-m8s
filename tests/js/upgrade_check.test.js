@@ -164,35 +164,61 @@ test("a cell shows its tested versions, or the minimum if that is all upstream g
   assert.equal(core.shownDetail(tool("gamma").matrix[1].kubernetes["1.37"], "1.37"), "");
 });
 
+test("a cell beyond the range upstream stated says where that range ends, and is not called unknown", () => {
+  const above = tool("omega").matrix[0].kubernetes["1.37"];
+  assert.equal(core.shownLabel(above), "above stated range");
+  assert.equal(core.shownDetail(above, "1.37"), "(up to 1.36)");
+  const below = { level: "unknown", stated_min: "1.38" };
+  assert.equal(core.shownLabel(below), "below stated range");
+  assert.equal(core.shownDetail(below, "1.37"), "(from 1.38)");
+  for (const cell of tool("alpha").matrix.map((row) => row.kubernetes["1.37"])) {
+    assert.equal(core.shownLabel(cell), cell.level);
+  }
+});
+
+test("a label that is easy to misread comes with what it does not mean", () => {
+  assert.equal(core.caution({ level: "unknown", stated_max: "1.36" }),
+    " does not mean unsupported. It means the range upstream states ends at 1.36; the upstream source may say more.");
+  assert.equal(core.caution({ level: "unknown", stated_min: "1.38" }),
+    " does not mean unsupported. It means the range upstream states starts at 1.38; the upstream source may say more.");
+  assert.equal(core.caution({ level: "unknown" }), " does not mean incompatible. It means no claim is recorded for " +
+    "this combination; the upstream source may say more.");
+  for (const cell of [{ level: "tested", tested: ["1.37"] }, { level: "stated" }, { level: "unsupported" }]) {
+    assert.equal(core.caution(cell), "");
+  }
+});
+
 test("a minimum on its own is counted apart, after the others of its level", () => {
   const summary = core.summarize([result("beta", "0.18 and later"), result("gamma", "2.9"), result("alpha", "2.0")]);
   assert.deepEqual(summary.counts, [
-    { level: "tested", count: 1 },
-    { level: "stated", count: 1 },
-    { level: "stated", count: 1, minimumOnly: true },
+    { label: "tested", count: 1 },
+    { label: "stated", count: 1 },
+    { label: "stated", count: 1, minimumOnly: true },
   ]);
   assert.equal(core.summaryText(summary, "1.37"),
     "At the versions you run, on Kubernetes 1.37: 1 tested, 1 stated, 1 stated as a minimum only.");
 });
 
-test("the summary is plain counts per level, in the key's order", () => {
+test("the summary is plain counts per label, in the key's order", () => {
   const results = [
     result("alpha", "1.9"),            // unsupported
-    result("beta", "0.10 to 0.17"),    // unknown
+    result("beta", "0.10 to 0.17"),    // above its range
     result("gamma", "3.0"),            // tested
-    result("omega", "5.2"),            // unknown
+    result("omega", "5.2"),            // above its range
+    result("zeta", "1.0"),             // unknown
     result("zeta"),                    // no version chosen
   ];
   const summary = core.summarize(results);
-  assert.equal(summary.chosen, 4);
+  assert.equal(summary.chosen, 5);
   assert.deepEqual(summary.counts, [
-    { level: "tested", count: 1 },
-    { level: "unsupported", count: 1 },
-    { level: "unknown", count: 2 },
+    { label: "tested", count: 1 },
+    { label: "unsupported", count: 1 },
+    { label: "above stated range", count: 2 },
+    { label: "unknown", count: 1 },
   ]);
   assert.equal(summary.unchosen, 1);
-  assert.equal(core.summaryText(summary, "1.37"),
-    "At the versions you run, on Kubernetes 1.37: 1 tested, 1 unsupported, 2 unknown. 1 tool has no version chosen.");
+  assert.equal(core.summaryText(summary, "1.37"), "At the versions you run, on Kubernetes 1.37: 1 tested, " +
+    "1 unsupported, 2 above stated range, 1 unknown. 1 tool has no version chosen.");
 });
 
 test("the summary with no version chosen, and with versions from the link that are gone", () => {
@@ -217,8 +243,9 @@ test("built index: every level shown is the index's own cell object", (t) => {
   const built = load(BUILT);
   checkLookups(built);
   const cells = built.tools.flatMap((x) => x.matrix.flatMap((row) => Object.values(row.kubernetes)));
-  assert.ok(cells.some((c) => c.minimum));
   assert.ok(cells.filter((c) => c.minimum).every((c) => c.level === "stated"));
+  assert.ok(cells.filter((c) => c.stated_max || c.stated_min).every((c) => c.level === "unknown"));
+  assert.ok(cells.every((c) => core.LABELS.includes(core.shownLabel(c))));
   const listed = core.groupTools(built).flatMap((g) => g.tools.map((x) => x.name));
   assert.deepEqual([...listed].sort(), built.tools.map((x) => x.name).sort());
   assert.equal(new Set(listed).size, listed.length);

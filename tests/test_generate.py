@@ -20,6 +20,7 @@ from jsonschema import Draft202012Validator
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 from common import (  # noqa: E402
+    CONDITIONAL_RANGES,
     KUBERNETES_FILE,
     ROOT,
     cell,
@@ -27,6 +28,7 @@ from common import (  # noqa: E402
     load_yaml,
     md,
     minimum_only,
+    outside_range,
     tool_files,
     version_cell,
 )
@@ -36,6 +38,7 @@ from generate import (  # noqa: E402
     SITE_URL,
     badge,
     categories,
+    cell_data,
     format_cell,
     index_data,
     last_checked,
@@ -357,9 +360,11 @@ class JsonDownloadsTest(unittest.TestCase):
             for row in tool["matrix"]:
                 row["kubernetes"] = {minor: row["kubernetes"][minor] for minor in newest}
                 for cells in row["kubernetes"].values():
-                    cells.pop("minimum", None)  # added within v2; v1 stays as it was
+                    for added in ("minimum", "stated_max", "stated_min"):  # within v2; v1 stays as it was
+                        cells.pop(added, None)
         self.assertEqual(self.legacy, expected)
-        self.assertNotIn('"minimum"', (self.out / "v1" / "index.json").read_text(encoding="utf-8"))
+        self.assertLessEqual({key for tool in self.legacy["tools"] for row in tool["matrix"]
+                              for cells in row["kubernetes"].values() for key in cells}, {"level", "tested"})
         kubernetes = json.loads((self.out / "v2" / "kubernetes.json").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((self.out / "v1" / "kubernetes.json").read_text(encoding="utf-8")),
                          {**kubernetes, "window": newest})
@@ -386,6 +391,8 @@ class JsonDownloadsTest(unittest.TestCase):
                     expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
                     if minimum := minimum_only(current[row["label"]], minor, self.window):
                         expected["minimum"] = minimum
+                    if tool["name"] not in CONDITIONAL_RANGES:
+                        expected |= outside_range(current[row["label"]], minor, self.window)
                     self.assertEqual(row["kubernetes"][minor], expected, f"{tool['name']} {row['label']} on {minor}")
 
     def test_a_band_entry_keeps_its_version_range(self):
@@ -497,8 +504,8 @@ class LevelKeyTest(unittest.TestCase):
         block = page[start:page.index("</ul>", start)]
         self.assertLess(start, page.index("| Version |"))
         self.assertNotIn("\n", block)  # one line, so Markdown leaves the HTML block as it is
-        for level in LEVEL_KEY:
-            self.assertEqual(block.count(f'class="k8s-level k8s-{level}"'), 1, level)
+        for label in LEVEL_KEY:
+            self.assertEqual(block.count(badge(label)), 1, label)
 
     def test_a_tool_page_has_the_key_above_its_current_versions_table(self):
         page = tool_page(tool("alpha"), WINDOW)
@@ -515,14 +522,21 @@ class LevelKeyTest(unittest.TestCase):
         self.assertIn("No recorded version has an upstream statement covering", page)
         self.assertNotIn('<ul class="k8s-key">', page)
 
-    def test_the_key_has_the_levels_of_how_to_read_in_its_order(self):
+    def test_the_key_has_the_labels_of_how_to_read_and_the_readme_in_their_order(self):
         text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
         table = [line for line in text.splitlines() if line.startswith("| <span")]
-        levels = [re.search(r'k8s-level k8s-(\w+)', line).group(1) for line in table]
-        self.assertEqual(list(LEVEL_KEY), levels)
+        labels = [re.search(r'k8s-level k8s-\w+">([^<]+)</span>', line).group(1) for line in table]
+        self.assertEqual(list(LEVEL_KEY), labels)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(list(LEVEL_KEY), re.findall(r"^\| \*\*([^*]+)\*\* \|", readme, re.M))
 
 
 UNKNOWN = '<span class="k8s-level k8s-unknown">unknown</span>'
+
+
+def outside_cell(where, end):
+    return f'<span class="k8s-level k8s-outside">{where} stated range</span> <span class="k8s-detail">({end})</span>'
+
 
 # The backgrounds behind the tables: Zensical's "modern" variant, as zensical-ui 0.0.47 sets them (a hovered row
 # is tinted). requirements-site.txt pins that version: recheck these when an update changes the theme.
@@ -546,19 +560,19 @@ class UnknownCellTest(unittest.TestCase):
     """unknown is plain muted text, styled by docs/stylesheets/extra.css alone: the markup is one span with the word."""
 
     def test_an_unknown_cell_is_the_word_alone(self):
-        self.assertEqual(format_cell("unknown", "", "1.37"), UNKNOWN)
+        self.assertEqual(format_cell({"level": "unknown"}, "1.37"), UNKNOWN)
 
     def test_every_unknown_cell_in_a_row_uses_that_markup(self):
-        table = matrix_table("Version", tool()["releases"][:1], WINDOW)  # tested on 1.37.1 only
+        table = matrix_table("Version", tool(), tool()["releases"][:1], WINDOW)  # tested on 1.37.1 only
         self.assertEqual(table.splitlines()[2],
                          '| 1.1 | <span class="k8s-level k8s-tested">tested</span> <span class="k8s-detail">1.37.1</span>'
                          f" | {UNKNOWN} | {UNKNOWN} | {UNKNOWN} |")
 
     def test_the_key_and_how_to_read_use_the_same_markup_as_the_tables(self):
         text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
-        for level in LEVEL_KEY:
-            self.assertIn(f"<li>{badge(level)} ", level_key(), level)
-            self.assertIn(f"| {badge(level)} |", text, level)
+        for label in LEVEL_KEY:
+            self.assertIn(f"<li>{badge(label)} ", level_key(), label)
+            self.assertIn(f"| {badge(label)} |", text, label)
 
     def test_a_row_unknown_in_every_column_is_still_left_out(self):
         demo = tool()
@@ -589,19 +603,19 @@ class TestedCellTest(unittest.TestCase):
     """A tested cell names only the patch versions upstream gave: a bare minor repeats the column's header."""
 
     def test_a_minor_only_cell_is_the_badge_alone(self):
-        self.assertEqual(format_cell("tested", "1.37", "1.37"), TESTED)
+        self.assertEqual(format_cell({"level": "tested", "tested": ["1.37"]}, "1.37"), TESTED)
 
     def test_one_patch_is_shown(self):
-        self.assertEqual(format_cell("tested", "1.37.1", "1.37"), detail("1.37.1"))
+        self.assertEqual(format_cell({"level": "tested", "tested": ["1.37.1"]}, "1.37"), detail("1.37.1"))
 
     def test_several_patches_are_all_listed(self):
-        self.assertEqual(format_cell("tested", "1.37.1, 1.37.4", "1.37"), detail("1.37.1, 1.37.4"))
+        self.assertEqual(format_cell({"level": "tested", "tested": ["1.37.1", "1.37.4"]}, "1.37"), detail("1.37.1, 1.37.4"))
 
     def test_a_cell_mixing_the_minor_and_patches_shows_only_the_patches(self):
         release = {**tool()["releases"][0], "tested": ["1.37", "1.37.1"]}
-        level, text = cell(release, "1.37", WINDOW)
-        self.assertEqual((level, text), ("tested", "1.37, 1.37.1"))  # cell() itself is unchanged
-        self.assertEqual(format_cell(level, text, "1.37"), detail("1.37.1"))
+        data = cell_data(tool(), release, "1.37", WINDOW)
+        self.assertEqual(data, {"level": "tested", "tested": ["1.37", "1.37.1"]})  # the JSON keeps both
+        self.assertEqual(format_cell(data, "1.37"), detail("1.37.1"))
 
     def test_the_matrix_page_and_the_tool_page_render_tested_cells_alike(self):
         demo = tool()
@@ -620,20 +634,61 @@ class StatedCellTest(unittest.TestCase):
     STATED = '<span class="k8s-level k8s-stated">stated</span>'
 
     def test_a_minimum_is_shown_with_a_plus(self):
-        self.assertEqual(format_cell("stated", "", "1.37", "1.16"), f'{self.STATED} <span class="k8s-detail">1.16+</span>')
-        self.assertEqual(format_cell("stated", "", "1.37"), self.STATED)
+        self.assertEqual(format_cell({"level": "stated", "minimum": "1.16"}, "1.37"),
+                         f'{self.STATED} <span class="k8s-detail">1.16+</span>')
+        self.assertEqual(format_cell({"level": "stated"}, "1.37"), self.STATED)
 
     def test_the_pages_and_the_index_show_it_alike(self):
         demo = tool()
         demo["releases"] = [{**{k: v for k, v in demo["releases"][0].items() if k != "tested"},
                              "stated": {"min": "1.35", "max": "latest", "wording": "or later"}}]
-        shown = format_cell("stated", "", "1.37", "1.35")
-        row = f"| 1.1 | {shown} | {shown} | {self.STATED} | {UNKNOWN} |"  # upstream names 1.35 itself
+        shown, below = format_cell({"level": "stated", "minimum": "1.35"}, "1.37"), outside_cell("below", "from 1.35")
+        row = f"| 1.1 | {shown} | {shown} | {self.STATED} | {below} |"  # upstream names 1.35 itself
         self.assertIn(row, matrix_page([demo], WINDOW))
         self.assertIn(row, tool_page(demo, WINDOW))
         cells = index_data([demo], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
         self.assertEqual(cells, {"1.37": {"level": "stated", "minimum": "1.35"}, "1.36": {"level": "stated", "minimum": "1.35"},
-                                 "1.35": {"level": "stated"}, "1.34": {"level": "unknown"}})
+                                 "1.35": {"level": "stated"}, "1.34": {"level": "unknown", "stated_min": "1.35"}})
+
+
+class OutsideRangeCellTest(unittest.TestCase):
+    """A cell beyond the range upstream stated says where that range ends. Its level is still unknown."""
+
+    def demo(self, name="alpha"):
+        demo = tool(name)
+        demo["releases"] = [{**{k: v for k, v in demo["releases"][0].items() if k != "tested"},
+                             "stated": {"min": "1.35", "max": "1.36", "wording": "supported"}}]
+        return demo
+
+    def test_the_pages_and_the_index_show_it_alike(self):
+        stated = badge("stated")
+        row = f"| 1.1 | {outside_cell('above', 'up to 1.36')} | {stated} | {stated} | {outside_cell('below', 'from 1.35')} |"
+        self.assertIn(row, matrix_page([self.demo()], WINDOW))
+        self.assertIn(row, tool_page(self.demo(), WINDOW))
+        cells = index_data([self.demo()], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
+        self.assertEqual(cells, {"1.37": {"level": "unknown", "stated_max": "1.36"}, "1.36": {"level": "stated"},
+                                 "1.35": {"level": "stated"}, "1.34": {"level": "unknown", "stated_min": "1.35"}})
+
+    def test_it_is_plain_text_and_never_the_unsupported_badge(self):
+        for label in ("above stated range", "below stated range"):
+            self.assertIn('class="k8s-level k8s-outside"', badge(label))
+        css = (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8")
+        rule = re.search(r"\.k8s-unknown,\s*\.k8s-outside \{([^}]*)\}", css).group(1)  # styled as unknown is
+        self.assertIn("background: none", rule)
+        self.assertIn("var(--k8s-unknown-fg)", rule)
+
+    def test_a_tool_whose_range_is_not_upstreams_limit_stays_unknown(self):
+        for name in CONDITIONAL_RANGES:
+            page = matrix_page([self.demo(name)], WINDOW)
+            self.assertIn(f"| 1.1 | {UNKNOWN} | {badge('stated')} | {badge('stated')} | {UNKNOWN} |", page)
+            self.assertNotIn('"stated_m', json.dumps(index_data([self.demo(name)], WINDOW)))
+
+    def test_a_row_beyond_the_range_in_every_column_is_still_left_out(self):
+        demo = self.demo()
+        demo["releases"].append({**demo["releases"][0], "version": "1.0", "stated": {"min": "1.28", "max": "1.33", "wording": "x"}})
+        page = matrix_page([demo], WINDOW)
+        self.assertIn("| 1.1 |", page)
+        self.assertNotIn("| 1.0 |", page)
 
 
 class GeneratedFilesTest(unittest.TestCase):

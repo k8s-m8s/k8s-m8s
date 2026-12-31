@@ -1,6 +1,6 @@
-/* Claim levels in the compatibility tables, the key and docs/how-to-read.md.
-   tested, stated and unsupported are badges; unknown is plain muted text, so the claims stand out.
-   Every level is shown as its word; colour is only reinforcement. */
+/* The labels in the compatibility tables, the key and docs/how-to-read.md.
+   The claims (tested, stated and unsupported) are badges. unknown, and above or below the stated range, are plain
+   muted text, so the claims stand out. Every label is shown in words; colour is only reinforcement. */
 
 :root {
   --k8s-tested-fg: #14532d;
@@ -38,19 +38,30 @@
 .k8s-tested { color: var(--k8s-tested-fg); background: var(--k8s-tested-bg); }
 .k8s-stated { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
 .k8s-unsupported { color: var(--k8s-unsupported-fg); background: var(--k8s-unsupported-bg); }
-/* No badge: the word alone, in muted text. It keeps .k8s-level's size, and its width and centring in the key. */
-.k8s-unknown {
+/* No badge: the words alone, in muted text. They keep .k8s-level's size, and its width and centring in the key.
+   Above or below the stated range is upstream's own limit, not a claim, so it must not look like unsupported. */
+.k8s-unknown,
+.k8s-outside {
   padding: 0;
   border: 0;
   background: none;
   color: var(--k8s-unknown-fg);
   font-weight: 400;
 }
+/* Three words, so they may wrap where a badge does not. */
+.k8s-outside {
+  white-space: normal;
+}
 
 .k8s-detail {
   margin-left: 0.3em;
   font-size: 0.85em;
   white-space: nowrap;
+}
+/* Where the range ends, "(up to 1.35)", as muted as the label before it. No margin: it often wraps to a line of its own. */
+.k8s-outside + .k8s-detail {
+  margin-left: 0;
+  color: var(--k8s-unknown-fg);
 }
 
 /* Keep the version column on one line. */
@@ -94,6 +105,10 @@
   flex-shrink: 0;
   min-width: 8.5em;
   text-align: center;
+}
+/* The longest label, on two lines, so that every meaning starts at the same place. */
+.md-typeset ul.k8s-key .k8s-outside {
+  width: 8.5em;
 }
 
 /* The list of tools by category at the top of the matrix page: the category in a column of its own,
@@ -155,6 +170,10 @@
   }
   .k8s-level {
     padding: 0.05em 0.4em;
+  }
+  .k8s-unknown,
+  .k8s-outside {
+    padding: 0;
   }
   .k8s-detail {
     display: block;

@@ -244,3 +244,24 @@ def minimum_only(release, minor, window):
         return None
     stated = release["stated"]
     return stated.get("min") if stated["max"] == "latest" and stated.get("min") != minor else None
+
+
+# Tools whose recorded range can end before upstream's statement does, so its end is not a limit upstream states. Cluster
+# API also ticks later Kubernetes versions, but only from a given patch release on ("✓ >= v1.14.1"), which one entry for
+# the whole release line can't record (see its notes).
+CONDITIONAL_RANGES = {"cluster-api"}
+
+
+def outside_range(release, minor, window):
+    """The end of upstream's stated range that an unknown cell lies beyond: {"stated_max": "1.35"} if the range ends
+    before this minor, {"stated_min": "1.37"} if it starts after it, {} for any other cell.
+
+    This is upstream's own limit, not a claim that the tool does not work there. Not for tools in CONDITIONAL_RANGES."""
+    stated = release.get("stated")
+    if not stated or cell(release, minor, window)[0] != "unknown":
+        return {}
+    if stated["max"] != "latest" and version_key(minor) > version_key(stated["max"]):
+        return {"stated_max": stated["max"]}
+    if "min" in stated and version_key(minor) < version_key(stated["min"]):
+        return {"stated_min": stated["min"]}
+    return {}
