@@ -140,12 +140,24 @@
         "minimum": {
           "description": "On a stated cell: the lowest Kubernetes version upstream stated, where it gave no highest one (\"1.16 or later\") and did not name this minor. Optional: added within v2.",
           "$ref": "#/$defs/minor"
+        },
+        "stated_max": {
+          "description": "On an unknown cell: the highest Kubernetes version in the range upstream stated, where that range ends before this minor. Optional: added within v2.",
+          "$ref": "#/$defs/minor"
+        },
+        "stated_min": {
+          "description": "On an unknown cell: the lowest Kubernetes version in the range upstream stated, where that range starts after this minor. Optional: added within v2.",
+          "$ref": "#/$defs/minor"
         }
       },
       "if": { "properties": { "level": { "const": "tested" } } },
       "then": { "required": ["tested"] },
       "else": { "not": { "required": ["tested"] } },
-      "dependentSchemas": { "minimum": { "properties": { "level": { "const": "stated" } } } }
+      "dependentSchemas": {
+        "minimum": { "properties": { "level": { "const": "stated" } } },
+        "stated_max": { "properties": { "level": { "const": "unknown" } }, "not": { "required": ["stated_min"] } },
+        "stated_min": { "properties": { "level": { "const": "unknown" } } }
+      }
     }
   }
 }

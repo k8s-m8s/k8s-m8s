@@ -19,12 +19,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from common import ROOT, load_window, load_yaml, tool_files  # noqa: E402
 from generate import (  # noqa: E402
     CATEGORY_TITLES,
+    LABEL_CLASSES,
     LEVEL_KEY,
+    OUTSIDE,
     current,
     index_data,
     level_key,
     matrix_page,
     nav_lines,
+    shown,
     source_cell,
     source_link,
     tool_page,
@@ -33,7 +36,10 @@ from generate import (  # noqa: E402
 SCRIPT = ROOT / "docs" / "javascripts" / "upgrade-check.js"
 PAGE = ROOT / "docs" / "upgrade-check.md"
 FIXTURE = ROOT / "tests" / "fixtures" / "upgrade-check" / "index.json"
-LEVELS = list(LEVEL_KEY)
+SCHEMA = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))
+LEVELS = SCHEMA["$defs"]["cell"]["properties"]["level"]["enum"]
+# The labels a cell can have, in the key's order: the key has one line for the two ends of a range.
+LABELS = [label for line in LEVEL_KEY for label in (("above stated range", "below stated range") if line == OUTSIDE else (line,))]
 WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 
 
@@ -66,9 +72,8 @@ def scan(source):
 
 
 def schema_validator():
-    schema = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))
-    Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    Draft202012Validator.check_schema(SCHEMA)
+    return Draft202012Validator(SCHEMA)
 
 
 class NoLevelLogicTest(unittest.TestCase):
@@ -86,13 +91,24 @@ class NoLevelLogicTest(unittest.TestCase):
                 continue
             with self.subTest(level=text, before=before[-60:]):
                 compared = re.search(r"\.level\s*[!=]==\s*$", before)
-                in_order = re.search(r"const LEVELS = \[[^\]]*$", before)
+                in_order = re.search(r"const LABELS = \[[^\]]*$", before)
                 self.assertTrue(compared or in_order)
 
-    def test_the_only_level_order_is_the_keys(self):
-        match = re.search(r"const LEVELS = (\[[^\]]*\]);", self.source)
-        self.assertEqual(json.loads(match.group(1)), LEVELS)
-        self.assertEqual(self.source.count("const LEVELS"), 1)
+    def test_the_only_label_order_is_the_keys(self):
+        match = re.search(r"const LABELS = (\[[^\]]*\]);", self.source)
+        self.assertEqual(json.loads(match.group(1)), LABELS)
+        self.assertEqual(self.source.count("const LABELS"), 1)
+
+    def test_the_labels_and_their_styles_are_the_sites(self):
+        """Python's shown() names each label, and LABEL_CLASSES its style. The script must use the same words."""
+        cells = ({"level": "unknown", "stated_max": "1.35"}, {"level": "unknown", "stated_min": "1.38"},
+                 {"level": "stated", "minimum": "1.16"})
+        labels = [shown(cell, "1.37")[0] for cell in cells]
+        self.assertLessEqual(set(labels), set(LABELS))
+        classes = json.loads(re.search(r"const LABEL_CLASSES = (\{[^}]*\});", self.source).group(1))
+        self.assertEqual(classes, {label: LABEL_CLASSES[label] for label in LABELS if label in LABEL_CLASSES})
+        for label in labels:
+            self.assertIn(label, [text for _, text in self.strings])
 
     def test_no_level_name_is_used_as_a_name_in_the_code(self):
         # Only index.json's own `tested` field (the versions a tested cell names) is read by that name.
@@ -122,10 +138,10 @@ class NoLevelLogicTest(unittest.TestCase):
         text = (ROOT / "docs" / "how-to-read.md").read_text(encoding="utf-8")
         sentence = re.search(r"^- \*\*unknown\*\*( does not mean incompatible\..*)$", text, re.M).group(1)
         self.assertIn(sentence, [t for _, t in self.strings])
-        # shown for an unknown cell only, after the cell's own level in bold
-        before = self.source[:self.source.index(json.dumps(sentence))]
-        self.assertRegex(before, r'\.level === "unknown" \? el\("p", \{ class: "k8s-upgrade-note" \}, \[\s*'
-                                 r'el\("strong", \{ text: result\.cell\.level \}\),\s*$')
+        # for an unknown cell only (tests/js/upgrade_check.test.js has the others), after the cell's own label in bold
+        self.assertRegex(self.source[:self.source.index(json.dumps(sentence))], r'\.level === "unknown" \?\s*$')
+        self.assertRegex(self.source, r'caution\(result\.cell\) \? el\("p", \{ class: "k8s-upgrade-note" \}, \[\s*'
+                                      r'el\("strong", \{ text: shownLabel\(result\.cell\) \}\),\s*caution\(result\.cell\),')
 
 
 class PageTest(unittest.TestCase):
@@ -206,24 +222,29 @@ class IndexAdditionsTest(unittest.TestCase):
                 self.assertNotRegex(label, r"[:,]", tool["name"])
 
     def test_the_new_fields_are_optional(self):
-        schema = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))
-        self.assertNotIn("categories", schema["required"])
-        self.assertNotIn("source_url", schema["$defs"]["row"]["required"])
+        self.assertNotIn("categories", SCHEMA["required"])
+        self.assertNotIn("source_url", SCHEMA["$defs"]["row"]["required"])
+        self.assertEqual(SCHEMA["$defs"]["cell"]["required"], ["level"])
         without = copy.deepcopy(self.index)
         del without["categories"]
         for tool in without["tools"]:
             for row in tool["matrix"]:
                 del row["source_url"]
                 for cell in row["kubernetes"].values():
-                    cell.pop("minimum", None)
+                    for field in ("minimum", "stated_max", "stated_min"):
+                        cell.pop(field, None)
         self.assertEqual(list(schema_validator().iter_errors(without)), [])
 
-    def test_only_a_stated_cell_may_have_a_minimum(self):
-        defs = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))["$defs"]
-        cells = Draft202012Validator({"$ref": "#/$defs/cell", "$defs": defs})
+    def test_which_cells_may_have_a_minimum_or_the_end_of_a_range(self):
+        cells = Draft202012Validator({"$ref": "#/$defs/cell", "$defs": SCHEMA["$defs"]})
         for cell, valid in (({"level": "stated", "minimum": "1.18"}, True), ({"level": "stated"}, True),
                             ({"level": "stated", "minimum": "1.18+"}, False), ({"level": "unknown", "minimum": "1.18"}, False),
-                            ({"level": "tested", "tested": ["1.37"], "minimum": "1.18"}, False)):
+                            ({"level": "tested", "tested": ["1.37"], "minimum": "1.18"}, False),
+                            ({"level": "unknown", "stated_max": "1.35"}, True), ({"level": "unknown", "stated_min": "1.38"}, True),
+                            ({"level": "unknown", "stated_max": "1.35", "stated_min": "1.38"}, False),
+                            ({"level": "unknown", "stated_max": "latest"}, False), ({"level": "stated", "stated_max": "1.35"}, False),
+                            ({"level": "unsupported", "stated_max": "1.35"}, False), ({"level": "unsupported", "stated_min": "1.38"}, False),
+                            ({"level": "tested", "tested": ["1.37"], "stated_min": "1.38"}, False)):
             with self.subTest(cell):
                 self.assertEqual(cells.is_valid(cell), valid)
 

@@ -32,6 +32,7 @@ from collections import Counter
 
 import changes
 from common import (
+    CONDITIONAL_RANGES,
     KUBERNETES_FILE,
     ROOT,
     SCHEMA_FILE,
@@ -41,6 +42,7 @@ from common import (
     load_yaml,
     md,
     minimum_only,
+    outside_range,
     release_key,
     replaced,
     tool_files,
@@ -86,20 +88,48 @@ CATEGORY_TITLES = {
 }
 
 
-def badge(level):
-    """A claim level as a styled label (see docs/stylesheets/extra.css)."""
-    return f'<span class="k8s-level k8s-{level}">{level}</span>'
+OUTSIDE = "above / below stated range"  # both labels in one line of the key
+# The CSS class of each label that is not its level's name (docs/stylesheets/extra.css).
+LABEL_CLASSES = {"minimum only": "minimum", "above stated range": "outside", "below stated range": "outside",
+                 OUTSIDE: "outside"}
 
 
-def format_cell(level, detail, minor, minimum=None):
-    """One table cell on a Kubernetes minor: the level's badge, and next to it the patch versions upstream tested, or
-    the minimum if that is all it stated (see minimum_only).
+def badge(label):
+    """A cell's label, styled (see docs/stylesheets/extra.css)."""
+    return f'<span class="k8s-level k8s-{LABEL_CLASSES.get(label, label)}">{label}</span>'
 
-    A bare minor is left out, because it only repeats the column's Kubernetes version. cell() still returns it.
-    """
-    patches = [v for v in detail.split(", ") if v != minor] if level == "tested" else []
-    shown = f"{minimum}+" if minimum else ", ".join(patches)
-    return f'{badge(level)} <span class="k8s-detail">{shown}</span>' if shown else badge(level)
+
+def cell_data(tool, release, minor, window):
+    """One cell, as index.json publishes it. The pages show the same thing (format_cell), so the two can't disagree."""
+    level, detail = cell(release, minor, window)
+    data = {"level": level}
+    if level == "tested":
+        data["tested"] = detail.split(", ")
+    if minimum := minimum_only(release, minor, window):
+        data["minimum"] = minimum
+    if tool["name"] not in CONDITIONAL_RANGES:
+        data.update(outside_range(release, minor, window))
+    return data
+
+
+def shown(data, minor):
+    """What a cell says: its label, and what goes next to it. The label is the level, unless a minimum is all upstream
+    gave, or its stated range ends before this minor or starts after it. Next to it go that minimum, the end of that
+    range, or the patch versions upstream tested. A bare minor is left out, because it only repeats the column's
+    Kubernetes version. shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same."""
+    if "stated_max" in data:
+        return "above stated range", f"(up to {data['stated_max']})"
+    if "stated_min" in data:
+        return "below stated range", f"(from {data['stated_min']})"
+    if "minimum" in data:
+        return "minimum only", f"{data['minimum']}+"
+    return data["level"], ", ".join(v for v in data.get("tested", []) if v != minor)
+
+
+def format_cell(data, minor):
+    """One table cell on a Kubernetes minor, from its cell_data."""
+    label, detail = shown(data, minor)
+    return f'{badge(label)} <span class="k8s-detail">{detail}</span>' if detail else badge(label)
 
 
 def current(releases):
@@ -135,14 +165,35 @@ def in_window(releases, window):
     return [r for r in releases if any(cell(r, m, window)[0] != "unknown" for m in window)]
 
 
-def matrix_table(title, releases, window):
+def table_rows(tool, releases, window, merge):
+    """[(releases, their cells)] for the rows of a table. With merge, neighbours that read the same share a row.
+
+    Two rows are never merged if one is a band, because a band's label is upstream's own, or if a recorded version
+    between them is left out of the table, because sharing a row would hide that it reads differently."""
+    order = [version_cell(r) for r in current(tool["releases"])]
+    rows = []
+    for release in releases:
+        cells = [format_cell(cell_data(tool, release, minor, window), minor) for minor in window]
+        if merge and rows:
+            above, above_cells = rows[-1]
+            neighbours = order.index(version_cell(release)) == order.index(version_cell(above[-1])) + 1
+            if neighbours and cells == above_cells and "version" in release and "version" in above[-1]:
+                above.append(release)
+                continue
+        rows.append(([release], cells))
+    return rows
+
+
+def matrix_table(title, tool, releases, window, merge=False):
     lines = [
         f"| {title} | " + " | ".join(f"Kubernetes {m}" for m in window) + " |",
         "|---|" + "---|" * len(window),
     ]
-    for release in releases:
-        cells = [format_cell(*cell(release, minor, window), minor, minimum_only(release, minor, window)) for minor in window]
-        lines.append(f"| {version_cell(release)} | " + " | ".join(cells) + " |")
+    for group, cells in table_rows(tool, releases, window, merge):
+        # every version by name: "1.11.0 to 2.0.3" would also cover versions upstream says nothing about
+        versions = ", ".join(version_cell(r) for r in group)
+        first = f'<span class="k8s-versions">{versions}</span>' if len(group) > 1 else versions
+        lines.append(f"| {first} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -244,7 +295,7 @@ def tool_page(tool, window, site_checked=None):
             parts.append("What the maintainers have stated about each combination "
                          "([how to read this](../how-to-read.md)):\n")
             parts.append(level_key())
-            parts.append(matrix_table(f"{tool['title']} version", covered, window) + "\n")
+            parts.append(matrix_table(f"{tool['title']} version", tool, covered, window) + "\n")
         else:
             parts.append(
                 "No recorded version has an upstream statement covering Kubernetes "
@@ -296,20 +347,21 @@ def categories(tools):
             if (group := [t for t in tools if t["category"] == category])]
 
 
-# Each level in a few words, for the key on the matrix page and the tool pages, after a line saying that this is what the
+# Each label in a few words, for the key on the matrix page and the tool pages, after a line saying that this is what the
 # maintainers have stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
 LEVEL_KEY = {
     "tested": "they tested it",
-    "stated": "supported or expected to work, but not said to be tested; 1.16+ means they gave only that minimum and "
-              "did not name this Kubernetes version",
+    "stated": "supported or expected to work, but not said to be tested",
+    "minimum only": "they gave only the lowest version, such as 1.16+, and did not name this Kubernetes version",
     "unsupported": "not supported or does not work",
-    "unknown": "nothing stated, which does not mean incompatible",
+    OUTSIDE: "the range they state ends before, or starts after, this Kubernetes version, which does not mean unsupported",
+    "unknown": "no claim recorded, which does not mean incompatible",
 }
 
 
 def level_key():
-    """The key to the claim levels: each badge with its meaning, as raw HTML with no blank line inside."""
-    items = "".join(f"<li>{badge(level)} {html.escape(meaning)}</li>" for level, meaning in LEVEL_KEY.items())
+    """The key to the labels: each with its meaning, as raw HTML with no blank line inside."""
+    items = "".join(f"<li>{badge(label)} {html.escape(meaning)}</li>" for label, meaning in LEVEL_KEY.items())
     return f'<ul class="k8s-key">{items}</ul>\n'
 
 
@@ -371,9 +423,9 @@ def matrix_page(tools, window):
     parts.append(level_key())
     parts.append(matrix_callout(tools))
     parts.append(
-        "Only tool versions with a statement covering these Kubernetes versions are listed; each tool's page has "
-        "every recorded version. [Upgrade check](upgrade-check.md) shows just the tools you run, and "
-        "[Recent changes](changes.md) lists what changed.\n"
+        "Only tool versions with a statement covering these Kubernetes versions are listed, and versions that read the "
+        "same share a row; each tool's page has a row for every recorded version. [Upgrade check](upgrade-check.md) "
+        "shows just the tools you run, and [Recent changes](changes.md) lists what changed.\n"
     )
     parts.append(jump_list(tools))
     for title, group in categories(tools):
@@ -382,7 +434,7 @@ def matrix_page(tools, window):
             parts.append(f"### [{tool['title']}](tools/{tool['name']}.md) {{ #{tool['name']} }}\n")
             covered = in_window(current(tool["releases"]), window)
             if covered:
-                parts.append(matrix_table("Version", covered, window) + "\n")
+                parts.append(matrix_table("Version", tool, covered, window, merge=True) + "\n")
             else:
                 parts.append("No recorded version has an upstream statement covering these Kubernetes versions.\n")
     return "\n".join(parts)
@@ -432,17 +484,13 @@ def data_url(path, version=DATA_VERSION):
 
 
 def matrix_rows(tool, window, version=DATA_VERSION):
-    """Each current entry's level on each window minor, newest entry first, from the same cell() as the site,
-    with the link to its upstream statement that the tool page shows. LEGACY_VERSION has no `minimum`."""
+    """Each current entry's cell on each window minor, newest entry first, as the pages show it (cell_data), with
+    the link to its upstream statement that the tool page shows. LEGACY_VERSION has only what v1 started with."""
     rows = []
     for release in current(tool["releases"]):
-        cells = {}
-        for minor in window:
-            level, detail = cell(release, minor, window)
-            cells[minor] = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
-            minimum = minimum_only(release, minor, window)
-            if minimum and version != LEGACY_VERSION:
-                cells[minor]["minimum"] = minimum
+        cells = {minor: cell_data(tool, release, minor, window) for minor in window}
+        if version == LEGACY_VERSION:
+            cells = {minor: {k: v for k, v in data.items() if k in ("level", "tested")} for minor, data in cells.items()}
         key = {"version": release["version"]} if "version" in release else {"version_range": dict(release["version_range"])}
         rows.append({**key, "label": version_cell(release), "kubernetes": cells, "source_url": source_link(release)})
     return rows

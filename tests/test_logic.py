@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from helpers import entry, tool_text  # noqa: E402
 from common import (  # noqa: E402
+    CONDITIONAL_RANGES,
     SCHEMA_FILE,
     cell,
     dump_releases,
@@ -20,6 +21,7 @@ from common import (  # noqa: E402
     load_yaml,
     minimum_only,
     ordered,
+    outside_range,
     release_key,
     release_label,
     tool_files,
@@ -93,6 +95,38 @@ class MinimumOnlyTest(unittest.TestCase):
         self.assertEqual(self.minimums(tested=["1.37.1"], unsupported=["1.36"],
                                        stated={"min": "1.18", "max": "latest", "wording": "x"}), [None, None, "1.18", "1.18"])
         self.assertEqual(self.minimums(), [None] * 4)
+
+
+class OutsideRangeTest(unittest.TestCase):
+    """Which unknown cells lie beyond the range upstream stated, and at which end."""
+
+    def ends(self, **release):
+        return [outside_range(release, minor, WINDOW) for minor in WINDOW]
+
+    def test_above_and_below_a_range_and_neither_inside_it(self):
+        self.assertEqual(self.ends(stated={"min": "1.35", "max": "1.36", "wording": "x"}),
+                         [{"stated_max": "1.36"}, {}, {}, {"stated_min": "1.35"}])
+        self.assertEqual(self.ends(stated={"max": "1.35", "wording": "x"}), [{"stated_max": "1.35"}] * 2 + [{}, {}])
+
+    def test_an_open_ended_range_has_only_a_lower_end(self):
+        self.assertEqual(self.ends(stated={"min": "1.36", "max": "latest", "wording": "x"}),
+                         [{}, {}, {"stated_min": "1.36"}, {"stated_min": "1.36"}])
+        # a minor newer than the window is beyond what "latest" covers, but upstream stated no end
+        self.assertEqual(outside_range({"stated": {"min": "1.36", "max": "latest", "wording": "x"}}, "1.38", WINDOW), {})
+
+    def test_versions_compare_as_numbers(self):
+        self.assertEqual(self.ends(stated={"min": "1.8", "max": "1.9", "wording": "x"}), [{"stated_max": "1.9"}] * 4)
+
+    def test_only_an_unknown_cell_of_an_entry_with_a_stated_range(self):
+        self.assertEqual(self.ends(tested=["1.37.1"], unsupported=["1.36"], stated={"min": "1.30", "max": "1.34", "wording": "x"}),
+                         [{}, {}, {"stated_max": "1.34"}, {}])
+        self.assertEqual(self.ends(tested=["1.35", "1.34"]), [{}] * 4)  # upstream only listed what it tested
+        self.assertEqual(self.ends(), [{}] * 4)
+
+    def test_a_tool_whose_range_is_not_upstreams_limit_says_why_in_its_notes(self):
+        tools = {path.stem: load_yaml(path) for path in tool_files()}
+        for name in CONDITIONAL_RANGES:
+            self.assertIn("not recorded", tools[name]["notes"], name)
 
 
 class LabelTest(unittest.TestCase):

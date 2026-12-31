@@ -6,7 +6,7 @@ For every tool version, k8s-m8s records what the maintainers actually claimed, l
 
 - [Compatibility matrix](matrix.md): every tool against the latest four Kubernetes versions, checked daily.
 - [Upgrade check](upgrade-check.md): just the tools you run, on the Kubernetes version you're moving to.
-- [How to read this](how-to-read.md): what tested, stated, unsupported and unknown mean.
+- [How to read this](how-to-read.md): what each label means, from tested to unknown.
 
 Also here: [tools not listed](not-listed.md) and why, [the data as JSON](downloads.md), and [recent changes](changes.md), with an [Atom feed](feed.xml).
 

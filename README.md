@@ -4,7 +4,7 @@
 
 For every tool version, k8s-m8s records what the maintainers actually claimed, links to where they said it, and shows when it was last checked. Nothing is inferred: if upstream is silent, the answer is unknown.
 
-Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k8s-m8s.io/downloads/).
+Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k8s-m8s.io/downloads/). The [Upgrade check](https://docs.k8s-m8s.io/upgrade-check/) shows just the tools you run, on the Kubernetes version you're moving to.
 
 ## How to read the data
 
@@ -12,7 +12,9 @@ Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k
 |---|---|
 | **tested** | They tested this tool version on this Kubernetes version. |
 | **stated** | It is supported or expected to work, without saying it was tested. |
+| **minimum only** | Only the lowest Kubernetes version it works with, such as "1.16 or later". |
 | **unsupported** | It does not work or is not supported. |
+| **above / below stated range** | A range of Kubernetes versions that ends before this one, or starts after it. |
 | **unknown** | Nothing that covers this combination. |
 
 ## What's here
