@@ -244,6 +244,8 @@ test("a label that is easy to misread comes with what it does not mean", () => {
     " does not mean unsupported. It means the range upstream states starts at 1.38; the upstream source may say more.");
   assert.equal(core.caution({ level: "unknown" }), " does not mean incompatible. It means no claim is recorded for " +
     "this combination; the upstream source may say more.");
+  assert.equal(core.caution({ level: "unknown", tested_max: "1.36" }), " does not mean incompatible. It means no claim is " +
+    "recorded for this combination; the upstream source may say more. The newest Kubernetes version it lists as tested is 1.36.");
   for (const cell of [{ level: "tested", tested: ["1.37"] }, { level: "stated" }, { level: "stated", minimum: "1.16" },
     { level: "unsupported" }]) {
     assert.equal(core.caution(cell), "");

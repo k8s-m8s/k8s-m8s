@@ -43,6 +43,7 @@ from common import (
     load_yaml,
     md,
     minimum_only,
+    newest_tested,
     outside_range,
     release_key,
     replaced,
@@ -110,6 +111,8 @@ def cell_data(release, minor, window):
         data["minimum"] = minimum
     if patch := from_patch(release, minor, window):
         data["stated_from_patch"] = patch
+    if tested := newest_tested(release, minor, window):
+        data["tested_max"] = tested
     return {**data, **outside_range(release, minor, window)}
 
 
@@ -117,8 +120,11 @@ def shown(data, minor):
     """What a cell says: its label, and what goes next to it. The label is the level, unless upstream states this minor
     only from a patch release on, a minimum is all it gave, or its stated range ends before this minor or starts after
     it. Next to it go that patch release, that minimum, the end of that range, or the patch versions upstream tested. A
-    bare minor is left out, because it only repeats the column's Kubernetes version. shownLabel and shownDetail in
-    docs/javascripts/upgrade-check.js do the same."""
+    bare minor is left out, because it only repeats the column's Kubernetes version. So is tested_max, because a
+    table's row shows the tested cells themselves.
+
+    shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same. That page shows one cell at a time, so
+    it puts tested_max in a sentence."""
     if "stated_from_patch" in data:
         return "stated from", data["stated_from_patch"]
     if "stated_max" in data:

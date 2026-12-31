@@ -28,6 +28,7 @@ from common import (  # noqa: E402
     load_yaml,
     md,
     minimum_only,
+    newest_tested,
     outside_range,
     tool_files,
     version_cell,
@@ -391,7 +392,7 @@ class JsonDownloadsTest(unittest.TestCase):
             for row in tool["matrix"]:
                 row["kubernetes"] = {minor: row["kubernetes"][minor] for minor in newest}
                 for cells in row["kubernetes"].values():
-                    for added in ("minimum", "stated_from_patch", "stated_max", "stated_min"):  # within v2; v1 stays as it was
+                    for added in ("minimum", "stated_from_patch", "stated_max", "stated_min", "tested_max"):  # v1 has none
                         cells.pop(added, None)
         self.assertEqual(self.legacy, expected)
         self.assertLessEqual({key for tool in self.legacy["tools"] for row in tool["matrix"]
@@ -422,6 +423,8 @@ class JsonDownloadsTest(unittest.TestCase):
                     expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
                     if minimum := minimum_only(current[row["label"]], minor, self.window):
                         expected["minimum"] = minimum
+                    if tested := newest_tested(current[row["label"]], minor, self.window):
+                        expected["tested_max"] = tested
                     if patch := from_patch(current[row["label"]], minor, self.window):
                         expected["stated_from_patch"] = patch
                     expected |= outside_range(current[row["label"]], minor, self.window)
@@ -605,6 +608,16 @@ class UnknownCellTest(unittest.TestCase):
         for label in LEVEL_KEY:
             self.assertIn(f"<li>{badge(label)} ", level_key(), label)
             self.assertIn(f"| {badge(label)} |", text, label)
+
+    def test_the_tables_leave_the_newest_tested_version_to_the_index(self):
+        """The row shows it already: it has the tested cell itself."""
+        demo = tool()
+        demo["releases"] = [{**demo["releases"][0], "tested": ["1.36", "1.35"]}]
+        row = f"| 1.1 | {UNKNOWN} | {badge('tested')} | {badge('tested')} | {UNKNOWN} |"
+        self.assertIn(row, matrix_page([demo], WINDOW))
+        self.assertIn(row, tool_page(demo, WINDOW))
+        cells = index_data([demo], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
+        self.assertEqual((cells["1.37"], cells["1.34"]), ({"level": "unknown", "tested_max": "1.36"}, {"level": "unknown"}))
 
     def test_a_row_unknown_in_every_column_is_still_left_out(self):
         demo = tool()

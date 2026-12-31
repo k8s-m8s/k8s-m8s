@@ -21,6 +21,7 @@ from common import (  # noqa: E402
     from_patch,
     load_yaml,
     minimum_only,
+    newest_tested,
     ordered,
     outside_range,
     parse_yaml,
@@ -130,6 +131,24 @@ class OutsideRangeTest(unittest.TestCase):
         self.assertEqual(self.ends(stated=stated), [{"stated_max": "1.36"}, {}, {}, {}])
         # with a hole: upstream says nothing about 1.36, which lies within what it states
         self.assertEqual(self.ends(stated={**stated, "from_patch": {"1.37": "3.14.6"}}), [{}, {}, {}, {}])
+
+
+class NewestTestedTest(unittest.TestCase):
+    """What the upgrade check can add to unknown, where upstream only lists the versions it tested."""
+
+    def newest(self, **release):
+        return [newest_tested(release, minor, WINDOW) for minor in WINDOW]
+
+    def test_only_for_minors_newer_than_the_newest_tested_one(self):
+        self.assertEqual(self.newest(tested=["1.35.4", "1.34"]), ["1.35", "1.35", None, None])
+        self.assertEqual(self.newest(tested=["1.9", "1.10.2"]), ["1.10"] * 4)  # as numbers
+        self.assertEqual(self.newest(tested=["1.37"]), [None] * 4)  # older minors: upstream tested a newer one only
+        self.assertEqual(self.newest(tested=["1.36.2", "1.34.9"]), ["1.36", None, None, None])  # 1.35 is a hole
+
+    def test_not_where_upstream_gives_a_range_or_says_more(self):
+        self.assertEqual(self.newest(tested=["1.35"], stated={"max": "1.35", "wording": "x"}), [None] * 4)
+        self.assertEqual(self.newest(tested=["1.35"], unsupported=["1.37"]), [None, "1.35", None, None])
+        self.assertEqual(self.newest(), [None] * 4)
 
 
 class FromPatchTest(unittest.TestCase):

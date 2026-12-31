@@ -142,7 +142,8 @@ class NoLevelLogicTest(unittest.TestCase):
         sentence = re.search(r"^- \*\*unknown\*\*( does not mean incompatible\..*)$", text, re.M).group(1)
         self.assertIn(sentence, [t for _, t in self.strings])
         # for an unknown cell only (tests/js/upgrade_check.test.js has the others), after the cell's own label in bold
-        self.assertRegex(self.source[:self.source.index(json.dumps(sentence))], r'\.level === "unknown" \?\s*$')
+        self.assertRegex(self.source[:self.source.index(json.dumps(sentence))],
+                         r'if \(cell\.level !== "unknown"\) \{\s*return "";\s*\}\s*return $')
         self.assertRegex(self.source, r'caution\(result\.cell\) \? el\("p", \{ class: "k8s-upgrade-note" \}, \[\s*'
                                       r'el\("strong", \{ text: shownLabel\(result\.cell\) \}\),\s*caution\(result\.cell\),')
 
@@ -245,7 +246,7 @@ class IndexAdditionsTest(unittest.TestCase):
             for row in tool["matrix"]:
                 del row["source_url"]
                 for cell in row["kubernetes"].values():
-                    for field in ("minimum", "stated_from_patch", "stated_max", "stated_min"):
+                    for field in ("minimum", "stated_from_patch", "stated_max", "stated_min", "tested_max"):
                         cell.pop(field, None)
         self.assertEqual(list(schema_validator().iter_errors(without)), [])
 
@@ -256,6 +257,8 @@ class IndexAdditionsTest(unittest.TestCase):
                             ({"level": "tested", "tested": ["1.37"], "minimum": "1.18"}, False),
                             ({"level": "unknown", "stated_max": "1.35"}, True), ({"level": "unknown", "stated_min": "1.38"}, True),
                             ({"level": "unknown", "stated_max": "1.35", "stated_min": "1.38"}, False),
+                            ({"level": "unknown", "tested_max": "1.36"}, True), ({"level": "stated", "tested_max": "1.36"}, False),
+                            ({"level": "unknown", "tested_max": "1.36", "stated_max": "1.36"}, False),
                             ({"level": "unknown", "stated_from_patch": "3.14.6"}, True),
                             ({"level": "unknown", "stated_from_patch": "3.14"}, False),
                             ({"level": "stated", "stated_from_patch": "3.14.6"}, False),

@@ -277,6 +277,16 @@ def from_patch(release, minor, window):
     return dict(patch_conditions(release.get("stated", {}))).get(minor)
 
 
+def newest_tested(release, minor, window):
+    """The newest Kubernetes minor upstream lists as tested, for an unknown cell of a newer minor. None for any other
+    cell, and where upstream gives a range, whose end says more (outside_range). Not "tested up to": some upstreams
+    list 1.34 and 1.36 without 1.35."""
+    if release.get("stated") or not release.get("tested") or cell(release, minor, window)[0] != "unknown":
+        return None
+    newest = minor_of(max(release["tested"], key=version_key))
+    return newest if version_key(newest) < version_key(minor) else None
+
+
 def outside_range(release, minor, window):
     """The end of what upstream states that an unknown cell lies beyond: {"stated_max": "1.35"} if that ends before this
     minor, {"stated_min": "1.37"} if it starts after it, {} for any other cell. Minors stated only from a patch release

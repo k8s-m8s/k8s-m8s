@@ -142,6 +142,10 @@
           "description": "On a stated cell: the lowest Kubernetes version upstream stated, where it gave no highest one (\"1.16 or later\") and did not name this minor. Optional: added within v2.",
           "$ref": "#/$defs/minor"
         },
+        "tested_max": {
+          "description": "On an unknown cell: the newest Kubernetes minor upstream lists as tested for this version, where that is older than this minor and upstream gives no range. It may not have tested every older one. Optional: added within v2.",
+          "$ref": "#/$defs/minor"
+        },
         "stated_from_patch": {
           "description": "On an unknown cell: the patch release of this version from which on upstream states this minor. The level stays unknown, because the row stands for every patch release. Optional: added within v2.",
           "$ref": "#/$defs/patch"
@@ -160,6 +164,10 @@
       "else": { "not": { "required": ["tested"] } },
       "dependentSchemas": {
         "minimum": { "properties": { "level": { "const": "stated" } } },
+        "tested_max": {
+          "properties": { "level": { "const": "unknown" } },
+          "not": { "anyOf": [{ "required": ["stated_from_patch"] }, { "required": ["stated_max"] }, { "required": ["stated_min"] }] }
+        },
         "stated_from_patch": {
           "properties": { "level": { "const": "unknown" } },
           "not": { "anyOf": [{ "required": ["stated_max"] }, { "required": ["stated_min"] }] }

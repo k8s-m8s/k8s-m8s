@@ -226,9 +226,11 @@
         (cell.stated_max ? "ends at " + cell.stated_max : "starts at " + cell.stated_min) +
         "; the upstream source may say more.";
     }
-    return cell.level === "unknown" ?
-      " does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more." :
-      "";
+    if (cell.level !== "unknown") {
+      return "";
+    }
+    return " does not mean incompatible. It means no claim is recorded for this combination; the upstream source may say more." +
+      (cell.tested_max ? " The newest Kubernetes version it lists as tested is " + cell.tested_max + "." : "");
   }
 
   // What a result says when it has no version to offer, or "". That an older version gives a minimum is left out if the
