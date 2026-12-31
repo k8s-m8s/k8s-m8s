@@ -165,14 +165,35 @@ def in_window(releases, window):
     return [r for r in releases if any(cell(r, m, window)[0] != "unknown" for m in window)]
 
 
-def matrix_table(title, tool, releases, window):
+def table_rows(tool, releases, window, merge):
+    """[(releases, their cells)] for the rows of a table. With merge, neighbours that read the same share a row.
+
+    Two rows are never merged if one is a band, because a band's label is upstream's own, or if a recorded version
+    between them is left out of the table, because sharing a row would hide that it reads differently."""
+    order = [version_cell(r) for r in current(tool["releases"])]
+    rows = []
+    for release in releases:
+        cells = [format_cell(cell_data(tool, release, minor, window), minor) for minor in window]
+        if merge and rows:
+            above, above_cells = rows[-1]
+            neighbours = order.index(version_cell(release)) == order.index(version_cell(above[-1])) + 1
+            if neighbours and cells == above_cells and "version" in release and "version" in above[-1]:
+                above.append(release)
+                continue
+        rows.append(([release], cells))
+    return rows
+
+
+def matrix_table(title, tool, releases, window, merge=False):
     lines = [
         f"| {title} | " + " | ".join(f"Kubernetes {m}" for m in window) + " |",
         "|---|" + "---|" * len(window),
     ]
-    for release in releases:
-        cells = [format_cell(cell_data(tool, release, minor, window), minor) for minor in window]
-        lines.append(f"| {version_cell(release)} | " + " | ".join(cells) + " |")
+    for group, cells in table_rows(tool, releases, window, merge):
+        # every version by name: "1.11.0 to 2.0.3" would also cover versions upstream says nothing about
+        versions = ", ".join(version_cell(r) for r in group)
+        first = f'<span class="k8s-versions">{versions}</span>' if len(group) > 1 else versions
+        lines.append(f"| {first} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -402,9 +423,9 @@ def matrix_page(tools, window):
     parts.append(level_key())
     parts.append(matrix_callout(tools))
     parts.append(
-        "Only tool versions with a statement covering these Kubernetes versions are listed; each tool's page has "
-        "every recorded version. [Upgrade check](upgrade-check.md) shows just the tools you run, and "
-        "[Recent changes](changes.md) lists what changed.\n"
+        "Only tool versions with a statement covering these Kubernetes versions are listed, and versions that read the "
+        "same share a row; each tool's page has a row for every recorded version. [Upgrade check](upgrade-check.md) "
+        "shows just the tools you run, and [Recent changes](changes.md) lists what changed.\n"
     )
     parts.append(jump_list(tools))
     for title, group in categories(tools):
@@ -413,7 +434,7 @@ def matrix_page(tools, window):
             parts.append(f"### [{tool['title']}](tools/{tool['name']}.md) {{ #{tool['name']} }}\n")
             covered = in_window(current(tool["releases"]), window)
             if covered:
-                parts.append(matrix_table("Version", tool, covered, window) + "\n")
+                parts.append(matrix_table("Version", tool, covered, window, merge=True) + "\n")
             else:
                 parts.append("No recorded version has an upstream statement covering these Kubernetes versions.\n")
     return "\n".join(parts)

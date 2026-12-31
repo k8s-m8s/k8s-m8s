@@ -70,9 +70,15 @@
   color: var(--k8s-unknown-fg);
 }
 
-/* Keep the version column on one line. */
+/* Keep the version column on one line, */
 .md-typeset table:not([class]) td:first-child {
   white-space: nowrap;
+}
+/* except where a row of the matrix names several versions. The width leaves the other columns room. */
+.k8s-versions {
+  display: inline-block;
+  max-width: 11.5em;
+  white-space: normal;
 }
 
 /* Upstream's own wording, shown under the stated range on tool pages. */

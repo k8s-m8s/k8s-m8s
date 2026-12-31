@@ -694,6 +694,65 @@ class OutsideRangeCellTest(unittest.TestCase):
         self.assertNotIn("| 1.0 |", page)
 
 
+def rows_on(page):
+    """The rows of a page's compatibility tables: ([version, ...], [cell, ...]), with a shared row's versions apart."""
+    rows = []
+    for line in page.splitlines():
+        if line.startswith("| ") and '"k8s-level ' in line:
+            first, *cells = line.strip("| ").split(" | ")
+            shared = re.fullmatch(r'<span class="k8s-versions">(.*)</span>', first)
+            rows.append((shared.group(1).split(", ") if shared else [first], cells))
+    return rows
+
+
+class MergedRowsTest(unittest.TestCase):
+    """On the matrix page, neighbouring versions that read the same share a row that names each of them."""
+
+    def rows(self, *entries):
+        """The matrix page's rows for a tool with these entries, each a version or a band, and its claims."""
+        demo = tool()
+        base = {k: v for k, v in demo["releases"][0].items() if k not in ("version", "tested")}
+        demo["releases"] = [{**base, **({"version": key} if isinstance(key, str) else {"version_range": key}), **claims}
+                            for key, claims in entries]
+        return [versions for versions, _ in rows_on(matrix_page([demo], WINDOW))]
+
+    def test_neighbours_that_read_the_same_share_a_row(self):
+        old, new = {"tested": ["1.35"]}, {"tested": ["1.36", "1.35"]}
+        self.assertEqual(self.rows(("1.9", old), ("1.10", old), ("1.12", new), ("1.11", new), ("1.8", old)),
+                         [["1.12", "1.11"], ["1.10", "1.9", "1.8"]])
+
+    def test_any_difference_that_shows_keeps_rows_apart(self):
+        self.assertEqual(self.rows(("1.2", {"tested": ["1.37.1"]}), ("1.1", {"tested": ["1.37.0"]})), [["1.2"], ["1.1"]])
+        above = [{"stated": {"min": "1.35", "max": end, "wording": "x"}} for end in ("1.36", "1.35")]
+        self.assertEqual(self.rows(("1.2", above[0]), ("1.1", above[1])), [["1.2"], ["1.1"]])
+        lowest = [{"stated": {"min": low, "max": "latest", "wording": "x"}} for low in ("1.30", "1.28")]
+        self.assertEqual(self.rows(("1.2", lowest[0]), ("1.1", lowest[1])), [["1.2"], ["1.1"]])
+
+    def test_a_band_never_shares_a_row(self):
+        same = {"unsupported": ["1.37"]}
+        self.assertEqual(self.rows(({"min": "0.18"}, same), ("0.17", same), ({"min": "0.10", "max": "0.16"}, same), ({"max": "0.9"}, same)),
+                         [["0.18 and later"], ["0.17"], ["0.10 to 0.16"], ["0.9 and earlier"]])
+
+    def test_versions_with_a_recorded_one_left_out_between_them_stay_apart(self):
+        same = {"tested": ["1.37"]}
+        self.assertEqual(self.rows(("1.3", same), ("1.2", {"tested": ["1.20"]}), ("1.1", same)), [["1.3"], ["1.1"]])
+
+    def test_a_tool_page_keeps_a_row_for_every_version(self):
+        page = tool_page(tool(), WINDOW)  # 1.1 and 1.2 read the same
+        self.assertEqual([versions for versions, _ in rows_on(page)], [["1.2"], ["1.1"]])
+        self.assertEqual([versions for versions, _ in rows_on(matrix_page([tool()], WINDOW))], [["1.2", "1.1"]])
+
+    def test_the_page_says_what_the_json_says_for_every_version(self):
+        """From the real data, whatever it is: taking shared rows apart gives each version its own cells, in order."""
+        tools, window = [load_yaml(path) for path in tool_files()], load_window()
+        listed = {t["name"]: t["matrix"] for t in index_data(tools, window)["tools"]}
+        for one in tools:
+            expected = [(row["label"], [format_cell(row["kubernetes"][minor], minor) for minor in window])
+                        for row in listed[one["name"]] if any(c["level"] != "unknown" for c in row["kubernetes"].values())]
+            rows = rows_on(matrix_page([one], window))
+            self.assertEqual([(version, cells) for versions, cells in rows for version in versions], expected, one["name"])
+
+
 class GeneratedFilesTest(unittest.TestCase):
     def test_generated_json_is_not_committed(self):
         if shutil.which("git") is None or not (ROOT / ".git").exists():

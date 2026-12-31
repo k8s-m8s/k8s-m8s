@@ -28,6 +28,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 - The [compatibility matrix](matrix.md) and the first table on a tool's page list only versions with a statement covering the Kubernetes versions shown. The next table on a tool's page lists every recorded version, including older ones.
 - Most rows are a release line such as 1.19. Where a project publishes its statement for each patch release, the rows are patch releases such as 1.33.8.
 - A row such as "0.18 and later" or "1.13 to 1.14" is a band: the project states one claim for all of those versions.
+- A row of the matrix that names several versions, such as "2.9.2, 2.8.1", is not a band. Each has a claim of its own, and they share the row only because they read the same.
 - "Stated range" is what the project says is supported or expected to work, and "Stated unsupported" is what it says is not. "up to 1.20" means it gave no lower bound; "latest" means it left the range open-ended.
 - The note under "What upstream states" says how the project publishes its statement, and what could not be recorded.
 - A tool is listed only if a statement was found that names both its versions and Kubernetes versions. [Tools not listed](not-listed.md) covers widely used tools without one.
