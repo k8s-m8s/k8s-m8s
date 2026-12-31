@@ -101,7 +101,8 @@ class NoLevelLogicTest(unittest.TestCase):
 
     def test_the_labels_and_their_styles_are_the_sites(self):
         """Python's shown() names each label, and LABEL_CLASSES its style. The script must use the same words."""
-        cells = ({"level": "unknown", "stated_max": "1.35"}, {"level": "unknown", "stated_min": "1.38"})
+        cells = ({"level": "unknown", "stated_max": "1.35"}, {"level": "unknown", "stated_min": "1.38"},
+                 {"level": "stated", "minimum": "1.16"})
         labels = [shown(cell, "1.37")[0] for cell in cells]
         self.assertLessEqual(set(labels), set(LABELS))
         classes = json.loads(re.search(r"const LABEL_CLASSES = (\{[^}]*\});", self.source).group(1))

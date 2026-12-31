@@ -582,14 +582,17 @@ class UnknownCellTest(unittest.TestCase):
             self.assertIn("| 1.1 |", page)
             self.assertNotIn("| 1.2 |", page)
 
-    def test_unknown_text_meets_wcag_aa_contrast_in_both_palettes(self):
+    def test_labels_without_a_filled_badge_meet_wcag_aa_contrast_in_both_palettes(self):
         css = (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8")
+        colours = {name: re.search(rf"\.k8s-{name}\b[^{{]*\{{[^}}]*\bcolor: var\((--k8s-[a-z]+-fg)\)", css).group(1)
+                   for name in ("unknown", "outside", "minimum")}
         for selector, backgrounds in THEME_BACKGROUNDS.items():
             block = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css).group(1)
-            colour = re.search(r"--k8s-unknown-fg:\s*(#[0-9a-fA-F]{6})\s*;", block).group(1)
-            for where, background in backgrounds.items():
-                with self.subTest(palette=selector, background=where):
-                    self.assertGreaterEqual(contrast(colour, background), 4.5)
+            for name, variable in colours.items():
+                colour = re.search(re.escape(variable) + r":\s*(#[0-9a-fA-F]{6})\s*;", block).group(1)
+                for where, background in backgrounds.items():
+                    with self.subTest(label=name, palette=selector, background=where):
+                        self.assertGreaterEqual(contrast(colour, background), 4.5)
 
 
 TESTED = '<span class="k8s-level k8s-tested">tested</span>'
@@ -629,13 +632,13 @@ class TestedCellTest(unittest.TestCase):
 
 
 class StatedCellTest(unittest.TestCase):
-    """A stated cell shows the minimum if that is all upstream gave, the way a tested cell shows patch versions."""
+    """A stated cell has a label of its own, "minimum only", if a minimum is all upstream gave."""
 
     STATED = '<span class="k8s-level k8s-stated">stated</span>'
 
-    def test_a_minimum_is_shown_with_a_plus(self):
+    def test_a_minimum_has_its_own_label_and_a_plus(self):
         self.assertEqual(format_cell({"level": "stated", "minimum": "1.16"}, "1.37"),
-                         f'{self.STATED} <span class="k8s-detail">1.16+</span>')
+                         '<span class="k8s-level k8s-minimum">minimum only</span> <span class="k8s-detail">1.16+</span>')
         self.assertEqual(format_cell({"level": "stated"}, "1.37"), self.STATED)
 
     def test_the_pages_and_the_index_show_it_alike(self):

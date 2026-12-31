@@ -15,7 +15,7 @@
 
   // The labels a cell can have, in the order of the key on the page (LEVEL_KEY in scripts/generate.py; a test checks
   // that they match). Used only to order the counts in the summary: every label shown comes from a cell in index.json.
-  const LABELS = ["tested", "stated", "unsupported", "above stated range", "below stated range", "unknown"];
+  const LABELS = ["tested", "stated", "minimum only", "unsupported", "above stated range", "below stated range", "unknown"];
 
   // ---- The core: no DOM, so it can be tested in Node. ----
 
@@ -114,15 +114,22 @@
   }
 
   // What to show for one picked tool on one Kubernetes minor. Every cell is the index's own object, looked up.
-  // The index lists each tool's rows newest first, so "newest" is the first row with that level.
+  // The index lists each tool's rows newest first, so "newest" is the first row that fits.
   function toolResult(index, pick, minor) {
     const tool = index.tools.find(function (t) { return t.name === pick.name; });
     const rows = tool.matrix;
     const row = pick.label ? rows.find(function (r) { return r.label === pick.label; }) || null : null;
     const newestTested = rows.find(function (r) { return r.kubernetes[minor].level === "tested"; }) || null;
-    const firstStated = rows.find(function (r) { return r.kubernetes[minor].level === "stated"; }) || null;
+    const firstStated = rows.find(function (r) {
+      return r.kubernetes[minor].level === "stated" && !r.kubernetes[minor].minimum;
+    }) || null;
     // A stated row older than the newest tested one would only be noise, so it is shown only when it is newer.
     const statedIsNewer = firstStated && (!newestTested || rows.indexOf(firstStated) < rows.indexOf(newestTested));
+    // A minimum doesn't name this Kubernetes version, so an older version of the tool that gives only that is not worth
+    // moving to. Only the newest version's is offered: the first row whose range doesn't start after this Kubernetes
+    // version.
+    const newest = rows.find(function (r) { return !r.kubernetes[minor].stated_min; });
+    const newestMinimum = newest && newest.kubernetes[minor].minimum ? newest : null;
     return {
       tool: tool,
       label: pick.label,
@@ -131,21 +138,19 @@
       missing: Boolean(pick.label) && !row,
       newestTested: newestTested,
       newestStated: statedIsNewer ? firstStated : null,
+      newestMinimum: newestMinimum,
+      olderMinimum: !newestMinimum && rows.some(function (r) { return Boolean(r.kubernetes[minor].minimum); }),
       behind: tool.last_checked < index.last_checked,
     };
   }
 
-  // Plain counts for the summary: how many picked versions have each label, in the key's order. Cells for which
-  // upstream gave only a minimum are counted on their own, after the others of their level.
+  // Plain counts for the summary: how many picked versions have each label, in the key's order.
   function summarize(results) {
     const chosen = results.filter(function (r) { return r.cell; });
     return {
       chosen: chosen.length,
-      counts: LABELS.flatMap(function (label) {
-        const all = chosen.filter(function (r) { return shownLabel(r.cell) === label; });
-        const open = all.filter(function (r) { return r.cell.minimum; });
-        return [{ label: label, count: all.length - open.length },
-          { label: label, count: open.length, minimumOnly: true }];
+      counts: LABELS.map(function (label) {
+        return { label: label, count: chosen.filter(function (r) { return shownLabel(r.cell) === label; }).length };
       }).filter(function (c) { return c.count > 0; }),
       unchosen: results.filter(function (r) { return !r.label; }).length,
       missing: results.filter(function (r) { return r.missing; }).length,
@@ -160,7 +165,7 @@
     const parts = [];
     if (summary.chosen > 0) {
       parts.push("At the versions you run, on Kubernetes " + minor + ": " + summary.counts.map(function (c) {
-        return c.count + " " + c.label + (c.minimumOnly ? " as a minimum only" : "");
+        return c.count + " " + c.label;
       }).join(", ") + ".");
       if (summary.unchosen > 0) {
         parts.push(plural(summary.unchosen, "tool has", "tools have") + " no version chosen.");
@@ -179,10 +184,13 @@
     return "See results (" + plural(n, "tool", "tools") + ")";
   }
 
-  // The label a cell shows, as shown() in scripts/generate.py: its level, unless the index says that upstream's
-  // stated range ends before this Kubernetes version or starts after it.
+  // The label a cell shows, as shown() in scripts/generate.py: its level, unless the index says that a minimum is all
+  // upstream gave, or that its stated range ends before this Kubernetes version or starts after it.
   function shownLabel(cell) {
-    return cell.stated_max ? "above stated range" : cell.stated_min ? "below stated range" : cell.level;
+    if (cell.stated_max || cell.stated_min) {
+      return cell.stated_max ? "above stated range" : "below stated range";
+    }
+    return cell.minimum ? "minimum only" : cell.level;
   }
 
   // The tested versions a cell shows: a bare minor is left out, because it only repeats the Kubernetes version.
@@ -212,6 +220,17 @@
       "";
   }
 
+  // What a result says when it has no version to offer, or "". That an older version gives a minimum is left out if the
+  // reader runs one that does: its own cell says so.
+  function nothingOffered(result, minor) {
+    if (result.newestTested || result.newestStated || result.newestMinimum) {
+      return "";
+    }
+    const older = result.olderMinimum && !(result.cell && result.cell.minimum);
+    return "No current version of " + result.tool.title + " has a tested or stated claim for " + minor + "." +
+      (older ? " An older version gives only a minimum and doesn't name " + minor + ", so it is not offered." : "");
+  }
+
   const core = {
     LABELS: LABELS,
     buildQuery: buildQuery,
@@ -219,6 +238,7 @@
     groupTools: groupTools,
     hasQuery: hasQuery,
     matches: matches,
+    nothingOffered: nothingOffered,
     parseQuery: parseQuery,
     resultsLabel: resultsLabel,
     shownDetail: shownDetail,
@@ -240,7 +260,7 @@
   // ---- The page. ----
 
   // The CSS class of each label that is not its level's name, as LABEL_CLASSES in scripts/generate.py.
-  const LABEL_CLASSES = { "above stated range": "outside", "below stated range": "outside" };
+  const LABEL_CLASSES = { "minimum only": "minimum", "above stated range": "outside", "below stated range": "outside" };
   const STORAGE_KEY = "k8s-m8s/upgrade-check";
   // Captured now: currentScript is only set while the script first runs. Paths are relative to this file,
   // javascripts/upgrade-check.js, so they work at any page address.
@@ -474,13 +494,14 @@
           ]) : null,
         ]));
       }
-      [["Newest version with a tested claim for ", result.newestTested],
-       ["Newest version with a stated claim for ", result.newestStated]].forEach(function (pair) {
+      [["Newest version with a tested claim for " + state.minor, result.newestTested],
+       ["Newest version with a stated claim for " + state.minor, result.newestStated],
+       ["Newest version for " + state.minor + ", minimum only", result.newestMinimum]].forEach(function (pair) {
         const row = pair[1];
         if (!row) {
           return;
         }
-        lines.push(el("dt", { text: pair[0] + state.minor }));
+        lines.push(el("dt", { text: pair[0] }));
         lines.push(el("dd", {}, [
           row.label + " ",
           claim(row.kubernetes[state.minor], state.minor),
@@ -501,9 +522,7 @@
           " keeps rows upstream stopped listing.",
         ]) : null,
         el("dl", {}, lines),
-        !result.newestTested && !result.newestStated ? el("p", {
-          text: "No current version of " + tool.title + " has a tested or stated claim for " + state.minor + ".",
-        }) : null,
+        nothingOffered(result, state.minor) ? el("p", { text: nothingOffered(result, state.minor) }) : null,
         result.behind ? el("p", { class: "k8s-upgrade-behind" }, [
           el("strong", { text: "Upstream last checked on " + tool.last_checked }),
           ": this tool's upstream statement changed or could not be read since.",

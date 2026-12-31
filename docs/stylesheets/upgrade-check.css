@@ -253,7 +253,6 @@
      beside the badge. The source link starts its own line instead, so it never wraps in indented. */
   .k8s-upgrade .k8s-detail {
     display: inline;
-    margin-left: 0.3em;
   }
   .k8s-upgrade-source {
     display: block;

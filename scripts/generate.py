@@ -90,7 +90,8 @@ CATEGORY_TITLES = {
 
 OUTSIDE = "above / below stated range"  # both labels in one line of the key
 # The CSS class of each label that is not its level's name (docs/stylesheets/extra.css).
-LABEL_CLASSES = {"above stated range": "outside", "below stated range": "outside", OUTSIDE: "outside"}
+LABEL_CLASSES = {"minimum only": "minimum", "above stated range": "outside", "below stated range": "outside",
+                 OUTSIDE: "outside"}
 
 
 def badge(label):
@@ -112,16 +113,16 @@ def cell_data(tool, release, minor, window):
 
 
 def shown(data, minor):
-    """What a cell says: its label, and what goes next to it. The label is the level, unless upstream's stated range
-    ends before this minor or starts after it. Next to it go the end of that range, the minimum if that is all upstream
-    gave, or the patch versions it tested. A bare minor is left out, because it only repeats the column's Kubernetes
-    version. shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same."""
+    """What a cell says: its label, and what goes next to it. The label is the level, unless a minimum is all upstream
+    gave, or its stated range ends before this minor or starts after it. Next to it go that minimum, the end of that
+    range, or the patch versions upstream tested. A bare minor is left out, because it only repeats the column's
+    Kubernetes version. shownLabel and shownDetail in docs/javascripts/upgrade-check.js do the same."""
     if "stated_max" in data:
         return "above stated range", f"(up to {data['stated_max']})"
     if "stated_min" in data:
         return "below stated range", f"(from {data['stated_min']})"
     if "minimum" in data:
-        return data["level"], f"{data['minimum']}+"
+        return "minimum only", f"{data['minimum']}+"
     return data["level"], ", ".join(v for v in data.get("tested", []) if v != minor)
 
 
@@ -329,8 +330,8 @@ def categories(tools):
 # maintainers have stated. Shortened from the table in docs/how-to-read.md: keep the two in step.
 LEVEL_KEY = {
     "tested": "they tested it",
-    "stated": "supported or expected to work, but not said to be tested; 1.16+ means they gave only that minimum and "
-              "did not name this Kubernetes version",
+    "stated": "supported or expected to work, but not said to be tested",
+    "minimum only": "they gave only the lowest version, such as 1.16+, and did not name this Kubernetes version",
     "unsupported": "not supported or does not work",
     OUTSIDE: "the range they state ends before, or starts after, this Kubernetes version, which does not mean unsupported",
     "unknown": "no claim recorded, which does not mean incompatible",

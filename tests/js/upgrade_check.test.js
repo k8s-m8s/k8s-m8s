@@ -29,14 +29,23 @@ function result(name, label, minor) {
   return core.toolResult(index, { name: name, label: label || "" }, minor || "1.37");
 }
 
-// The first row, in the index's order, whose cell on minor has this level: worked out here independently.
-function firstWith(t, minor, level) {
+// The first row, in the index's order, whose cell on minor has this label: worked out here independently. The label is
+// the level, except that a stated cell with a minimum is "minimum only".
+function firstWith(t, minor, label) {
   for (const row of t.matrix) {
-    if (row.kubernetes[minor].level === level) {
+    const cell = row.kubernetes[minor];
+    if ((cell.minimum ? "minimum only" : cell.level) === label) {
       return row;
     }
   }
   return null;
+}
+
+// A tool made up for one test: rows newest first, each with its cell on 1.37.
+function madeUp(...cells) {
+  const matrix = cells.map((cell, i) => ({ label: String(cells.length - i) + ".0", kubernetes: { "1.37": cell } }));
+  return core.toolResult({ last_checked: "2026-12-13", tools: [{ name: "x", title: "X", last_checked: "2026-12-13", matrix }] },
+    { name: "x", label: "" }, "1.37");
 }
 
 // Every cell the script shows for a picked version is the index's own object, and the newest rows are the first
@@ -57,6 +66,12 @@ function checkLookups(idx) {
       assert.equal(r.newestTested, tested, t.name + " on " + minor);
       const newer = stated && (!tested || t.matrix.indexOf(stated) < t.matrix.indexOf(tested));
       assert.equal(r.newestStated, newer ? stated : null, t.name + " on " + minor);
+      // a minimum only is offered for no version that a newer one could replace
+      const minimum = firstWith(t, minor, "minimum only");
+      const above = t.matrix.slice(0, t.matrix.indexOf(minimum));
+      const offered = minimum && above.every((row) => row.kubernetes[minor].stated_min);
+      assert.equal(r.newestMinimum, offered ? minimum : null, t.name + " on " + minor);
+      assert.equal(core.nothingOffered(r, minor) === "", Boolean(tested || stated || offered), t.name + " on " + minor);
     }
   }
 }
@@ -136,12 +151,43 @@ test("newest tested and stated rows, the stated one only when newer", () => {
   const gamma = result("gamma");
   assert.equal(gamma.newestTested.label, "3.0");
   assert.equal(gamma.newestStated, null);  // 2.9 is stated on 1.37, but older than 3.0
-  const beta = result("beta");
-  assert.equal(beta.newestTested, null);
-  assert.equal(beta.newestStated.label, "0.18 and later");
   const zeta = result("zeta");
   assert.equal(zeta.newestTested, null);
   assert.equal(zeta.newestStated, null);
+});
+
+test("a minimum only is offered for the newest version, and is never called stated", () => {
+  const beta = result("beta");
+  assert.equal(beta.newestStated, null);
+  assert.equal(beta.newestMinimum.label, "0.18 and later");
+  assert.equal(core.nothingOffered(beta, "1.37"), "");
+  assert.equal(result("beta", "", "1.34").newestStated.label, "0.18 and later");  // upstream names 1.34 itself
+  // next to an older version with a tested claim, both are shown
+  const both = madeUp({ level: "stated", minimum: "1.18" }, { level: "tested", tested: ["1.37"] });
+  assert.deepEqual([both.newestMinimum.label, both.newestTested.label], ["2.0", "1.0"]);
+});
+
+test("an older version is not offered for a minimum only, whatever the newer ones say", () => {
+  const minimum = { level: "stated", minimum: "1.16" };
+  for (const newer of [{ level: "unknown" }, { level: "unknown", stated_max: "1.35" }, { level: "unsupported" }]) {
+    const r = madeUp(newer, minimum);
+    assert.deepEqual([r.newestTested, r.newestStated, r.newestMinimum], [null, null, null]);
+    assert.equal(core.nothingOffered(r, "1.37"), "No current version of X has a tested or stated claim for 1.37. " +
+      "An older version gives only a minimum and doesn't name 1.37, so it is not offered.");
+    // not said of the version the reader runs, whose own cell says "minimum only"
+    const own = Object.assign({}, r, { label: "1.0", row: r.tool.matrix[1], cell: r.tool.matrix[1].kubernetes["1.37"] });
+    assert.equal(core.nothingOffered(own, "1.37"), "No current version of X has a tested or stated claim for 1.37.");
+  }
+  const tested = madeUp({ level: "tested", tested: ["1.37"] }, minimum);
+  assert.equal(tested.newestMinimum, null);
+  assert.equal(core.nothingOffered(tested, "1.37"), "");
+  assert.equal(core.nothingOffered(result("zeta"), "1.37"), "No current version of ant proxy has a tested or stated claim for 1.37.");
+});
+
+test("versions that need a newer Kubernetes don't stand in the way of an older one's minimum", () => {
+  const r = madeUp({ level: "unknown", stated_min: "1.39" }, { level: "unknown", stated_min: "1.38" },
+    { level: "stated", minimum: "1.36" }, { level: "stated", minimum: "1.35" });
+  assert.equal(r.newestMinimum.label, "2.0");
 });
 
 test("a tool checked before the site's date is behind", () => {
@@ -164,7 +210,7 @@ test("a cell shows its tested versions, or the minimum if that is all upstream g
   assert.equal(core.shownDetail(tool("gamma").matrix[1].kubernetes["1.37"], "1.37"), "");
 });
 
-test("a cell beyond the range upstream stated says where that range ends, and is not called unknown", () => {
+test("a cell has its level's label, unless a minimum or the end of a range is all upstream gave", () => {
   const above = tool("omega").matrix[0].kubernetes["1.37"];
   assert.equal(core.shownLabel(above), "above stated range");
   assert.equal(core.shownDetail(above, "1.37"), "(up to 1.36)");
@@ -174,6 +220,8 @@ test("a cell beyond the range upstream stated says where that range ends, and is
   for (const cell of tool("alpha").matrix.map((row) => row.kubernetes["1.37"])) {
     assert.equal(core.shownLabel(cell), cell.level);
   }
+  assert.equal(core.shownLabel(tool("beta").matrix[0].kubernetes["1.37"]), "minimum only");
+  assert.equal(core.shownLabel(tool("beta").matrix[0].kubernetes["1.34"]), "stated");  // upstream names 1.34 itself
 });
 
 test("a label that is easy to misread comes with what it does not mean", () => {
@@ -183,20 +231,21 @@ test("a label that is easy to misread comes with what it does not mean", () => {
     " does not mean unsupported. It means the range upstream states starts at 1.38; the upstream source may say more.");
   assert.equal(core.caution({ level: "unknown" }), " does not mean incompatible. It means no claim is recorded for " +
     "this combination; the upstream source may say more.");
-  for (const cell of [{ level: "tested", tested: ["1.37"] }, { level: "stated" }, { level: "unsupported" }]) {
+  for (const cell of [{ level: "tested", tested: ["1.37"] }, { level: "stated" }, { level: "stated", minimum: "1.16" },
+    { level: "unsupported" }]) {
     assert.equal(core.caution(cell), "");
   }
 });
 
-test("a minimum on its own is counted apart, after the others of its level", () => {
+test("a minimum only is counted under its own label", () => {
   const summary = core.summarize([result("beta", "0.18 and later"), result("gamma", "2.9"), result("alpha", "2.0")]);
   assert.deepEqual(summary.counts, [
     { label: "tested", count: 1 },
     { label: "stated", count: 1 },
-    { label: "stated", count: 1, minimumOnly: true },
+    { label: "minimum only", count: 1 },
   ]);
   assert.equal(core.summaryText(summary, "1.37"),
-    "At the versions you run, on Kubernetes 1.37: 1 tested, 1 stated, 1 stated as a minimum only.");
+    "At the versions you run, on Kubernetes 1.37: 1 tested, 1 stated, 1 minimum only.");
 });
 
 test("the summary is plain counts per label, in the key's order", () => {
