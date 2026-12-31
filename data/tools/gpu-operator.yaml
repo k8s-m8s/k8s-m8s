@@ -13,11 +13,13 @@ notes: >-
   every operating system row; it is recorded as a stated range with the
   wording "validated", because upstream does not say "tested". The main
   branch documents the release its repo.toml names, and release-X.Y branches
-  document X.Y; a release is read once its .0 tag exists. Releases from 26.3
-  on are read: on 25.10 the Kubernetes column carries a footnote that 1.35
-  support was added in 25.10.1, which one entry per release line cannot
-  record. The OpenShift, other distribution and cloud provider columns and
-  tables are not recorded.
+  document X.Y; a release is read once its .0 tag exists. Releases from
+  25.10 on are read. On 25.10 a footnote says that support for 1.35 was
+  added in 25.10.1, so 1.35 is recorded from that patch release on and is
+  not part of the range. On 26.3 the release notes say the same of 1.36 and
+  26.3.2, but the support page does not, and only that page is recorded. The
+  OpenShift, other distribution and cloud provider columns and tables are
+  not recorded.
 releases:
   - version: "26.7"
     stated:
@@ -34,4 +36,14 @@ releases:
       wording: validated
     source: https://github.com/NVIDIA/cloud-native-docs/blob/release-26.3/gpu-operator/platform-support.rst
     source_commit: 9e88c6ceb66025986b85ce44ba953fc7a6398755
+    verified: 2026-12-31
+  - version: "25.10"
+    stated:
+      min: "1.30"
+      max: "1.34"
+      from_patch:
+        "1.35": "25.10.1"
+      wording: validated
+    source: https://github.com/NVIDIA/cloud-native-docs/blob/release-25.10/gpu-operator/platform-support.rst
+    source_commit: e0d56f4f34b938c61200deeb7173a02fb396c1f0
     verified: 2026-12-31

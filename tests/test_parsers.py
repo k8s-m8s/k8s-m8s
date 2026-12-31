@@ -892,10 +892,61 @@ The GPU Operator has been validated with the following operating systems and Kub
       -
 
 .. _something-else:
-""" for branch, versions in (("HEAD", "1.33---1.37"), ("release-36.3", "1.32---1.36"))}},
-        branches=["main", "release-25.10", "release-36.3", "release-36.8"],
+""" for branch, versions in (("HEAD", "1.33---1.37"), ("release-36.3", "1.32---1.36"))},
+               "release-35.10:gpu-operator/platform-support.rst": """
+Supported Operating Systems and Kubernetes Platforms
+----------------------------------------------------
+
+.. _fn1: #kubernetes-version
+.. |fn1| replace:: :sup:`1`
+.. _fn4: #k8s-version
+.. |fn4| replace:: :sup:`4`
+
+The GPU Operator has been validated in the following scenarios:
+
+.. tab-set::
+
+  .. tab-item:: Bare Metal
+
+    .. list-table::
+       :header-rows: 1
+
+       * - | Operating
+           | System
+         - Kubernetes |fn1|_, |fn4|_
+         - | Demo
+           | K8s |fn4|_
+
+       * - Demo Linux 24.04
+         - 1.30---1.35
+         - 1.33---1.35
+
+       * - Demo CoreOS
+         -
+         -
+
+    .. _kubernetes-version:
+
+    :sup:`1`
+    The Kubernetes community only supports the last three minor releases.
+
+    .. _k8s-version:
+
+    :sup:`4`
+    Kubernetes v1.35 support was added in v35.10.1 and later.
+
+    .. note::
+
+      Something else.
+
+  .. tab-item:: Cloud Service Providers
+
+    Kubernetes v1.35 support was added in v35.10.1 and later.
+"""},
+        branches=["main", "release-25.3", "release-35.10", "release-36.3", "release-36.8"],
         untagged=("v36.8.0",),
-        entries={"36.7": 'stated 1.33 to 1.37 ("validated")', "36.3": 'stated 1.32 to 1.36 ("validated")'},
+        entries={"36.7": 'stated 1.33 to 1.37 ("validated")', "36.3": 'stated 1.32 to 1.36 ("validated")',
+                 "35.10": 'stated 1.30 to 1.34, from patch 35.10.1 also 1.35 ("validated")'},
         stops={
             "the section's heading": ("Supported Operating Systems and", "Nonsense and"),
             "the sentence above the table": ("has been validated", "is nonsense"),
@@ -904,6 +955,18 @@ The GPU Operator has been validated with the following operating systems and Kub
             "an unknown range": ("1.33---1.37", "1.33 nonsense"),
             "different ranges": ("26.04\n      - 1.33---1.37", "26.04\n      - 1.33---1.99"),
             "the version main documents": ('project = "gpu-operator"', 'project = "nonsense"'),
+            "a column before the Kubernetes one": ("- Kubernetes |fn1|_, ", "- Nonsense\n         - Kubernetes |fn1|_, "),
+            "more in that column's header": ("|fn1|_, |fn4|_", "|fn1|_, |fn4|_\n           | (nonsense)"),
+            "a third footnote on that column": ("|fn1|_, |fn4|_", "|fn1|_, |fn4|_, |fn9|_"),
+            "a footnote without a link": (".. _fn4: #k8s-version", ".. nonsense"),
+            "a footnote's link to nothing": (".. _fn4: #k8s-version", ".. _fn4: #nonsense"),
+            "another sentence in the footnote": (":sup:`4`\n    Kubernetes v1.35 support was", ":sup:`4`\n    Kubernetes v1.35 nonsense was"),
+            "more in the footnote": ("v35.10.1 and later.\n\n    .. note::", "v35.10.1 and later.\n\n    Nonsense.\n\n    .. note::"),
+            "another version's patch release": ("v35.10.1", "v35.9.1"),
+            "a first release, which is no condition": ("v35.10.1", "v35.10.0"),
+            "a Kubernetes version inside the range": ("Kubernetes v1.35 support", "Kubernetes v1.34 support"),
+            "a Kubernetes version beyond the range": ("Kubernetes v1.35 support", "Kubernetes v1.36 support"),
+            "a range of that version alone": ("- 1.30---1.35", "- 1.35---1.35"),
         }),
     "spark-operator": Case(
         files={"README.md": """
