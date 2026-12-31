@@ -39,7 +39,8 @@
 }
 
 .k8s-tested { color: var(--k8s-tested-fg); background: var(--k8s-tested-bg); }
-.k8s-stated { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
+.k8s-stated,
+.k8s-from { color: var(--k8s-stated-fg); background: var(--k8s-stated-bg); }
 .k8s-minimum { color: var(--k8s-stated-fg); border-color: var(--k8s-minimum-border); }
 .k8s-unsupported { color: var(--k8s-unsupported-fg); background: var(--k8s-unsupported-bg); }
 /* No badge: the words alone, in muted text. They keep .k8s-level's size, and its width and centring in the key.
@@ -186,6 +187,10 @@
   .k8s-unknown,
   .k8s-outside {
     padding: 0;
+  }
+  /* Closer to its words, so that a table with several of these fits on a phone. */
+  td .k8s-from {
+    padding: 0.05em 0.2em;
   }
   /* On two lines in a table, because four of these on one line each are wider than a phone. */
   td .k8s-minimum {

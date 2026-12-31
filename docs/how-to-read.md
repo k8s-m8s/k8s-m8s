@@ -9,7 +9,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 | Label | Meaning |
 |---|---|
 | <span class="k8s-level k8s-tested">tested</span> | The maintainers state they tested this combination. Any patch versions they name are shown next to the label; the label alone means they named only the minor. |
-| <span class="k8s-level k8s-stated">stated</span> | The maintainers state it is supported or expected to work, but do not say they tested it. |
+| <span class="k8s-level k8s-stated">stated</span> | The maintainers state it is supported or expected to work, but do not say they tested it. "stated from 1.14.6" means only from that patch release of the tool on. |
 | <span class="k8s-level k8s-minimum">minimum only</span> | The maintainers gave only the lowest Kubernetes version it works with, shown next to the label: 1.16+ means "1.16 or later". They did not name this Kubernetes version. |
 | <span class="k8s-level k8s-unsupported">unsupported</span> | The maintainers explicitly state it does not work or is not supported. |
 | <span class="k8s-level k8s-outside">above / below stated range</span> | The maintainers state a range of Kubernetes versions that ends before this one, such as "(up to 1.35)", or starts after it, such as "(from 1.37)". |
@@ -29,7 +29,7 @@ Each cell answers one question: what have this tool's maintainers said about run
 - Most rows are a release line such as 1.19. Where a project publishes its statement for each patch release, the rows are patch releases such as 1.33.8.
 - A row such as "0.18 and later" or "1.13 to 1.14" is a band: the project states one claim for all of those versions.
 - A row of the matrix that names several versions, such as "2.9.2, 2.8.1", is not a band. Each has a claim of its own, and they share the row only because they read the same.
-- "Stated range" is what the project says is supported or expected to work, and "Stated unsupported" is what it says is not. "up to 1.20" means it gave no lower bound; "latest" means it left the range open-ended.
+- "Stated range" is what the project says is supported or expected to work, and "Stated unsupported" is what it says is not. "up to 1.20" means it gave no lower bound; "latest" means it left the range open-ended. "from 1.14.6 also 1.38" means that support for Kubernetes 1.38 starts with that patch release.
 - The note under "What upstream states" says how the project publishes its statement, and what could not be recorded.
 - A tool is listed only if a statement was found that names both its versions and Kubernetes versions. [Tools not listed](not-listed.md) covers widely used tools without one.
 

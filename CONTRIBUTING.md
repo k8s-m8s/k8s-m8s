@@ -15,7 +15,7 @@ Contributions based on inference, personal testing or third-party compilations c
 1. **Official upstream sources only**: the tool's own repository, documentation or release notes. Never blogs, vendors, forums or other compilations. Validation enforces this: every `source` must sit under the tool's `repo` or one of its `official_sources`.
 2. **Four claim levels**, derived from the data:
    - `tested`: upstream says it tested this tool version on this Kubernetes version. Keep exact patch versions; if upstream names only the minor, record the minor and never invent a patch.
-   - `stated`: upstream says it is supported or expected to work, without saying it was tested. Record the range with upstream's own `wording`.
+   - `stated`: upstream says it is supported or expected to work, without saying it was tested. Record the range with upstream's own `wording`. The range covers every patch release of the tool version, so a Kubernetes version that upstream states only from a given patch release on goes under `from_patch`, not in the range.
    - `unsupported`: upstream explicitly says it does not work or is not supported. Record single minors or ranges.
    - `unknown`: upstream says nothing covering the combination. This is the default; no field is needed.
 3. **Never infer, extend or backfill.** Not from client-go versions, CI configuration, release dates, or "it probably works". If upstream is silent or ambiguous, leave it unknown and say so in the pull request.
@@ -48,7 +48,7 @@ Contributions based on inference, personal testing or third-party compilations c
 1. Find the upstream compatibility statement. If none can be found, the tool cannot be added yet; add it to `docs/not-listed.md` with the reason.
 2. Note the upstream repository's license in `upstream_license`.
 3. If the statement lives in the project's documentation and not in its main repository, add that location to `official_sources`. Only the project's own sites and repositories belong there, and the pull request must show that it is the project's (for example, it is linked from the main repository's README).
-4. Read the statement from the upstream repository at its head commit and write `data/tools/<name>.yaml`. The file name must match `name`. Copy an existing file as a starting point. If upstream also supports Kubernetes versions beyond the recorded range on a condition the entry can't hold (such as "from 1.14.1 on"), say so in `notes` and add the tool to `CONDITIONAL_RANGES` in `scripts/common.py`, so that the site doesn't call the end of the range upstream's limit.
+4. Read the statement from the upstream repository at its head commit and write `data/tools/<name>.yaml`. The file name must match `name`. Copy an existing file as a starting point.
 5. Add an extractor for the tool to `scripts/extractors.py`, so the entry can be re-checked automatically, and a `Case` to `tests/test_parsers.py` that shows what it reads and what it must stop on. Confirm `python scripts/verify.py <name>` reports every entry as matching.
 6. Run the commands above and check the generated page reads correctly. `generate.py` also updates the navigation in `zensical.toml`; commit that change with the tool.
 7. One tool per pull request.
@@ -72,6 +72,7 @@ If the pull request is labelled `human-merge`, review it by hand:
 |---|---|
 | `tested` | Kubernetes versions upstream says it tested: patch versions (`"1.37.1"`), or a minor (`"1.37"`) when upstream names no patch |
 | `stated` | A range upstream says is supported or expected, with upstream's own short `wording`. Use `max: latest` for an open-ended range and omit `min` when upstream gives no lower bound |
+| `stated.from_patch` | Kubernetes versions newer than the range that upstream states only from a given patch release on, each with that patch release: `"1.38": "1.14.6"` for "✓ >= v1.14.6" |
 | `unsupported` | Kubernetes minors, or ranges of minors (`min`/`max`), upstream explicitly says are not supported |
 | `version` | The tool's release line (`"1.19"`), or a patch release only when upstream states its claim per patch release |
 | `version_range` | Replaces `version` for a band of tool versions, such as "0.18 and later" (`min: "0.18"`); see rule 7 |

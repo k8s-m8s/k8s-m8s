@@ -27,10 +27,12 @@ from urllib.parse import urlsplit
 from common import (
     ROOT,
     format_range,
+    format_stated,
     is_patch,
     md,
     minor_of,
     parse_yaml,
+    patch_conditions,
     release_key,
     release_label,
     replaced,
@@ -130,7 +132,7 @@ def unsupported_items(release):
 
 
 def stated_text(stated):
-    return f'{format_range(stated)} ("{stated["wording"]}")'
+    return f'{", ".join(format_stated(stated))} ("{stated["wording"]}")'
 
 
 def claims(release):
@@ -161,6 +163,7 @@ def claim_changes(old, new):
     if was and now:
         if (was.get("min"), was["max"]) != (now.get("min"), now["max"]):
             out.append(f"stated range {format_range(was)} → {format_range(now)}")
+        listed("stated on", *([f"{minor} from {patch}" for minor, patch in patch_conditions(side)] for side in (was, now)))
         if was["wording"] != now["wording"]:
             out.append(f'stated wording "{was["wording"]}" → "{now["wording"]}"')
     elif now:

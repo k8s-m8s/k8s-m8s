@@ -20,10 +20,10 @@ from jsonschema import Draft202012Validator
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 from common import (  # noqa: E402
-    CONDITIONAL_RANGES,
     KUBERNETES_FILE,
     ROOT,
     cell,
+    from_patch,
     load_window,
     load_yaml,
     md,
@@ -42,6 +42,7 @@ from generate import (  # noqa: E402
     format_cell,
     index_data,
     last_checked,
+    legacy_tool,
     level_key,
     marked_date,
     matrix_callout,
@@ -365,10 +366,19 @@ class JsonDownloadsTest(unittest.TestCase):
                 self.assertValid("kubernetes.schema.json", self.out / folder / "kubernetes.json", version)
 
     def test_each_tool_file_is_its_yaml_one_to_one(self):
-        for folder in ("v2", "v1"):
+        """In v1 without the patch conditions, which its frozen schema doesn't allow."""
+        for folder, expected in (("v2", lambda tool: tool), ("v1", legacy_tool)):
             for tool in self.tools:
                 path = self.out / folder / "tools" / f"{tool['name']}.json"
-                self.assertEqual(json.loads(path.read_text(encoding="utf-8")), tool)
+                self.assertEqual(json.loads(path.read_text(encoding="utf-8")), expected(tool))
+
+    def test_v1_tool_files_leave_out_only_the_patch_conditions(self):
+        stated = {"min": "1.33", "max": "1.35", "wording": "x"}
+        plain = {**patches(("2.9.2", None)), "releases": [{"version": "3.14", "stated": stated}, {"version": "3.13", "tested": ["1.34"]}]}
+        conditions = copy.deepcopy(plain)
+        conditions["releases"][0]["stated"]["from_patch"] = {"1.36": "3.14.1"}
+        self.assertEqual(legacy_tool(conditions), plain)
+        self.assertEqual(legacy_tool(plain), plain)
 
     def test_v1_is_v2_on_the_newest_three_minors(self):
         newest = self.window[:3]
@@ -381,7 +391,7 @@ class JsonDownloadsTest(unittest.TestCase):
             for row in tool["matrix"]:
                 row["kubernetes"] = {minor: row["kubernetes"][minor] for minor in newest}
                 for cells in row["kubernetes"].values():
-                    for added in ("minimum", "stated_max", "stated_min"):  # within v2; v1 stays as it was
+                    for added in ("minimum", "stated_from_patch", "stated_max", "stated_min"):  # within v2; v1 stays as it was
                         cells.pop(added, None)
         self.assertEqual(self.legacy, expected)
         self.assertLessEqual({key for tool in self.legacy["tools"] for row in tool["matrix"]
@@ -412,8 +422,9 @@ class JsonDownloadsTest(unittest.TestCase):
                     expected = {"level": level, "tested": detail.split(", ")} if level == "tested" else {"level": level}
                     if minimum := minimum_only(current[row["label"]], minor, self.window):
                         expected["minimum"] = minimum
-                    if tool["name"] not in CONDITIONAL_RANGES:
-                        expected |= outside_range(current[row["label"]], minor, self.window)
+                    if patch := from_patch(current[row["label"]], minor, self.window):
+                        expected["stated_from_patch"] = patch
+                    expected |= outside_range(current[row["label"]], minor, self.window)
                     self.assertEqual(row["kubernetes"][minor], expected, f"{tool['name']} {row['label']} on {minor}")
 
     def test_a_band_entry_keeps_its_version_range(self):
@@ -637,7 +648,7 @@ class TestedCellTest(unittest.TestCase):
 
     def test_a_cell_mixing_the_minor_and_patches_shows_only_the_patches(self):
         release = {**tool()["releases"][0], "tested": ["1.37", "1.37.1"]}
-        data = cell_data(tool(), release, "1.37", WINDOW)
+        data = cell_data(release, "1.37", WINDOW)
         self.assertEqual(data, {"level": "tested", "tested": ["1.37", "1.37.1"]})  # the JSON keeps both
         self.assertEqual(format_cell(data, "1.37"), detail("1.37.1"))
 
@@ -701,18 +712,41 @@ class OutsideRangeCellTest(unittest.TestCase):
         self.assertIn("background: none", rule)
         self.assertIn("var(--k8s-unknown-fg)", rule)
 
-    def test_a_tool_whose_range_is_not_upstreams_limit_stays_unknown(self):
-        for name in CONDITIONAL_RANGES:
-            page = matrix_page([self.demo(name)], WINDOW)
-            self.assertIn(f"| 1.1 | {UNKNOWN} | {badge('stated')} | {badge('stated')} | {UNKNOWN} |", page)
-            self.assertNotIn('"stated_m', json.dumps(index_data([self.demo(name)], WINDOW)))
-
     def test_a_row_beyond_the_range_in_every_column_is_still_left_out(self):
         demo = self.demo()
         demo["releases"].append({**demo["releases"][0], "version": "1.0", "stated": {"min": "1.28", "max": "1.33", "wording": "x"}})
         page = matrix_page([demo], WINDOW)
         self.assertIn("| 1.1 |", page)
         self.assertNotIn("| 1.0 |", page)
+
+
+class StatedFromPatchTest(unittest.TestCase):
+    """A Kubernetes version that upstream states only from a patch release of the entry's version on."""
+
+    def demo(self, **stated):
+        demo = tool()
+        base = {k: v for k, v in demo["releases"][0].items() if k != "tested"}
+        demo["releases"] = [{**base, "version": "3.14", "stated": {
+            "min": "1.33", "max": "1.35", "from_patch": {"1.36": "3.14.1"}, "wording": "supported", **stated}}]
+        return demo
+
+    def test_the_pages_and_the_index_name_the_patch_release(self):
+        shown = '<span class="k8s-level k8s-from">stated from</span> <span class="k8s-detail">3.14.1</span>'
+        above = outside_cell("above", "up to 1.36")  # what upstream states ends there, patch release or not
+        row = f"| 3.14 | {above} | {shown} | {badge('stated')} | {badge('stated')} |"
+        self.assertIn(row, matrix_page([self.demo()], WINDOW))
+        page = tool_page(self.demo(), WINDOW)
+        self.assertIn(row, page)
+        self.assertIn('| 3.14 | 1.33 to 1.35<br>from 3.14.1 also 1.36<br><span class="k8s-wording">"supported"</span> |', page)
+        cells = index_data([self.demo()], WINDOW)["tools"][0]["matrix"][0]["kubernetes"]
+        self.assertEqual(cells, {"1.37": {"level": "unknown", "stated_max": "1.36"},
+                                 "1.36": {"level": "unknown", "stated_from_patch": "3.14.1"},
+                                 "1.35": {"level": "stated"}, "1.34": {"level": "stated"}})
+
+    def test_a_version_with_nothing_else_in_the_window_is_still_listed(self):
+        demo = self.demo(min="1.30", max="1.33", from_patch={"1.34": "3.14.2"})
+        self.assertIn("| 3.14 |", matrix_page([demo], WINDOW))
+        self.assertNotIn("No recorded version", tool_page(demo, WINDOW))
 
 
 def rows_on(page):
@@ -769,7 +803,8 @@ class MergedRowsTest(unittest.TestCase):
         listed = {t["name"]: t["matrix"] for t in index_data(tools, window)["tools"]}
         for one in tools:
             expected = [(row["label"], [format_cell(row["kubernetes"][minor], minor) for minor in window])
-                        for row in listed[one["name"]] if any(c["level"] != "unknown" for c in row["kubernetes"].values())]
+                        for row in listed[one["name"]]
+                        if any(c["level"] != "unknown" or "stated_from_patch" in c for c in row["kubernetes"].values())]
             rows = rows_on(matrix_page([one], window))
             self.assertEqual([(version, cells) for versions, cells in rows for version in versions], expected, one["name"])
 

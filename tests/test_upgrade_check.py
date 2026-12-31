@@ -40,7 +40,9 @@ FIXTURE = ROOT / "tests" / "fixtures" / "upgrade-check" / "index.json"
 SCHEMA = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="utf-8"))
 LEVELS = SCHEMA["$defs"]["cell"]["properties"]["level"]["enum"]
 # The labels a cell can have, in the key's order: the key has one line for the two ends of a range.
-LABELS = [label for line in LEVEL_KEY for label in (("above stated range", "below stated range") if line == OUTSIDE else (line,))]
+# "stated from" has no line of its own: the patch release next to it says what it means.
+KEY_LABELS = {OUTSIDE: ("above stated range", "below stated range"), "stated": ("stated", "stated from")}
+LABELS = [label for line in LEVEL_KEY for label in KEY_LABELS.get(line, (line,))]
 WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 
 
@@ -103,7 +105,7 @@ class NoLevelLogicTest(unittest.TestCase):
     def test_the_labels_and_their_styles_are_the_sites(self):
         """Python's shown() names each label, and LABEL_CLASSES its style. The script must use the same words."""
         cells = ({"level": "unknown", "stated_max": "1.35"}, {"level": "unknown", "stated_min": "1.38"},
-                 {"level": "stated", "minimum": "1.16"})
+                 {"level": "stated", "minimum": "1.16"}, {"level": "unknown", "stated_from_patch": "3.14.6"})
         labels = [shown(cell, "1.37")[0] for cell in cells]
         self.assertLessEqual(set(labels), set(LABELS))
         classes = json.loads(re.search(r"const LABEL_CLASSES = (\{[^}]*\});", self.source).group(1))
@@ -243,7 +245,7 @@ class IndexAdditionsTest(unittest.TestCase):
             for row in tool["matrix"]:
                 del row["source_url"]
                 for cell in row["kubernetes"].values():
-                    for field in ("minimum", "stated_max", "stated_min"):
+                    for field in ("minimum", "stated_from_patch", "stated_max", "stated_min"):
                         cell.pop(field, None)
         self.assertEqual(list(schema_validator().iter_errors(without)), [])
 
@@ -254,6 +256,10 @@ class IndexAdditionsTest(unittest.TestCase):
                             ({"level": "tested", "tested": ["1.37"], "minimum": "1.18"}, False),
                             ({"level": "unknown", "stated_max": "1.35"}, True), ({"level": "unknown", "stated_min": "1.38"}, True),
                             ({"level": "unknown", "stated_max": "1.35", "stated_min": "1.38"}, False),
+                            ({"level": "unknown", "stated_from_patch": "3.14.6"}, True),
+                            ({"level": "unknown", "stated_from_patch": "3.14"}, False),
+                            ({"level": "stated", "stated_from_patch": "3.14.6"}, False),
+                            ({"level": "unknown", "stated_from_patch": "3.14.6", "stated_max": "1.35"}, False),
                             ({"level": "unknown", "stated_max": "latest"}, False), ({"level": "stated", "stated_max": "1.35"}, False),
                             ({"level": "unsupported", "stated_max": "1.35"}, False), ({"level": "unsupported", "stated_min": "1.38"}, False),
                             ({"level": "tested", "tested": ["1.37"], "stated_min": "1.38"}, False)):

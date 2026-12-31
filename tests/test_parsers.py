@@ -806,7 +806,8 @@ The following table defines the support matrix for the Cluster API core provider
 
 ### Something else
 """},
-        entries={"3.13": 'stated 1.35 to 1.36 ("support matrix")', "3.14": 'stated 1.36 to 1.37 ("support matrix")'},
+        entries={"3.13": 'stated 1.35 to 1.36, from 3.13.6 also 1.37 ("support matrix")',
+                 "3.14": 'stated 1.36 to 1.37 ("support matrix")'},
         stops={
             "the section's heading": ("### Core provider", "### Nonsense"),
             "the sentence above the matrix": ("defines the support matrix", "defines nonsense"),
@@ -814,6 +815,9 @@ The following table defines the support matrix for the Cluster API core provider
             "an unknown column": ("| v3.14 ", "| v3.14 nonsense "),
             "an unknown row": ("| Kubernetes v1.36 |", "| Nonsense v1.36   |"),
             "an unknown cell": ("✓ (only workload)", "✓ (nonsense)"),
+            "a patch release of another version": ("✓ >= v3.13.6", "✓ >= v3.12.6"),
+            "a patch release for an older Kubernetes": ("| Kubernetes v1.34 | ✓ (only workload)         |", "| Kubernetes v1.34 | ✓ >= v3.13.6              |"),
+            "a version with only a patch release": ("| Kubernetes v1.35 | ✓                         | ✓ (only workload) |\n| Kubernetes v1.36 | ✓                         |", "| Kubernetes v1.36 | ✓ >= v3.13.5              |"),
             "a gap in the ticks": ("| Kubernetes v1.36 |", "| Kubernetes v1.99 |"),
             "a row without its leading pipe": ("| Kubernetes v1.37 ", "Kubernetes v1.37 "),
         }),
