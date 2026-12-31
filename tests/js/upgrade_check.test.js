@@ -225,10 +225,10 @@ test("a cell shows its tested versions, or the minimum if that is all upstream g
 
 test("a cell has its level's label, unless a minimum or the end of a range is all upstream gave", () => {
   const above = tool("omega").matrix[0].kubernetes["1.37"];
-  assert.equal(core.shownLabel(above), "above stated range");
+  assert.equal(core.shownLabel(above), "above range");
   assert.equal(core.shownDetail(above, "1.37"), "(up to 1.36)");
   const below = { level: "unknown", stated_min: "1.38" };
-  assert.equal(core.shownLabel(below), "below stated range");
+  assert.equal(core.shownLabel(below), "below range");
   assert.equal(core.shownDetail(below, "1.37"), "(from 1.38)");
   for (const cell of tool("alpha").matrix.map((row) => row.kubernetes["1.37"])) {
     assert.equal(core.shownLabel(cell), cell.level);
@@ -275,12 +275,12 @@ test("the summary is plain counts per label, in the key's order", () => {
   assert.deepEqual(summary.counts, [
     { label: "tested", count: 1 },
     { label: "unsupported", count: 1 },
-    { label: "above stated range", count: 2 },
+    { label: "above range", count: 2 },
     { label: "unknown", count: 1 },
   ]);
   assert.equal(summary.unchosen, 1);
   assert.equal(core.summaryText(summary, "1.37"), "At the versions you run, on Kubernetes 1.37: 1 tested, " +
-    "1 unsupported, 2 above stated range, 1 unknown. 1 tool has no version chosen.");
+    "1 unsupported, 2 above range, 1 unknown. 1 tool has no version chosen.");
 });
 
 test("the summary with no version chosen, and with versions from the link that are gone", () => {

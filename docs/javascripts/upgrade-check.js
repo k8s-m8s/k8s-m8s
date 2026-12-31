@@ -15,8 +15,7 @@
 
   // The labels a cell can have, in the order of the key on the page (LEVEL_KEY in scripts/generate.py; a test checks
   // that they match). Used only to order the counts in the summary: every label shown comes from a cell in index.json.
-  const LABELS = ["tested", "stated", "stated from", "minimum only", "unsupported", "above stated range",
-    "below stated range", "unknown"];
+  const LABELS = ["tested", "stated", "stated from", "minimum only", "unsupported", "above range", "below range", "unknown"];
 
   // ---- The core: no DOM, so it can be tested in Node. ----
 
@@ -194,7 +193,7 @@
       return "stated from";
     }
     if (cell.stated_max || cell.stated_min) {
-      return cell.stated_max ? "above stated range" : "below stated range";
+      return cell.stated_max ? "above range" : "below range";
     }
     return cell.minimum ? "minimum only" : cell.level;
   }
@@ -272,8 +271,7 @@
   // ---- The page. ----
 
   // The CSS class of each label that is not its level's name, as LABEL_CLASSES in scripts/generate.py.
-  const LABEL_CLASSES = { "stated from": "from", "minimum only": "minimum", "above stated range": "outside",
-    "below stated range": "outside" };
+  const LABEL_CLASSES = { "stated from": "from", "minimum only": "minimum", "above range": "outside", "below range": "outside" };
   const STORAGE_KEY = "k8s-m8s/upgrade-check";
   // Captured now: currentScript is only set while the script first runs. Paths are relative to this file,
   // javascripts/upgrade-check.js, so they work at any page address.

@@ -89,10 +89,10 @@ CATEGORY_TITLES = {
 }
 
 
-OUTSIDE = "above / below stated range"  # both labels in one line of the key
+OUTSIDE = "above / below range"  # both labels in one line of the key
 # The CSS class of each label that is not its level's name (docs/stylesheets/extra.css).
-LABEL_CLASSES = {"stated from": "from", "minimum only": "minimum", "above stated range": "outside",
-                 "below stated range": "outside", OUTSIDE: "outside"}
+LABEL_CLASSES = {"stated from": "from", "minimum only": "minimum", "above range": "outside", "below range": "outside",
+                 OUTSIDE: "outside"}
 
 
 def badge(label):
@@ -122,9 +122,9 @@ def shown(data, minor):
     if "stated_from_patch" in data:
         return "stated from", data["stated_from_patch"]
     if "stated_max" in data:
-        return "above stated range", f"(up to {data['stated_max']})"
+        return "above range", f"(up to {data['stated_max']})"
     if "stated_min" in data:
-        return "below stated range", f"(from {data['stated_min']})"
+        return "below range", f"(from {data['stated_min']})"
     if "minimum" in data:
         return "minimum only", f"{data['minimum']}+"
     return data["level"], ", ".join(v for v in data.get("tested", []) if v != minor)

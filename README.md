@@ -14,7 +14,7 @@ Browse it at <https://docs.k8s-m8s.io/>, or [download it as JSON](https://docs.k
 | **stated** | It is supported or expected to work, without saying it was tested. |
 | **minimum only** | Only the lowest Kubernetes version it works with, such as "1.16 or later". |
 | **unsupported** | It does not work or is not supported. |
-| **above / below stated range** | A range of Kubernetes versions that ends before this one, or starts after it. |
+| **above / below range** | A range of Kubernetes versions that ends before this one, or starts after it. |
 | **unknown** | Nothing that covers this combination. |
 
 ## What's here

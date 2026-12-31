@@ -567,7 +567,7 @@ UNKNOWN = '<span class="k8s-level k8s-unknown">unknown</span>'
 
 
 def outside_cell(where, end):
-    return f'<span class="k8s-level k8s-outside">{where} stated range</span> <span class="k8s-detail">({end})</span>'
+    return f'<span class="k8s-level k8s-outside">{where} range</span> <span class="k8s-detail">({end})</span>'
 
 
 # The backgrounds behind the tables: Zensical's "modern" variant, as zensical-ui 0.0.47 sets them (a hovered row
@@ -705,7 +705,7 @@ class OutsideRangeCellTest(unittest.TestCase):
                                  "1.35": {"level": "stated"}, "1.34": {"level": "unknown", "stated_min": "1.35"}})
 
     def test_it_is_plain_text_and_never_the_unsupported_badge(self):
-        for label in ("above stated range", "below stated range"):
+        for label in ("above range", "below range"):
             self.assertIn('class="k8s-level k8s-outside"', badge(label))
         css = (ROOT / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8")
         rule = re.search(r"\.k8s-unknown,\s*\.k8s-outside \{([^}]*)\}", css).group(1)  # styled as unknown is

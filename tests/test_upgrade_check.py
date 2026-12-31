@@ -41,7 +41,7 @@ SCHEMA = json.loads((ROOT / "schema" / "index.schema.json").read_text(encoding="
 LEVELS = SCHEMA["$defs"]["cell"]["properties"]["level"]["enum"]
 # The labels a cell can have, in the key's order: the key has one line for the two ends of a range.
 # "stated from" has no line of its own: the patch release next to it says what it means.
-KEY_LABELS = {OUTSIDE: ("above stated range", "below stated range"), "stated": ("stated", "stated from")}
+KEY_LABELS = {OUTSIDE: ("above range", "below range"), "stated": ("stated", "stated from")}
 LABELS = [label for line in LEVEL_KEY for label in KEY_LABELS.get(line, (line,))]
 WINDOW = ["1.37", "1.36", "1.35", "1.34"]
 

@@ -1,6 +1,6 @@
 /* The labels in the compatibility tables, the key and docs/how-to-read.md.
    The claims are badges: tested, stated and unsupported filled, minimum only just outlined, because it says the
-   least. unknown, and above or below the stated range, are plain muted text, so the claims stand out. Every label is
+   least. unknown, and above or below range, are plain muted text, so the claims stand out. Every label is
    shown in words; colour is only reinforcement. */
 
 :root {
@@ -44,7 +44,7 @@
 .k8s-minimum { color: var(--k8s-stated-fg); border-color: var(--k8s-minimum-border); }
 .k8s-unsupported { color: var(--k8s-unsupported-fg); background: var(--k8s-unsupported-bg); }
 /* No badge: the words alone, in muted text. They keep .k8s-level's size, and its width and centring in the key.
-   Above or below the stated range is upstream's own limit, not a claim, so it must not look like unsupported. */
+   Above or below range is upstream's own limit, not a claim, so it must not look like unsupported. */
 .k8s-unknown,
 .k8s-outside {
   padding: 0;
@@ -53,7 +53,7 @@
   color: var(--k8s-unknown-fg);
   font-weight: 400;
 }
-/* Three words, so they may wrap where a badge does not. */
+/* Plain words, so they may wrap where a badge does not. */
 .k8s-outside {
   white-space: normal;
 }
@@ -116,12 +116,8 @@
 
 .md-typeset ul.k8s-key .k8s-level {
   flex-shrink: 0;
-  min-width: 8.5em;
+  min-width: 9.45em;  /* as wide as the longest label, so that every meaning starts at the same place */
   text-align: center;
-}
-/* The longest label, on two lines, so that every meaning starts at the same place. */
-.md-typeset ul.k8s-key .k8s-outside {
-  width: 8.5em;
 }
 
 /* The list of tools by category at the top of the matrix page: the category in a column of its own,
