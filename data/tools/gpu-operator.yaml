@@ -28,7 +28,7 @@ releases:
       wording: validated
     source: https://github.com/NVIDIA/cloud-native-docs/blob/main/gpu-operator/platform-support.rst
     source_commit: 523947fb716e671bb52089d737253c4e01002db2
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "26.3"
     stated:
       min: "1.32"
@@ -36,7 +36,7 @@ releases:
       wording: validated
     source: https://github.com/NVIDIA/cloud-native-docs/blob/release-26.3/gpu-operator/platform-support.rst
     source_commit: 9e88c6ceb66025986b85ce44ba953fc7a6398755
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "25.10"
     stated:
       min: "1.30"
@@ -46,4 +46,4 @@ releases:
       wording: validated
     source: https://github.com/NVIDIA/cloud-native-docs/blob/release-25.10/gpu-operator/platform-support.rst
     source_commit: e0d56f4f34b938c61200deeb7173a02fb396c1f0
-    verified: 2027-01-01
+    verified: 2027-01-02

@@ -21,7 +21,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.15"
     stated:
       min: "1.26"
@@ -29,7 +29,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.14"
     stated:
       min: "1.26"
@@ -37,7 +37,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.13"
     stated:
       min: "1.26"
@@ -45,7 +45,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.12"
     stated:
       min: "1.26"
@@ -53,7 +53,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.11"
     stated:
       min: "1.26"
@@ -61,7 +61,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.10"
     stated:
       min: "1.26"
@@ -69,7 +69,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.9"
     stated:
       min: "1.26"
@@ -77,7 +77,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.8"
     stated:
       min: "1.26"
@@ -85,7 +85,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.7"
     stated:
       min: "1.26"
@@ -93,7 +93,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.6"
     stated:
       min: "1.26"
@@ -101,7 +101,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.5"
     stated:
       min: "1.26"
@@ -109,7 +109,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.4"
     stated:
       min: "1.25"
@@ -117,7 +117,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.3"
     stated:
       min: "1.25"
@@ -125,7 +125,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.2"
     stated:
       min: "1.25"
@@ -133,7 +133,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.1"
     stated:
       min: "1.25"
@@ -141,7 +141,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.0.5"
     stated:
       min: "1.25"
@@ -149,7 +149,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.0"
     stated:
       min: "1.25"
@@ -157,7 +157,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.37"
     stated:
       min: "1.23"
@@ -165,7 +165,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.36"
     stated:
       min: "1.23"
@@ -173,7 +173,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.35"
     stated:
       min: "1.23"
@@ -181,7 +181,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.34"
     stated:
       min: "1.23"
@@ -189,7 +189,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.33"
     stated:
       min: "1.23"
@@ -197,7 +197,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.32"
     stated:
       min: "1.23"
@@ -205,7 +205,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.31"
     stated:
       min: "1.23"
@@ -213,7 +213,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.30"
     stated:
       min: "1.23"
@@ -221,7 +221,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.29"
     stated:
       min: "1.23"
@@ -229,7 +229,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.28"
     stated:
       min: "1.23"
@@ -237,7 +237,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.27"
     stated:
       min: "1.21"
@@ -245,7 +245,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.26"
     stated:
       min: "1.21"
@@ -253,7 +253,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.25"
     stated:
       min: "1.21"
@@ -261,7 +261,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.24"
     stated:
       min: "1.21"
@@ -269,7 +269,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.23"
     stated:
       min: "1.21"
@@ -277,7 +277,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.22"
     stated:
       min: "1.21"
@@ -285,7 +285,7 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.21"
     stated:
       min: "1.21"
@@ -293,4 +293,4 @@ releases:
       wording: compatibility
     source: https://github.com/aws/karpenter-provider-aws/blob/main/hack/docs/compatibilitymatrix_gen/compatibility.yaml
     source_commit: 61aa61e32dae8e5a6e0325c3e6f265f3564bafbc
-    verified: 2027-01-01
+    verified: 2027-01-02
