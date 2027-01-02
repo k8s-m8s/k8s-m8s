@@ -23,7 +23,7 @@ releases:
       wording: Supported Kubernetes / OpenShift Versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.21"
     tested: ["1.33", "1.34", "1.35", "1.36"]
     stated:
@@ -32,7 +32,7 @@ releases:
       wording: Supported Kubernetes / OpenShift Versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.20"
     stated:
       min: "1.32"
@@ -40,7 +40,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.19"
     stated:
       min: "1.31"
@@ -48,7 +48,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.18"
     stated:
       min: "1.29"
@@ -56,7 +56,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.17"
     stated:
       min: "1.29"
@@ -64,7 +64,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.16"
     stated:
       min: "1.25"
@@ -72,7 +72,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.15"
     stated:
       min: "1.25"
@@ -80,7 +80,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.14"
     stated:
       min: "1.24"
@@ -88,7 +88,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.13"
     stated:
       min: "1.21"
@@ -96,7 +96,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.12"
     stated:
       min: "1.22"
@@ -104,7 +104,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.11"
     stated:
       min: "1.21"
@@ -112,7 +112,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.10"
     stated:
       min: "1.20"
@@ -120,7 +120,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.9"
     stated:
       min: "1.20"
@@ -128,7 +128,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.8"
     stated:
       min: "1.19"
@@ -136,7 +136,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.7"
     stated:
       min: "1.18"
@@ -144,7 +144,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.6"
     stated:
       min: "1.17"
@@ -152,7 +152,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.5"
     stated:
       min: "1.16"
@@ -160,7 +160,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.4"
     stated:
       min: "1.16"
@@ -168,7 +168,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.3"
     stated:
       min: "1.16"
@@ -176,7 +176,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.2"
     stated:
       min: "1.16"
@@ -184,7 +184,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.1"
     stated:
       min: "1.11"
@@ -192,7 +192,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "1.0"
     stated:
       min: "1.11"
@@ -200,7 +200,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.16"
     stated:
       min: "1.11"
@@ -208,7 +208,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.15"
     stated:
       min: "1.11"
@@ -216,7 +216,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.14"
     stated:
       min: "1.11"
@@ -224,7 +224,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.13"
     stated:
       min: "1.11"
@@ -232,7 +232,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.12"
     stated:
       min: "1.11"
@@ -240,7 +240,7 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
   - version: "0.11"
     stated:
       min: "1.9"
@@ -248,4 +248,4 @@ releases:
       wording: Compatible Kubernetes versions
     source: https://github.com/cert-manager/website/blob/master/content/docs/releases/README.md
     source_commit: 43fdd8e6e8264dbba2d3430c741ab181056b9237
-    verified: 2027-01-01
+    verified: 2027-01-02
